@@ -49,7 +49,7 @@ package. `com.riseon.utils` và LitMotion được kéo về tự động:
     }
   ],
   "dependencies": {
-    "com.riseon.utils.litmotion": "1.0.2"
+    "com.riseon.utils.litmotion": "1.1.0"
   }
 }
 ```
@@ -71,15 +71,22 @@ Một `Ease` của LitMotion, kèm `AnimationCurve` khi chọn `CustomAnimationC
 ```csharp
 using LitMotion;
 using RiseOn.Utils.LitMotion;
+using UnityEngine;
 
 [SerializeField] private EaseExt ease = new(Ease.OutCubic);
+// Ease là CustomAnimationCurve, curve tự đặt:
+[SerializeField] private EaseExt bounce = new(Ease.CustomAnimationCurve, new AnimationCurve(
+    new Keyframe(0f, 0f),
+    new Keyframe(.6f, 1.1f),
+    new Keyframe(1f, 1f)));
 
 var eased = ease.Evaluate(t);   // t từ 0 tới 1
 ```
 
 Trong Inspector (Odin), cả field nằm trên một dòng; ô curve chỉ hiện cùng hàng, chia đôi
 cột giá trị, khi chọn `CustomAnimationCurve`. Ô ease mở drop-down có ô tìm, cuộn tới
-ease đang chọn. Curve mặc định là `EaseInOut` từ (0, 0) tới (1, 1).
+ease đang chọn. `new EaseExt(ease)` gán curve `EaseInOut` từ (0, 0) tới (1, 1);
+`new EaseExt(ease, curve)` dùng curve truyền vào, `null` thì ném `ArgumentNullException`.
 
 ## Lịch sử thay đổi
 

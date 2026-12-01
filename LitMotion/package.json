@@ -1,10 +1,10 @@
 {
   "name": "com.riseon.utils.litmotion",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "displayName": "RiseOn Utils LitMotion",
   "description": "LitMotion utilities: EaseExt, an ease or a hand-drawn curve, drawn on one row in the Inspector",
   "unity": "6000.3",
-  "documentationUrl": "https://github.com/riseongamestudio/Utils/blob/com.riseon.utils.litmotion/1.0.2/LitMotion/README.md",
+  "documentationUrl": "https://github.com/riseongamestudio/Utils/blob/com.riseon.utils.litmotion/1.1.0/LitMotion/README.md",
   "author": {
     "name": "RiseOn"
   },

@@ -4,6 +4,13 @@ Mọi thay đổi đáng kể của `com.riseon.utils.litmotion` được ghi �
 [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo
 [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [1.1.0] - 2026-12-01
+
+### Thêm
+
+- `new EaseExt(ease, curve)`: đặt curve dùng khi ease là `CustomAnimationCurve`, thay
+  cho curve `EaseInOut` mà `new EaseExt(ease)` gán sẵn.
+
 ## [1.0.2] - 2026-11-26
 
 ### Đổi
