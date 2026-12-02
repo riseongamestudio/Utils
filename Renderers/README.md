@@ -49,7 +49,7 @@ project trước. Thiếu Odin thì project báo một lỗi từ
     }
   ],
   "dependencies": {
-    "com.riseon.utils.renderers": "1.0.5"
+    "com.riseon.utils.renderers": "1.1.0"
   }
 }
 ```

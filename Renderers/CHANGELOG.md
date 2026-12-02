@@ -6,6 +6,8 @@ theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-03
+
 ### Đồng bộ chung
 
 - Người bảo trì dùng launcher, checklist và workflow lint/release cùng revision UPM có kiểm SHA/digest. Dev chạy `python tools/riseon.py check` theo CONTRIBUTING; repo nguồn giữ tooling ngoài archive package.
