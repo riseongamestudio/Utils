@@ -52,7 +52,7 @@ package. `com.riseon.utils` và LitMotion được kéo về tự động:
     }
   ],
   "dependencies": {
-    "com.riseon.utils.litmotion": "1.1.0"
+    "com.riseon.utils.litmotion": "1.1.1"
   }
 }
 ```

@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.utils.litmotion` được ghi �
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-03
+
 ### Đồng bộ chung
 
 - Người bảo trì dùng launcher, checklist và workflow lint/release cùng revision UPM có kiểm SHA/digest. Dev chạy `python tools/riseon.py check` theo CONTRIBUTING; repo nguồn giữ tooling ngoài archive package.
