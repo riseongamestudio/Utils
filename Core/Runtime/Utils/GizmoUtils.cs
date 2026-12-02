@@ -166,8 +166,8 @@ namespace RiseOn.Utils {
             }
 
             // Across the end at `tip`, a pixel beyond it, joining the two sides where they stop.
-            static void DrawCap(Camera camera, Vector3[] screen, int tip, int neighbour) {
-                var outward = -Direction(screen[tip], screen[neighbour]);
+            static void DrawCap(Camera camera, Vector3[] screen, int tip, int neighbor) {
+                var outward = -Direction(screen[tip], screen[neighbor]);
                 var normal = Vector2.Perpendicular(outward);
                 var end = screen[tip] + (Vector3)outward;
 

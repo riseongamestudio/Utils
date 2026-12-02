@@ -33,12 +33,14 @@ namespace RiseOn.Utils.Editor {
             var request = Client.AddAndRemove(add, remove);
             if (remove != null) removing.UnionWith(remove);
             Begin(what);
-            EditorApplication.update += Wait;
+            EditorApplication.CallbackFunction completed = null;
+            completed = () => Wait(request, remove, what, done, completed);
+            EditorApplication.update += completed;
 
-            void Wait() {
+            static void Wait(UnityEditor.PackageManager.Requests.AddAndRemoveRequest request, string[] remove, string what, Action<bool> done, EditorApplication.CallbackFunction completed) {
                 if (!request.IsCompleted) return;
 
-                EditorApplication.update -= Wait;
+                EditorApplication.update -= completed;
                 End();
                 var worked = request.Status is StatusCode.Success;
                 if (!worked) {

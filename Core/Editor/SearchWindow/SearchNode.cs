@@ -102,12 +102,25 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             if (!string.IsNullOrEmpty(folderPath)) {
                 foreach (var rawPart in folderPath.Split('/')) {
                     var part = rawPart.Trim();
-                    if (part.Length > 0) folder = folder.GetOrAddFolder(part);
+                    if (part.Length > 0) folder = GetOrAddFolder(folder, part);
                 }
             }
 
             folder.AddChild(item);
             return folder;
+
+            static SearchNode GetOrAddFolder(SearchNode context, string label) {
+                if (context.children != null) {
+                    foreach (var child in context.children) {
+                        if (child.isFolder && child.Label == label) return child;
+                    }
+                }
+
+                folderIcon ??= EditorGUIUtility.IconContent("Folder Icon").image as Texture2D;
+                var folder = new SearchNode { Label = label, Icon = folderIcon, isFolder = true };
+                context.AddChild(folder);
+                return folder;
+            }
         }
 
         /// <summary>
@@ -120,19 +133,6 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                 ? a.isFolder ? -1 : 1
                 : string.Compare(a.Label, b.Label, StringComparison.OrdinalIgnoreCase));
             foreach (var child in children) child.SortFoldersFirst();
-        }
-
-        private SearchNode GetOrAddFolder(string label) {
-            if (children != null) {
-                foreach (var child in children) {
-                    if (child.isFolder && child.Label == label) return child;
-                }
-            }
-
-            folderIcon ??= EditorGUIUtility.IconContent("Folder Icon").image as Texture2D;
-            var folder = new SearchNode { Label = label, Icon = folderIcon, isFolder = true };
-            AddChild(folder);
-            return folder;
         }
 
         /// <summary><see cref="Label"/> without rich text tags, for tooltips.</summary>
@@ -181,6 +181,22 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             }
 
             return true;
+
+            /// <summary>Whether a word of <paramref name="text"/>, split at anything but letters and digits, equals the term.</summary>
+            static bool ContainsWord(string text, string term) {
+                var start = 0;
+                for (var i = 0; i <= text.Length; i++) {
+                    if (i < text.Length && char.IsLetterOrDigit(text[i])) continue;
+
+                    if (i - start == term.Length && string.Compare(text, start, term, 0, term.Length, StringComparison.OrdinalIgnoreCase) == 0) {
+                        return true;
+                    }
+
+                    start = i + 1;
+                }
+
+                return false;
+            }
         }
 
         /// <summary>
@@ -202,21 +218,6 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             return label.ToString();
         }
 
-        /// <summary>Whether a word of <paramref name="text"/>, split at anything but letters and digits, equals the term.</summary>
-        private static bool ContainsWord(string text, string term) {
-            var start = 0;
-            for (var i = 0; i <= text.Length; i++) {
-                if (i < text.Length && char.IsLetterOrDigit(text[i])) continue;
-
-                if (i - start == term.Length && string.Compare(text, start, term, 0, term.Length, StringComparison.OrdinalIgnoreCase) == 0) {
-                    return true;
-                }
-
-                start = i + 1;
-            }
-
-            return false;
-        }
     }
 
     internal static class RichText {
@@ -243,6 +244,21 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             }
 
             return result.ToString();
+
+            /// <summary>Whether <c>text[start..end)</c> is a tag like <c>b</c>, <c>/b</c> or <c>color=#888888</c>.</summary>
+            static bool IsFormattingTag(string text, int start, int end) {
+                if (start < end && text[start] == '/') start++;
+
+                foreach (var name in tagNames) {
+                    if (end - start < name.Length) continue;
+                    if (string.CompareOrdinal(text, start, name, 0, name.Length) != 0) continue;
+
+                    var next = start + name.Length;
+                    if (next == end || text[next] == '=') return true;
+                }
+
+                return false;
+            }
         }
 
         /// <summary>Shows <paramref name="text"/> as it is, even when part of it looks like a tag.</summary>
@@ -252,19 +268,5 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             return "<noparse>" + text + "</noparse>";
         }
 
-        /// <summary>Whether <c>text[start..end)</c> is a tag like <c>b</c>, <c>/b</c> or <c>color=#888888</c>.</summary>
-        private static bool IsFormattingTag(string text, int start, int end) {
-            if (start < end && text[start] == '/') start++;
-
-            foreach (var name in tagNames) {
-                if (end - start < name.Length) continue;
-                if (string.CompareOrdinal(text, start, name, 0, name.Length) != 0) continue;
-
-                var next = start + name.Length;
-                if (next == end || text[next] == '=') return true;
-            }
-
-            return false;
-        }
     }
 }

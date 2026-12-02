@@ -14,7 +14,7 @@ namespace RiseOn.Utils {
 
         private static readonly Dictionary<Type, Singleton>   insDict  = new();
         private static readonly Dictionary<Singleton, Type[]> typeDict = new();
-        
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset() {
             insDict.Clear();
@@ -31,7 +31,7 @@ namespace RiseOn.Utils {
 
         private static bool TryGetCachedIns<T>(out T result) where T : class, ISingleton<T> {
             result = null;
-            
+
             if (!insDict.TryGetValue(typeof(T), out var cachedIns)) {
                 return false;
             }
@@ -40,11 +40,11 @@ namespace RiseOn.Utils {
                 Unregister(cachedIns);
                 return false;
             }
-            
+
             ThrowIfInsNotAssignableToInsType(cachedIns, typeof(T));
 
             result = (T)(object)cachedIns;
-            
+
             return true;
         }
 

@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System;
+using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
@@ -14,11 +15,21 @@ namespace RiseOn.Utils.Editor {
     /// </code></example>
     public static class SettingsAssetUtils {
         /// <summary>Where a new settings asset goes.</summary>
-        public static string DefaultPath(string resourceName) => "Assets/RiseOn/Resources/" + resourceName + ".asset";
+        public static string DefaultPath(string resourceName) {
+            ValidateName(resourceName);
+            return "Assets/RiseOn/Resources/" + resourceName + ".asset";
+        }
 
         /// <summary>The path of the project's <typeparamref name="T"/> named <paramref name="resourceName"/>, in any folder; null when there is none.</summary>
-        public static string FindPath<T>(string resourceName) where T : ScriptableObject =>
-            AssetFindUtils.Paths("t:" + typeof(T).Name).FirstOrDefault(path => Path.GetFileNameWithoutExtension(path) == resourceName);
+        public static string FindPath<T>(string resourceName) where T : ScriptableObject {
+            ValidateName(resourceName);
+            return AssetFindUtils.Paths("t:" + typeof(T).Name).FirstOrDefault(path => Path.GetFileNameWithoutExtension(path) == resourceName);
+        }
+
+        private static void ValidateName(string resourceName) {
+            if (string.IsNullOrWhiteSpace(resourceName) || resourceName is "." or ".." || resourceName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
+                || resourceName.Contains('/') || resourceName.Contains('\\')) throw new ArgumentException("Use an asset name without a folder.", nameof(resourceName));
+        }
 
         /// <summary>The project's asset; null when there is none.</summary>
         public static T Find<T>(string resourceName) where T : ScriptableObject {
@@ -33,22 +44,37 @@ namespace RiseOn.Utils.Editor {
 
             var path = DefaultPath(resourceName);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            AssetDatabase.Refresh();
             var settings = ScriptableObject.CreateInstance<T>();
             AssetDatabase.CreateAsset(settings, path);
             AssetDatabase.SaveAssets();
+            AssetFindUtils.Invalidate();
             return settings;
         }
 
-        /// <summary>The asset's path when the game cannot load it, being outside every Resources folder; null when it can, or when there is none.</summary>
+        /// <summary>The asset's path when the game cannot load it, because its Resources key differs or its folder is excluded from the player; null when it can, or when there is none.</summary>
         public static string OutsideResources<T>(string resourceName) where T : ScriptableObject {
             var path = FindPath<T>(resourceName);
-            return path == null || path.Contains("/Resources/") ? null : path;
+            if (path == null) return null;
+
+            var parts = path.Split('/');
+            if (parts.Any(part => part.Equals("Editor", StringComparison.OrdinalIgnoreCase)) || parts.Any(part => part.Equals("StreamingAssets", StringComparison.OrdinalIgnoreCase))) return path;
+            var resources = path.LastIndexOf("/Resources/", StringComparison.OrdinalIgnoreCase);
+            if (resources < 0) return path;
+
+            var key = path.Substring(resources + "/Resources/".Length);
+            return Path.ChangeExtension(key, null).Equals(resourceName, StringComparison.OrdinalIgnoreCase) ? null : path;
         }
 
         /// <summary>Moves the asset to <see cref="DefaultPath"/>, logging why when it cannot.</summary>
         public static void MoveToResources<T>(string resourceName) where T : ScriptableObject {
-            var path  = FindPath<T>(resourceName);
-            var error = path == null ? null : AssetDatabase.MoveAsset(path, DefaultPath(resourceName));
+            var path = FindPath<T>(resourceName);
+            if (path == null) return;
+
+            Directory.CreateDirectory(Path.GetDirectoryName(DefaultPath(resourceName))!);
+            AssetDatabase.Refresh();
+            var error = AssetDatabase.MoveAsset(path, DefaultPath(resourceName));
+            AssetFindUtils.Invalidate();
             if (!string.IsNullOrEmpty(error)) Debug.LogError($"{nameof(SettingsAssetUtils)}: {path} could not move to {DefaultPath(resourceName)} ({error})");
         }
     }

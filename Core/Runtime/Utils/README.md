@@ -15,7 +15,6 @@ extension method, gọi thẳng trên đối tượng; phần còn lại gọi t
 - [MathUtils, ValueUtils và StructUtils](#mathutils-valueutils-và-structutils)
 - [Rich text](#rich-text)
 - [Log](#log)
-- [Khác](#khác)
 
 ## Vector và Transform
 
@@ -40,12 +39,6 @@ Vector4 reversed = tangent.WZYX();  // tangent là Vector4
 
 `TransformUtils` sửa một hay hai thành phần của `position`, `localPosition`,
 `localScale`, `eulerAngles`, `localEulerAngles`, giữ nguyên phần còn lại:
-
-| Dạng | Ví dụ |
-|---|---|
-| Theo chỉ số | `SetPosition(index, value)`, `AddLocalScale(index, value)` |
-| Một trục | `SetPositionX(x)`, `AddLocalScaleY(y)`, `SetLocalEulerAnglesZ(z)` |
-| Hai trục, nhận `Vector2` | `SetPositionXY(xy)`, `SetPositionXZ(xz)`, `AddLocalPositionYZ(yz)` |
 
 Đủ ba trục thì dùng thẳng thuộc tính: `transform.position = v`, `transform.position += v`.
 
@@ -100,13 +93,6 @@ foreach (var cell in CollectionUtils.IEIndex2D(0, width, 0, height)) { /* ... */
 
 Dùng `IList<T>` như hàng đợi hai đầu:
 
-| Hàm | Việc |
-|---|---|
-| `PushBack(item)`, `PushFront(item)` | Thêm vào cuối / đầu |
-| `PopBack()`, `PopFront()` | Bỏ và trả phần tử cuối / đầu; list rỗng thì ném lỗi |
-| `PeekBack()`, `PeekFront()` | Trả phần tử cuối / đầu, không bỏ; list rỗng thì ném lỗi |
-| `TryPopBack(out item)`, `TryPopFront`, `TryPeekBack`, `TryPeekFront` | Như trên nhưng trả `false` khi list rỗng |
-
 Với `List<T>`, các hàm ở đầu (`PushFront`, `PopFront`) phải dời mọi phần tử còn
 lại nên tốn O(n); các hàm ở cuối là O(1).
 
@@ -125,14 +111,6 @@ var go = UndoUtils.CreateGameObjectUndo("Anchor");
 go.transform.SetParentUndo(transform);          // như SetParent
 var col = go.AddComponentUndo<BoxCollider2D>();
 ```
-
-| Hàm | Việc |
-|---|---|
-| `obj.RecordForUndo()`, `UndoUtils.RecordForUndo(params objs)` | `Undo.RecordObject` |
-| `obj.MarkDirty()`, `UndoUtils.MarkDirty(params objs)` | `SetDirty`, ghi override của prefab instance, đánh dấu scene dirty |
-| `obj.EditUndo(o => ...)` | Ghi Undo, chạy thao tác sửa, đánh dấu dirty; dùng cho mọi object và mọi thao tác. Bản build chỉ chạy thao tác sửa |
-| `CreateGameObjectUndo(name)` | `new GameObject` và ghi Undo cho việc tạo |
-| `SetParentUndo`, `AddComponentUndo<T>` | Bản có Undo của thao tác Transform / GameObject; trong bản build chạy như hàm thường |
 
 - `RecordForUndo` / `MarkDirty` bỏ qua khi đang Play và bị xóa khỏi bản build
   cùng các tham số.
@@ -156,14 +134,6 @@ private void Wire() {
     onClosed.AddVoidEvent(this, Close);                  // hàm không tham số
 }
 ```
-
-| Hàm | Việc |
-|---|---|
-| `AddEvent` | Listener động, nhận tham số của event (0 tới 4 tham số) |
-| `AddVoidEvent`, `AddIntEvent`, `AddFloatEvent`, `AddBoolEvent`, `AddStringEvent`, `AddObjectEvent` | Listener tĩnh với tham số cố định |
-| `RegisterEvent`, `Register{Void,Int,Float,Bool,String,Object}Event` | Ghi đè listener ở một index |
-| `RemoveEvent` | Gỡ theo index hoặc theo hàm |
-| `UnregisterEvent` | Xóa hàm ở một index, giữ chỗ |
 
 - `unique` (mặc định `true`) gỡ listener cùng hàm trước khi thêm, tránh trùng.
 - Hàm đích phải thuộc một `UnityEngine.Object`, như mọi persistent listener.
@@ -282,17 +252,6 @@ label.text = $"Điểm {score.ToString().TagSize(48).TagColor("#FFD700")}";
 title.text = name.TagNoParse();              // tên người chơi có dấu < cũng hiện nguyên
 ```
 
-| Hàm | Thẻ | Đọc được ở |
-|---|---|---|
-| `TagBold`, `TagItalic`, `TagSize(pixels / "150%")`, `TagColor(Color / "#hex" / "red")` | `b`, `i`, `size`, `color` | Console, uGUI Text, TextMeshPro |
-| `TagUnderline`, `TagStrikethrough`, `TagMark(color)` | `u`, `s`, `mark` | TextMeshPro |
-| `TagSuperscript`, `TagSubscript` | `sup`, `sub` | TextMeshPro |
-| `TagUppercase`, `TagLowercase`, `TagSmallCaps` | `uppercase`, `lowercase`, `smallcaps` | TextMeshPro |
-| `TagNoParse`, `TagNoBreak` | `noparse`, `nobr` | TextMeshPro |
-| `TagLink(id)`, `TagFont(asset)`, `TagStyle(name)`, `TagAlign(alignment)` | `link`, `font`, `style`, `align` | TextMeshPro |
-| `TagCharSpacing(em)`, `TagMonospace(em)`, `TagVerticalOffset(em)` | `cspace`, `mspace`, `voffset` | TextMeshPro |
-| `Tag(name)`, `Tag(name, value)` | thẻ bất kỳ | tùy thẻ |
-
 Console và uGUI Text in các thẻ của riêng TextMeshPro ra như chữ thường. Số được ghi
 theo văn hóa bất biến, nên `1.5em` không thành `1,5em` trên máy đặt locale tiếng Việt.
 
@@ -311,16 +270,6 @@ catch (Exception e) { return default(Reward).WithLogException(e, this); }
 Tên là tên hàm của `Debug` thêm tiền tố `With`, tham số giống hệt, và giá trị trả về đứng trước
 dấu chấm. Đọc thành câu: trả `false` kèm một log lỗi.
 
-| Hàm | Tương ứng |
-|---|---|
-| `result.WithLog(message, context)` | `Debug.Log` |
-| `result.WithLogWarning(message, context)` | `Debug.LogWarning` |
-| `result.WithLogError(message, context)` | `Debug.LogError` |
-| `result.WithLogAssertion(message, context)` | `Debug.LogAssertion` |
-| `result.WithLogException(exception, context)` | `Debug.LogException` |
-| `result.WithLogFormat([context,] format, args)` | `Debug.LogFormat` |
-| `result.WithLogWarningFormat`, `WithLogErrorFormat`, `WithLogAssertionFormat` | như trên |
-
 - `context` không bắt buộc. Viết `this.WithLog("...")` trong một `MonoBehaviour` thì giá trị
   trả về là `this`, **không** phải context: muốn bấm log nhảy tới object thì truyền `this`
   làm `context`.
@@ -333,13 +282,3 @@ dấu chấm. Đọc thành câu: trả `false` kèm một log lỗi.
   Viết `if (cond) { Debug.LogWarning(...); return; }`.
 - Các hàm được đánh dấu `[HideInCallstack]`: bật **Strip logging callstack** trong menu
   của Console thì call stack không hiện `LogUtils` nữa.
-
-## Khác
-
-| Hàm | Lớp | Việc |
-|---|---|---|
-| `color.WithA(a)`, `WithR`, `WithG`, `WithB`, `With(index, value)` | `ColorUtils` | Bản sao đổi một kênh; có cho cả `Color` và `Color32` |
-| `text.UpcaseFirst()`, `DowncaseFirst`, `UpcaseLast`, `DowncaseLast` | `StringUtils` | Viết hoa / viết thường ký tự đầu hoặc cuối, theo văn hóa bất biến |
-| `obj.IsPlaying()` | `ObjectUtils` | Đang Play thật sự: trả `false` với object trong prefab stage hay asset, kể cả khi Editor đang Play |
-| `obj.PingObject()` | `ObjectUtils` | Nháy object trong Hierarchy / Project (chỉ Editor) |
-| `obj.GetPath(withSceneName)` | `ObjectUtils` | Đường dẫn dễ đọc: `Scene/Parent/Child<Component>`, hoặc đường dẫn asset |

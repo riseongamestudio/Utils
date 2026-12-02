@@ -16,6 +16,10 @@ namespace RiseOn.Utils.Editor {
             EditorApplication.projectChanged += found.Clear;
         }
 
+        internal static void Invalidate() {
+            found.Clear();
+        }
+
         /// <summary>The paths of the assets <paramref name="filter"/> finds, as <see cref="AssetDatabase.FindAssets(string)"/> takes it.</summary>
         public static IReadOnlyList<string> Paths(string filter) {
             if (!found.TryGetValue(filter, out var paths)) found[filter] = paths = AssetDatabase.FindAssets(filter).Select(AssetDatabase.GUIDToAssetPath).ToArray();

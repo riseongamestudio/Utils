@@ -5,11 +5,10 @@ using UnityEngine.Rendering;
 
 namespace RiseOn.Utils.Editor {
     /// <summary>
-    /// Unity's own marks for the two mobile platforms, as its build profiles show them: where a page shows an Android value beside an iOS one,
-    /// the mark stands for the word; a place naming one platform keeps the word.<br/>
+    /// Unity's mobile platform marks replace the words where a page shows Android and iOS values side by side.<br/>
+    /// A place naming only one platform keeps the word.<br/>
     /// Each carries its platform's name as its tooltip.<br/>
-    /// A mark takes the width of its glyph (<see cref="Width"/>), not of its icon, which leaves more room either side of one glyph than of
-    /// the other: laid out by it, each mark sits as near its field as the other.
+    /// Lay out each mark by its glyph width (<see cref="Width"/>) so both marks sit equally close to their fields.
     /// </summary>
     /// <example><code>
     /// PlatformMarks.Draw(new Rect(rect.x, rect.y, PlatformMarks.Width(PlatformMarks.Android), rect.height), PlatformMarks.Android);

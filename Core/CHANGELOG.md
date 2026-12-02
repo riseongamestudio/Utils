@@ -6,6 +6,56 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
+### Đồng bộ chung
+
+- Người bảo trì dùng launcher, checklist và workflow lint/release cùng revision UPM có kiểm SHA/digest. Dev chạy `python tools/riseon.py check` theo CONTRIBUTING; repo nguồn giữ tooling ngoài archive package.
+
+- Người dùng tra repository nguồn từ metadata package và cài đúng version của manifest trong ví dụ README. Người bảo trì kiểm bytes C# trong worktree, Git blob và archive trước khi phát hành; version giữ nguyên tới bước phát hành.
+
+### Bảo trì
+
+- Người bảo trì xuất tarball từ thư mục con vẫn giữ định dạng source nhờ attributes của từng package; link tài liệu giữa các package dùng URL độc lập.
+
+- Người bảo trì nhận metadata repository đúng thư mục và source C# có BOM, CRLF, không newline cuối; tài liệu cài đặt dùng phiên bản trong manifest.
+
+### Thêm
+
+- `[SectionGroup(ToggleShuts = true)]` (và tham số `toggleShuts` của `Section.Foldout`): ô
+  `Toggle` không tick thì mục đóng hẳn, gập lại và không mở ra được; tick vào thì mục mở ra và
+  gập mở như thường. Cho tính năng mà thiết lập vô nghĩa khi tắt.
+
+### Sửa
+
+- Dev dùng CodeRename nhận tham chiếu bằng identity của symbol Roslyn, gồm `using static`, alias, generic/nested, `nameof`, argument của attribute và XML `cref`; chọn enum trong generic type đã đóng sẽ đổi member trên mọi construction của cùng định nghĩa.
+- Người bảo trì tìm helper chỉ phục vụ một hàm ngay cuối hàm đó dưới dạng static local nhận context/dữ liệu tường minh, gồm các helper Editor, runtime và source generator; callback giữ đúng delegate khi đăng ký và gỡ event.
+
+- Dev đặt tên pause handler hoặc namespace bằng keyword C# vẫn nhận mã đăng ký hợp lệ; generator dùng tên metadata mã hóa ổn định cho hint và class đăng ký.
+- Dev dùng CodeRename với enum hoặc kiểu bao/namespace có tên keyword nhận đủ preview và chỉ đổi member của đúng type trong đúng assembly.
+- Dev đọc IntelliSense nhận các ý XML trọn vẹn; HelpBox mô tả nút tự xuống hàng và độ rộng dùng để tính bố cục, không cam kết độ rộng tối thiểu.
+
+- Dev khóa danh sách bằng DisabledScope sẽ chặn drop và hủy lựa chọn enum/object đang chờ; bật lại không chèn lựa chọn cũ. Gap/highlight được dọn khi disable giữa lượt kéo.
+- Dev kéo object vào danh sách nhận gap và độ dịch dòng theo point nguyên trong từng frame animation; trạng thái easing vẫn liên tục.
+- Dev đọc tài liệu chỉ nhận hướng dẫn API công khai; README con giữ hướng dẫn tích hợp thay cho bảng tham số và mặc định.
+
+- Dev dùng Undo có thể tách parent về root; Replace Component kiểm field đích và thu hồi object tạm cả khi lỗi.
+- Dev dùng settings được báo đúng key Resources lồng/Editor và có thể di chuyển asset khi thư mục đích chưa có.
+- Inspector multi-edit cập nhật toàn bộ target; picker giữ cả main/subasset và đóng popup ordered sẽ gỡ event Undo.
+- Drawer flags xử lý ulong bit 63 và kiểu signed; DirectionExt lấy góc preset khi chuyển Custom và không sửa khi disabled.
+- Settings hẹp xếp nút HelpBox thành hàng; tab/nhãn dùng ellipsis, layout animation nhận point nguyên.
+- Generator từ chối constructor protected/private protected; đăng ký pause handler trùng báo lỗi thay vì ghi đè.
+- Capture Game View dùng menu RiseOn/Utils và được compile cho mọi Editor.
+
+### Thay đổi API và nâng cấp
+
+- Dev thay `CodeRename.Find/Members(string, renames)` bằng `Preview(typeof(T), renames)` trước khi sinh lại T,
+  hiển thị `plan.Paths`, rồi gọi `Apply(plan)` từ nút Refactor riêng. Import/Apply dữ liệu không tự sửa script.
+- Dev dùng `AdditionalAttributes` trên wrapper thay cho sửa `ForwardAttributeProcessor.ValueAttributes/CollectionAttributes`.
+  Processor, HoverUtils và CaptureGameViewTool là chi tiết Editor nội bộ.
+- Dev dùng callback `onFold(open, alt)` của foldout SessionState để truyền Alt+click xuống mọi con.
+  Consumer phải compile lại vì overload SessionState nhận thêm tham số callback thứ tám.
+  Delegate giữ chữ ký bảy tham số phải bọc lời gọi bằng lambda hoặc đổi sang chữ ký tám tham số có callback.
+- Dev kế thừa SearchWindow và override OnDestroy phải gọi base; không cần đổi dữ liệu serialize.
+
 ## [2.1.0] - 2026-11-27
 
 ### Thêm

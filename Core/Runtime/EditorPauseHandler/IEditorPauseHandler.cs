@@ -4,12 +4,10 @@ using UnityEngine;
 
 namespace RiseOn.Utils {
     /// <summary>
-    /// The game's pause in the Editor where a device stops Unity itself, such as under a full-screen ad or iOS's tracking prompt, which
-    /// no SDK stops in the Editor.<br/>
-    /// The packs call <see cref="Pause"/> as such a thing shows and <see cref="Resume"/> as it goes, nested as they may be. A game with a class implementing this
-    /// interface pauses through it; one without has the time scale set to zero and the audio paused, both back as they were after. The
-    /// pack's generator finds the game's class: one per project, neither abstract, generic nor nested, with a constructor without parameters.<br/>
-    /// Its two instance members are for this interface alone: the class implements them explicitly, and no other code can call them.
+    /// Pauses the game in the Editor while a device would stop Unity itself, such as under a full-screen ad or tracking prompt.<br/>
+    /// Pause and Resume calls may nest; without a game handler, the pack restores time scale and audio after the last Resume.<br/>
+    /// One concrete, non-generic, top-level class may implement this interface, with a public, internal or protected internal parameterless constructor.<br/>
+    /// The class implements both instance members explicitly; the generator registers it in the Editor.
     /// </summary>
     public interface IEditorPauseHandler {
         private static Func<IEditorPauseHandler> make;
@@ -71,6 +69,8 @@ namespace RiseOn.Utils {
         /// <summary>For the generator's code, which registers the game's class as the Editor starts playing.</summary>
         [EditorBrowsable(EditorBrowsableState.Never)]
         public static void Register(Func<IEditorPauseHandler> registered) {
+            if (registered == null) throw new ArgumentNullException(nameof(registered));
+            if (make != null) throw new InvalidOperationException("RISEONUTILS002: Several Editor pause handlers registered. Keep one handler per project.");
             make    = registered;
             handler = null;
         }

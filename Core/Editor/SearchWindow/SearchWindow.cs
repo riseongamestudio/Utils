@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
@@ -219,7 +220,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                 frameWidth = button.width;
                 frameX     = Mathf.Clamp(button.x, bounds.x, Mathf.Max(bounds.x, bounds.xMax - frameWidth));
                 openDropDown = this;
-                Place();
+                Place(this);
 
                 // Folded to a line at its anchor until the layout knows its controls and its list, then it unfolds from there.
                 // A popup, not a drop-down: Unity closes a drop-down as soon as it loses the focus, as it does to its list on a click.
@@ -234,28 +235,117 @@ namespace RiseOn.Utils.Editor.SearchWindow {
 
                 // Out of the draw of the view that opened it, when that view is drawing: a window drawn in the middle of another's draw leaves
                 // that one's layout groups unbalanced, and it logs "EndLayoutGroup: BeginLayoutGroup must be called first".
-                if (Event.current != null) EditorApplication.delayCall += Unfold;
-                else Unfold();
+                if (Event.current != null) EditorApplication.delayCall += () => Unfold(this);
+                else Unfold(this);
                 return;
             }
 
             minSize  = minWindowSize;
-            position = PlaceUnderButton(button, LoadSize(defaultSize));
+            position = PlaceUnderButton(button, LoadSize(this, defaultSize));
             ShowAuxWindow();
-        }
 
-        // As wide as its rows before it unfolds, not widened midway: the folded windows, drawn here, lay the rows out to measure. Then it
-        // unfolds at once to the height it is likely to take, with no pause while the layout runs; the fit then corrects the move where the
-        // layout says otherwise, which a list of plain rows never does.
-        private void Unfold() {
-            if (!this) return;
+            // As wide as its rows before it unfolds, not widened midway: the folded windows, drawn here, lay the rows out to measure. Then it
+            // unfolds at once to the height it is likely to take, with no pause while the layout runs; the fit then corrects the move where the
+            // layout says otherwise, which a list of plain rows never does.
+            static void Unfold(SearchWindow context) {
+                if (!context) return;
 
-            repaintNow(this);
-            if (listWindow != null) repaintNow(listWindow);
-            WidenToRows();
+                repaintNow(context);
+                if (context.listWindow != null) repaintNow(context.listWindow);
+                context.WidenToRows();
 
-            var likely = Mathf.Min(GetLikelyRowsHeight(), GetMaxListHeight());
-            MoveTo(GetAnchor(openingAnchor ?? anchor, likely), GetControlsFrameHeight(), likely + ListBorder);
+                var likely = Mathf.Min(GetLikelyRowsHeight(context), context.GetMaxListHeight());
+                context.MoveTo(context.GetAnchor(context.openingAnchor ?? context.anchor, likely), context.GetControlsFrameHeight(), likely + context.ListBorder);
+            }
+
+            // True when the window about to open is the one the click in progress just closed: the cancel is dropped, and nothing opens.
+            static bool ClaimClosingClick(Rect screenButton) {
+                if (!isClickPending) return false;
+
+                var isSame = IsSameButton(screenButton, pendingButton);
+                if (isSame) {
+                    isClickPending = false;
+                    pendingCancel  = null;
+                } else {
+                    RunPendingCancel();
+                }
+
+                return isSame;
+            }
+
+            // True when the drop-down open now is the one the button opens, which then only closes, picking and canceling nothing;
+            // false when there is none, or when another button opens a new one, which closes the one open as a click elsewhere would.
+            static bool ToggleOpenDropDown(Rect screenButton) {
+                var open = openDropDown;
+                if (open == null || open.isClosing) return false;
+
+                if (!IsSameButton(screenButton, open.button)) {
+                    open.Dismiss(isByClick: true);
+                    return false;
+                }
+
+                open.onCanceled = null;
+                open.Dismiss();
+                return true;
+            }
+
+            /// <summary>
+            /// Under the button, or above it when there is no room below.<br/>
+            /// Kept inside the main editor window only when the button is in it: Unity exposes no bounds for a floating window on another display.
+            /// </summary>
+            static Rect PlaceUnderButton(Rect button, Vector2 size) {
+                var rect   = new Rect(button.x, button.yMax, size.x, size.y);
+                var bounds = EditorGUIUtility.GetMainWindowPosition();
+                if (!bounds.Contains(button.center)) return rect;
+
+                if (rect.yMax > bounds.yMax && button.y - size.y >= bounds.y) rect.y = button.y - size.y;
+                rect.x = Mathf.Clamp(rect.x, bounds.x, Mathf.Max(bounds.x, bounds.xMax - size.x));
+                return rect;
+            }
+
+            static Vector2 LoadSize(SearchWindow context, Vector2 defaultSize) {
+                var size = new Vector2(
+                    EditorPrefs.GetFloat($"{context.SizePrefKey}.Width", defaultSize.x),
+                    EditorPrefs.GetFloat($"{context.SizePrefKey}.Height", defaultSize.y));
+
+                return Vector2.Max(size, minWindowSize);
+            }
+
+            /// <summary>
+            /// Decides the side a drop-down opens to, before it shows, from the height it is likely to take: its controls as tall as the last drop-down's, its list as tall as the rows of its tab, when built.<br/>
+            /// Under its button when it fits there, else above it, turned over, else over the field, as under it, centered on the field and unfolding from its middle.
+            /// </summary>
+            static void Place(SearchWindow context) {
+                context.controlsHeight = lastControlsHeight > 0f ? lastControlsHeight : 2f * ItemHeight;
+
+                var bounds = GetBounds(context.button);
+                var total  = context.GetControlsFrameHeight() + Mathf.Min(GetLikelyRowsHeight(context), context.GetMaxListHeight()) + context.ListBorder;
+                // As far from the button as two fields are from each other.
+                var gap = EditorGUIUtility.standardVerticalSpacing;
+                if (total + gap <= bounds.yMax - context.button.yMax) {
+                    context.side   = DropDownSide.Below;
+                    context.anchor = context.button.yMax + gap;
+                } else if (total + gap <= context.button.y - bounds.y) {
+                    context.side   = DropDownSide.Above;
+                    context.anchor = context.button.y - gap;
+                } else {
+                    context.side          = DropDownSide.Below;
+                    context.anchor        = context.button.center.y;
+                    context.openingAnchor = Mathf.Clamp(context.button.center.y - total / 2f, bounds.y, Mathf.Max(bounds.y, bounds.yMax - total));
+                }
+            }
+
+            static bool IsSameButton(Rect a, Rect b) {
+                return Vector2.Distance(a.position, b.position) < 1f && Vector2.Distance(a.size, b.size) < 1f;
+            }
+
+            // As tall as the rows of the open tab, when built, are likely to be, before the layout knows.
+            static float GetLikelyRowsHeight(SearchWindow context) {
+                var section = context.ActiveSection;
+                return section is { IsBuilding: false }
+                    ? (section.NavigationStack.Count > 1 ? BreadcrumbHeight : 0f) + Mathf.Max(1, section.CurrentItems.Count) * ItemHeight
+                    : DropDownLoadingHeight;
+            }
         }
 
         /// <summary>
@@ -383,15 +473,6 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             isTakingFocusBack = false;
         }
 
-        // The list keeps the focus while the click on it lasts, and gives it back once it ends: taken back at once, the list would lose the press itself.
-        private void TakeFocusBack() {
-            if (isClosing || listWindow == null || focusedWindow != listWindow) return;
-
-            isTakingFocusBack = true;
-            Focus();
-            FocusSearchField();
-        }
-
         internal void OnListClosed() {
             listWindow = null;
             if (!isClosing) Dismiss();
@@ -412,23 +493,24 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             }
 
             // Now and once the click has raised the window it landed on; the list under the controls, as it opened.
-            RaiseDropDown();
-            EditorApplication.delayCall += RaiseDropDown;
+            RaiseDropDown(this);
+            EditorApplication.delayCall += () => RaiseDropDown(this);
             MoveTo(anchor, 0f, 0f, CloseDuration, Close);
+
+            static void RaiseDropDown(SearchWindow context) {
+                if (context == null) return;
+
+                if (context.listWindow != null) bringToFront(context.listWindow);
+                bringToFront(context);
+            }
         }
 
-        private void RaiseDropDown() {
-            if (this == null) return;
-
-            if (listWindow != null) bringToFront(listWindow);
-            bringToFront(this);
-        }
-
-        private void OnDestroy() {
+        /// <summary>Releases resources owned by a window when Unity closes it; overrides call base.</summary>
+        protected virtual void OnDestroy() {
             // Closed by Unity with no word to it first, as a drop-down can be on a click elsewhere.
             Cancel(isByClick: !isClosing);
 
-            if (mode is SearchWindowMode.Window) SaveSize();
+            if (mode is SearchWindowMode.Window) SaveSize(this);
             if (sections.Count > 1 && ActiveSection != null) EditorPrefs.SetString(TabPrefKey, ActiveSection.Label);
 
             if (openDropDown == this) openDropDown = null;
@@ -444,6 +526,13 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             listWindow = null;
             list.owner = null;
             list.Close();
+
+            static void SaveSize(SearchWindow context) {
+                if (context.position.width <= 0f || context.position.height <= 0f) return;
+
+                EditorPrefs.SetFloat($"{context.SizePrefKey}.Width", context.position.width);
+                EditorPrefs.SetFloat($"{context.SizePrefKey}.Height", context.position.height);
+            }
         }
 
         private void Cancel(bool isByClick) {
@@ -463,49 +552,14 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             pendingSince  = EditorApplication.timeSinceStartup;
             EditorApplication.update -= ResolvePendingCancel;
             EditorApplication.update += ResolvePendingCancel;
-        }
 
-        // True when the window about to open is the one the click in progress just closed: the cancel is dropped, and nothing opens.
-        private static bool ClaimClosingClick(Rect screenButton) {
-            if (!isClickPending) return false;
+            // The click has ended once no control holds the mouse; the button that opened the window holds it until released, and reopens it then.
+            static void ResolvePendingCancel() {
+                if (isClickPending && (EditorApplication.timeSinceStartup - pendingSince < CancelWait || GUIUtility.hotControl != 0)) return;
 
-            var isSame = IsSameButton(screenButton, pendingButton);
-            if (isSame) {
-                isClickPending = false;
-                pendingCancel  = null;
-            } else {
+                EditorApplication.update -= ResolvePendingCancel;
                 RunPendingCancel();
             }
-
-            return isSame;
-        }
-
-        // True when the drop-down open now is the one the button opens, which then only closes, picking and canceling nothing;
-        // false when there is none, or when another button opens a new one, which closes the one open as a click elsewhere would.
-        private static bool ToggleOpenDropDown(Rect screenButton) {
-            var open = openDropDown;
-            if (open == null || open.isClosing) return false;
-
-            if (!IsSameButton(screenButton, open.button)) {
-                open.Dismiss(isByClick: true);
-                return false;
-            }
-
-            open.onCanceled = null;
-            open.Dismiss();
-            return true;
-        }
-
-        private static bool IsSameButton(Rect a, Rect b) {
-            return Vector2.Distance(a.position, b.position) < 1f && Vector2.Distance(a.size, b.size) < 1f;
-        }
-
-        // The click has ended once no control holds the mouse; the button that opened the window holds it until released, and reopens it then.
-        private static void ResolvePendingCancel() {
-            if (isClickPending && (EditorApplication.timeSinceStartup - pendingSince < CancelWait || GUIUtility.hotControl != 0)) return;
-
-            EditorApplication.update -= ResolvePendingCancel;
-            RunPendingCancel();
         }
 
         private static void RunPendingCancel() {
@@ -516,86 +570,6 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         }
 
         #region Placement
-
-        /// <summary>
-        /// Under the button, or above it when there is no room below.<br/>
-        /// Kept inside the main editor window only when the button is in it: Unity exposes no bounds for a floating window on another display.
-        /// </summary>
-        private static Rect PlaceUnderButton(Rect button, Vector2 size) {
-            var rect   = new Rect(button.x, button.yMax, size.x, size.y);
-            var bounds = EditorGUIUtility.GetMainWindowPosition();
-            if (!bounds.Contains(button.center)) return rect;
-
-            if (rect.yMax > bounds.yMax && button.y - size.y >= bounds.y) rect.y = button.y - size.y;
-            rect.x = Mathf.Clamp(rect.x, bounds.x, Mathf.Max(bounds.x, bounds.xMax - size.x));
-            return rect;
-        }
-
-        private Vector2 LoadSize(Vector2 defaultSize) {
-            var size = new Vector2(
-                EditorPrefs.GetFloat($"{SizePrefKey}.Width", defaultSize.x),
-                EditorPrefs.GetFloat($"{SizePrefKey}.Height", defaultSize.y));
-
-            return Vector2.Max(size, minWindowSize);
-        }
-
-        private void SaveSize() {
-            if (position.width <= 0f || position.height <= 0f) return;
-
-            EditorPrefs.SetFloat($"{SizePrefKey}.Width", position.width);
-            EditorPrefs.SetFloat($"{SizePrefKey}.Height", position.height);
-        }
-
-        /// <summary>
-        /// Fits a drop-down to its controls and its rows once the layout knows them, then runs <paramref name="afterLayout"/>, as a scroll needs the layout too.<br/>
-        /// The first fit unfolds it.<br/>
-        /// While searching the list fits the results by its far edge alone, the controls staying where they are: rows its side has no room for scroll, where any other change of size moves the anchor to make room.
-        /// </summary>
-        private void FitDropDown(Action afterLayout = null) {
-            if (mode is not SearchWindowMode.DropDown || isClosing || controls == null) return;
-
-            if (afterLayout != null) afterFitting.Add(afterLayout);
-            if (fitting != null) return;
-
-            // Polled on each editor update, out of the panels' own loops, drawing both windows at once so their layout runs there and then.
-            fitting = () => {
-                if (this == null || isClosing || controls == null) {
-                    StopFitting();
-                    return;
-                }
-
-                repaintNow(this);
-                if (listWindow != null) repaintNow(listWindow);
-
-                // Controls with nothing to show are rightly none tall; others wait for their layout.
-                var measured = controls.layout.height;
-                if (float.IsNaN(measured) || measured <= 0f && !HasNoControls) return;
-
-                controlsHeight = lastControlsHeight = measured;
-
-                // Rows the screen has no room for scroll; the list waits for the layout to take the height it is given.
-                var isTyping = IsTyping;
-                var height   = listHeight = GetListHeight();
-                UpdateScroller();
-                if (Mathf.Abs(content.resolvedStyle.height - height) > .5f) {
-                    content.style.height = height;
-                    return;
-                }
-
-                if (page.Root.resolvedStyle.display is DisplayStyle.Flex && page.List.layout.height <= 0f) return;
-                if (WidenToRows()) return;
-
-                StopFitting();
-                var afterLayouts = afterFitting.ToArray();
-                afterFitting.Clear();
-                foreach (var after in afterLayouts) after();
-
-                var toAnchor = isTyping ? anchor : GetAnchor(openingAnchor ?? anchor, height);
-                openingAnchor = null;
-                MoveTo(toAnchor, GetControlsFrameHeight(), height + ListBorder);
-            };
-            EditorApplication.update += fitting;
-        }
 
         // Widens both windows by what the longest row's text lacks of the room a row gives it, kept on the screen; true when it did,
         // so the fit waits for the layout of the new width.
@@ -628,44 +602,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             fitting = null;
         }
 
-        /// <summary>
-        /// Decides the side a drop-down opens to, before it shows, from the height it is likely to take: its controls as tall as the last drop-down's, its list as tall as the rows of its tab, when built.<br/>
-        /// Under its button when it fits there, else above it, turned over, else over the field, as under it, centered on the field and unfolding from its middle.
-        /// </summary>
-        private void Place() {
-            controlsHeight = lastControlsHeight > 0f ? lastControlsHeight : 2f * ItemHeight;
-
-            var bounds = GetBounds(button);
-            var total  = GetControlsFrameHeight() + Mathf.Min(GetLikelyRowsHeight(), GetMaxListHeight()) + ListBorder;
-            // As far from the button as two fields are from each other.
-            var gap = EditorGUIUtility.standardVerticalSpacing;
-            if (total + gap <= bounds.yMax - button.yMax) {
-                side   = DropDownSide.Below;
-                anchor = button.yMax + gap;
-            } else if (total + gap <= button.y - bounds.y) {
-                side   = DropDownSide.Above;
-                anchor = button.y - gap;
-            } else {
-                side          = DropDownSide.Below;
-                anchor        = button.center.y;
-                openingAnchor = Mathf.Clamp(button.center.y - total / 2f, bounds.y, Mathf.Max(bounds.y, bounds.yMax - total));
-            }
-        }
-
-        // As tall as the rows of the open tab, when built, are likely to be, before the layout knows.
-        private float GetLikelyRowsHeight() {
-            var section = ActiveSection;
-            return section is { IsBuilding: false }
-                ? (section.NavigationStack.Count > 1 ? BreadcrumbHeight : 0f) + Mathf.Max(1, section.CurrentItems.Count) * ItemHeight
-                : DropDownLoadingHeight;
-        }
-
         private bool IsTyping => isInSearchMode && listShown > 0f;
-
-        // The list's height once it settles: as tall as its rows, up to the room it has; while searching, the room on its side with the anchor kept.
-        private float GetListHeight() {
-            return Mathf.Min(contentHeight, IsTyping ? GetListRoomAtAnchor() : GetMaxListHeight());
-        }
 
         // Rows the list cannot show once settled scroll, the scroll bar showing as the list stops growing: while it grows, the rows come out with it.
         private void UpdateScroller() {
@@ -703,24 +640,24 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             listWindow.rootVisualElement.EnableInClassList(Uss.NoControls, HidesControls);
             BorderlessWindow.Square(listWindow, HidesControls ? BorderlessWindow.Corners.None : near);
             RaiseEdge(listWindow.rootVisualElement);
-        }
 
-        // The window's edge over all it holds, rounded as its root is; content added since goes under it.
-        private static void RaiseEdge(VisualElement root) {
-            var edge = root.Q(className: Uss.Edge);
-            if (edge == null) {
-                edge = new VisualElement { pickingMode = PickingMode.Ignore };
-                edge.AddToClassList(Uss.Edge);
-                root.Add(edge);
+            // The window's edge over all it holds, rounded as its root is; content added since goes under it.
+            static void RaiseEdge(VisualElement root) {
+                var edge = root.Q(className: Uss.Edge);
+                if (edge == null) {
+                    edge = new VisualElement { pickingMode = PickingMode.Ignore };
+                    edge.AddToClassList(Uss.Edge);
+                    root.Add(edge);
+                }
+
+                edge.BringToFront();
+                // Unity has a window's root clip what it holds to inside its border, where the edge would be cut away.
+                root.style.overflow                = Overflow.Visible;
+                edge.style.borderTopLeftRadius     = root.style.borderTopLeftRadius;
+                edge.style.borderTopRightRadius    = root.style.borderTopRightRadius;
+                edge.style.borderBottomLeftRadius  = root.style.borderBottomLeftRadius;
+                edge.style.borderBottomRightRadius = root.style.borderBottomRightRadius;
             }
-
-            edge.BringToFront();
-            // Unity has a window's root clip what it holds to inside its border, where the edge would be cut away.
-            root.style.overflow                = Overflow.Visible;
-            edge.style.borderTopLeftRadius     = root.style.borderTopLeftRadius;
-            edge.style.borderTopRightRadius    = root.style.borderTopRightRadius;
-            edge.style.borderBottomLeftRadius  = root.style.borderBottomLeftRadius;
-            edge.style.borderBottomRightRadius = root.style.borderBottomRightRadius;
         }
 
         // No title, search field or tabs: known before the controls are built, for the side the drop-down opens to.
@@ -729,13 +666,6 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         // As tall as a list goes: the screen's height; the anchor moves to give it room.
         private float GetMaxListHeight() {
             return GetBounds(button).height - GetControlsFrameHeight() - ListBorder;
-        }
-
-        // What the list has room for on its side with the anchor where it is.
-        private float GetListRoomAtAnchor() {
-            var bounds = GetBounds(button);
-            var room   = side is DropDownSide.Below ? bounds.yMax - anchor : anchor - bounds.y;
-            return room - GetControlsFrameHeight() - ListBorder;
         }
 
         // Where the anchor goes for a list of the given height: where it is, unless the list needs more room than its side has;
@@ -771,7 +701,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             var isFolding    = fromControls <= 0f || toControls <= 0f;
             var wholeControls = Mathf.Max(fromControls, toControls);
             if (Mathf.Abs(fromAnchor - toAnchor) < .5f && Mathf.Abs(fromControls - toControls) < .5f && Mathf.Abs(fromList - toList) < .5f) {
-                SetFrames(toAnchor, toControls, toList);
+                SetFrames(this, toAnchor, toControls, toList);
                 onDone?.Invoke();
                 return;
             }
@@ -806,27 +736,27 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                     shownList     = Mathf.Lerp(fromList, toList, eased);
                 }
 
-                SetFrames(Mathf.Lerp(fromAnchor, toAnchor, eased), shownControls, shownList);
+                SetFrames(this, Mathf.Lerp(fromAnchor, toAnchor, eased), shownControls, shownList);
                 if (listWindow != null) repaintNow(listWindow);
                 repaintNow(this);
 
                 isSettling = progress >= 1f;
             };
             EditorApplication.update += moving;
-        }
 
-        // Puts the controls against the anchor and the list against them, on the far side; the controls' window is only framed again when it moved or changed size.
-        private void SetFrames(float anchorAt, float shownControls, float shownList) {
-            var isControlsMoved = !isFramed || Mathf.Abs(anchorAt - anchor) >= .01f || Mathf.Abs(shownControls - controlsShown) >= .01f;
-            anchor        = anchorAt;
-            controlsShown = shownControls;
-            listShown     = shownList;
-            isFramed      = true;
+            // Puts the controls against the anchor and the list against them, on the far side; the controls' window is only framed again when it moved or changed size.
+            static void SetFrames(SearchWindow context, float anchorAt, float shownControls, float shownList) {
+                var isControlsMoved = !context.isFramed || Mathf.Abs(anchorAt - context.anchor) >= .01f || Mathf.Abs(shownControls - context.controlsShown) >= .01f;
+                context.anchor        = anchorAt;
+                context.controlsShown = shownControls;
+                context.listShown     = shownList;
+                context.isFramed      = true;
 
-            var frames = GetFrames(anchorAt, shownControls, shownList);
-            if (isControlsMoved) Frame(this, frames.Controls);
-            if (listWindow != null) Frame(listWindow, frames.List);
-            UpdateScroller();
+                var frames = context.GetFrames(anchorAt, shownControls, shownList);
+                if (isControlsMoved) Frame(context, frames.Controls);
+                if (context.listWindow != null) Frame(context.listWindow, frames.List);
+                context.UpdateScroller();
+            }
         }
 
         // The controls' window against the anchor and the list's against it, on the far side, each at least a line, its edge.
@@ -851,35 +781,6 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         private void StopMoving() {
             if (moving != null) EditorApplication.update -= moving;
             moving = null;
-        }
-
-        // The list's window, shown beside the controls without taking their focus; it holds the content.
-        private void OpenListWindow() {
-            if (listWindow != null) return;
-
-            listWindow = CreateInstance<SearchListWindow>();
-            listWindow.owner = this;
-
-            var root = listWindow.rootVisualElement;
-            root.AddToClassList(Uss.Root);
-            root.AddToClassList(Uss.DropDown);
-            root.AddToClassList(Uss.ListFrame);
-            root.EnableInClassList(Uss.Above, side is DropDownSide.Above);
-            var styleSheet = LoadStyleSheet();
-            if (styleSheet != null) root.styleSheets.Add(styleSheet);
-            TrackPointer(root);
-            // A click ends with the pointer's release, a drag of the scroll bar with the bar letting go of the pointer, wherever it is released:
-            // the bar holds the pointer while dragged and keeps the release to itself.
-            root.RegisterCallback<PointerUpEvent>(_ => root.schedule.Execute(TakeFocusBack), TrickleDown.TrickleDown);
-            root.RegisterCallback<PointerCaptureOutEvent>(_ => root.schedule.Execute(TakeFocusBack), TrickleDown.TrickleDown);
-
-            // Sized again once shown, as showing it gives it a size of its own.
-            var folded = GetFrames(anchor, 0f, 0f).List;
-            Frame(listWindow, folded);
-            BorderlessWindow.Show(listWindow, () => showWithoutFocus(listWindow));
-            BorderlessWindow.KeepOnTop(listWindow);
-            setFrameFloor(listWindow, folded.size);
-            Frame(listWindow, folded);
         }
 
         private static Action<EditorWindow, Vector2> FindSetFrameFloor() {
@@ -970,7 +871,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
 
             // A real object pulls the window over to its tab. None sits in every tab, so it is highlighted in each and
             // moves nothing.
-            if (isInitialDataPending && RevealInitialData(state) && initialData != null) {
+            if (isInitialDataPending && RevealInitialData(this, state) && initialData != null) {
                 isInitialDataPending = false;
                 if (!userTookOver) activeSectionIndex = sections.IndexOf(state);
             }
@@ -986,82 +887,67 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             // Shown before the loading view was due: the list appears as it is. Shown after: it fades in once the view has been up long enough.
             loadingTimer?.Pause();
             if (!isLoadingShown) {
-                Reveal(false);
+                Reveal(this, false);
                 return;
             }
 
             var wait = LoadingMinimumMs - (long)((EditorApplication.timeSinceStartup - loadingShownAt) * 1000.0);
-            if (wait <= 0) Reveal(true);
-            else rootVisualElement.schedule.Execute(() => Reveal(true)).StartingIn(wait);
-        }
+            if (wait <= 0) Reveal(this, true);
+            else rootVisualElement.schedule.Execute(() => Reveal(this, true)).StartingIn(wait);
 
-        private void Reveal(bool fade) {
-            isLoadingShown = false;
-            if (content == null || ActiveSection is not { IsBuilding: false }) return;
+            static void Reveal(SearchWindow context, bool fade) {
+                context.isLoadingShown = false;
+                if (context.content == null || context.ActiveSection is not { IsBuilding: false }) return;
 
-            ApplyFilter();
-            RefreshView(restoreScroll: true);
-            if (fade) Fade(page.Root, 0f, 1f);
-        }
-
-        // The loading view waits before it shows, so a section built quickly never flashes it.
-        private void ScheduleLoading() {
-            loadingTimer?.Pause();
-            isLoadingShown = false;
-            if (ActiveSection is not { IsBuilding: true }) return;
-
-            loadingTimer = rootVisualElement.schedule.Execute(() => {
-                if (ActiveSection is not { IsBuilding: true }) return;
-
-                isLoadingShown = true;
-                loadingShownAt = EditorApplication.timeSinceStartup;
-                RefreshView();
-            }).StartingIn(LoadingDelayMs);
-        }
-
-        /// <summary>Opens the folders above the initial value in this section and selects it; false when it is not here.</summary>
-        private bool RevealInitialData(SectionState state) {
-            if (state.Root == null || !string.IsNullOrWhiteSpace(searchText)) return false;
-
-            var ancestors = new List<SearchNode>();
-            if (!FindLeaf(state.Root, initialData, ancestors, out var index)) return false;
-
-            foreach (var ancestor in ancestors) state.NavigationStack.Push(ancestor);
-            RefreshSection(state);
-            state.SelectedIndex = index;
-            state.ScrollOffset  = 0f;
-            state.RevealPending = true;
-            return true;
-        }
-
-        private static bool FindLeaf(SearchNode parent, object data, List<SearchNode> ancestors, out int index) {
-            index = -1;
-            var children = parent.Children;
-            if (children == null) return false;
-
-            for (var i = 0; i < children.Count; i++) {
-                var child = children[i];
-                if (child == null) continue;
-
-                if (!child.HasChildren) {
-                    if (data == null ? child.Data == null : Equals(child.Data, data)) {
-                        index = i;
-                        return true;
-                    }
-
-                    continue;
-                }
-
-                // None sits at the top level, so there is nothing to look for inside folders.
-                if (data == null) continue;
-
-                ancestors.Add(child);
-                if (FindLeaf(child, data, ancestors, out index)) return true;
-
-                ancestors.RemoveAt(ancestors.Count - 1);
+                context.ApplyFilter();
+                context.RefreshView(restoreScroll: true);
+                if (fade) Fade(context.page.Root, 0f, 1f);
             }
 
-            return false;
+            /// <summary>Opens the folders above the initial value in this section and selects it; false when it is not here.</summary>
+            static bool RevealInitialData(SearchWindow context, SectionState state) {
+                if (state.Root == null || !string.IsNullOrWhiteSpace(context.searchText)) return false;
+
+                var ancestors = new List<SearchNode>();
+                if (!FindLeaf(state.Root, context.initialData, ancestors, out var index)) return false;
+
+                foreach (var ancestor in ancestors) state.NavigationStack.Push(ancestor);
+                RefreshSection(state);
+                state.SelectedIndex = index;
+                state.ScrollOffset  = 0f;
+                state.RevealPending = true;
+                return true;
+
+                static bool FindLeaf(SearchNode parent, object data, List<SearchNode> ancestors, out int index) {
+                    index = -1;
+                    var children = parent.Children;
+                    if (children == null) return false;
+
+                    for (var i = 0; i < children.Count; i++) {
+                        var child = children[i];
+                        if (child == null) continue;
+
+                        if (!child.HasChildren) {
+                            if (data == null ? child.Data == null : Equals(child.Data, data)) {
+                                index = i;
+                                return true;
+                            }
+
+                            continue;
+                        }
+
+                        // None sits at the top level, so there is nothing to look for inside folders.
+                        if (data == null) continue;
+
+                        ancestors.Add(child);
+                        if (FindLeaf(child, data, ancestors, out index)) return true;
+
+                        ancestors.RemoveAt(ancestors.Count - 1);
+                    }
+
+                    return false;
+                }
+            }
         }
 
         private static void RefreshSection(SectionState state) {
@@ -1074,37 +960,25 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             // A search always covers the whole tree, whatever level is open.
             state.AllFlattened.Clear();
             if (state.Root != null) FlattenTree(state.Root, state.AllFlattened);
-        }
 
-        // Each node also learns its folder and the path of folders above it, for a search across the whole tree.
-        private static void FlattenTree(SearchNode node, List<SearchNode> result, string path = "") {
-            if (node?.Children == null) return;
+            // Each node also learns its folder and the path of folders above it, for a search across the whole tree.
+            static void FlattenTree(SearchNode node, List<SearchNode> result, string path = "") {
+                if (node?.Children == null) return;
 
-            foreach (var child in node.Children) {
-                if (child == null) continue;
+                foreach (var child in node.Children) {
+                    if (child == null) continue;
 
-                child.parent = node;
-                child.path   = path;
-                result.Add(child);
-                if (child.HasChildren) FlattenTree(child, result, path.Length == 0 ? child.PlainLabel : $"{path} › {child.PlainLabel}");
+                    child.parent = node;
+                    child.path   = path;
+                    result.Add(child);
+                    if (child.HasChildren) FlattenTree(child, result, path.Length == 0 ? child.PlainLabel : $"{path} › {child.PlainLabel}");
+                }
             }
         }
 
         #endregion
 
         #region Search and navigation
-
-        private void OnSearchChanged(string text) {
-            searchText   = text ?? string.Empty;
-            userTookOver = true;
-
-            // Start from the top so the best match is the one highlighted.
-            if (ActiveSection != null) ActiveSection.SelectedIndex = -1;
-
-            FinishAnimation();
-            ApplyFilter();
-            RefreshView();
-        }
 
         private void ApplyFilter() {
             var section = ActiveSection;
@@ -1211,6 +1085,17 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             content.Add(page.Root);
             RefreshView(restoreScroll: true);
             StartAnimation(previousPage, forward);
+
+            static void RestoreLevelState(SectionState section) {
+                var current = section.NavigationStack.Peek();
+                if (section.LevelStates.TryGetValue(current, out var state)) {
+                    section.ScrollOffset  = state.ScrollOffset;
+                    section.SelectedIndex = state.SelectedIndex;
+                } else {
+                    section.ScrollOffset  = 0f;
+                    section.SelectedIndex = -1;
+                }
+            }
         }
 
         private void SaveLevelState(SectionState section) {
@@ -1224,36 +1109,6 @@ namespace RiseOn.Utils.Editor.SearchWindow {
 
             state.ScrollOffset  = page.ScrollFromStart;
             state.SelectedIndex = section.SelectedIndex;
-        }
-
-        private static void RestoreLevelState(SectionState section) {
-            var current = section.NavigationStack.Peek();
-            if (section.LevelStates.TryGetValue(current, out var state)) {
-                section.ScrollOffset  = state.ScrollOffset;
-                section.SelectedIndex = state.SelectedIndex;
-            } else {
-                section.ScrollOffset  = 0f;
-                section.SelectedIndex = -1;
-            }
-        }
-
-        // The new tab slides in from the side it sits on, as a deeper level does.
-        private void SwitchSection(int index) {
-            if (index == activeSectionIndex || sections[index].IsBuilding) return;
-
-            userTookOver = true;
-            FinishAnimation();
-            if (ActiveSection != null) ActiveSection.ScrollOffset = page.ScrollFromStart;
-
-            var forward = index > activeSectionIndex;
-            activeSectionIndex = index;
-            ApplyFilter();
-
-            var previousPage = page;
-            page = CreatePage();
-            content.Add(page.Root);
-            RefreshView(restoreScroll: true);
-            StartAnimation(previousPage, forward);
         }
 
         private bool TryGetSelected(out SearchNode item) {
@@ -1293,14 +1148,85 @@ namespace RiseOn.Utils.Editor.SearchWindow {
 
             // Focusable for the keys to reach it when there is no search field to hold the focus.
             root.focusable = true;
-            root.RegisterCallback<KeyDownEvent>(OnKeyDown, TrickleDown.TrickleDown);
-            root.RegisterCallback<NavigationMoveEvent>(IgnoreNavigation, TrickleDown.TrickleDown);
-            root.RegisterCallback<NavigationSubmitEvent>(IgnoreNavigation, TrickleDown.TrickleDown);
-            root.RegisterCallback<NavigationCancelEvent>(IgnoreNavigation, TrickleDown.TrickleDown);
+            root.RegisterCallback<KeyDownEvent>((argument0) => OnKeyDown(this, argument0), TrickleDown.TrickleDown);
+            root.RegisterCallback<NavigationMoveEvent>((argument0) => IgnoreNavigation(this, argument0), TrickleDown.TrickleDown);
+            root.RegisterCallback<NavigationSubmitEvent>((argument0) => IgnoreNavigation(this, argument0), TrickleDown.TrickleDown);
+            root.RegisterCallback<NavigationCancelEvent>((argument0) => IgnoreNavigation(this, argument0), TrickleDown.TrickleDown);
             root.RegisterCallback<PointerUpEvent>(_ => FocusSearchField());
             if (mode is SearchWindowMode.Window) TrackPointer(root);
 
             BuildUI();
+
+            static void OnKeyDown(SearchWindow context, KeyDownEvent evt) {
+                if (evt.keyCode is KeyCode.Escape) {
+                    Consume(                    context, evt);
+                    context.Dismiss();
+                    return;
+                }
+
+                var section = context.ActiveSection;
+                if (context.isAnimating || section == null || section.IsBuilding) {
+                    if (evt.keyCode is KeyCode.UpArrow or KeyCode.DownArrow or KeyCode.Return or KeyCode.KeypadEnter) Consume(context, evt);
+                    return;
+                }
+
+                switch (evt.keyCode) {
+                    case KeyCode.UpArrow:
+                    case KeyCode.DownArrow:
+                        context.userTookOver = true;
+                        Step(context, evt.keyCode is KeyCode.UpArrow ? -1 : 1);
+                        Consume(                        context, evt);
+                        break;
+                    case KeyCode.Return:
+                    case KeyCode.KeypadEnter:
+                        Consume(                        context, evt);
+                        if (!context.TryGetSelected(out var chosen)) break;
+
+                        if (!chosen.HasChildren) context.SelectItem(chosen);
+                        else if (context.isInSearchMode) context.OpenFolder(chosen);
+                        else context.NavigateInto(chosen);
+                        break;
+                    case KeyCode.Backspace:
+                    case KeyCode.LeftArrow:
+                        if (!string.IsNullOrEmpty(context.searchText)) break;
+
+                        Consume(
+                        context, evt);
+                        context.NavigateBack();
+                        break;
+                    case KeyCode.RightArrow:
+                        if (!string.IsNullOrEmpty(context.searchText) || !context.TryGetSelected(out var folder)) break;
+
+                        if (folder.HasChildren) {
+                            Consume(                            context, evt);
+                            context.NavigateInto(folder);
+                        } else if (folder.HasNextStep) {
+                            Consume(                            context, evt);
+                            context.SelectItem(folder);
+                        }
+
+                        break;
+                }
+
+                // Moves the highlight a row up or down on screen, wrapping around; with none, from the top or the bottom.
+                static void Step(SearchWindow context, int rows) {
+                    var count = context.page.Items.Count;
+                    if (count is 0) return;
+
+                    var row = context.page.SelectedIndex < 0 ? (rows > 0 ? -1 : count) : context.page.VisualOf(context.page.SelectedIndex);
+                    context.Select(context.page.VisualOf((row + rows + count) % count), scrollTo: true);
+                }
+            }
+
+            /// <summary>Keeps arrow keys and Enter from moving focus out of the search field.</summary>
+            static void IgnoreNavigation(SearchWindow context, EventBase evt) {
+                Consume(                context, evt);
+            }
+
+            static void Consume(SearchWindow context, EventBase evt) {
+                evt.StopImmediatePropagation();
+                context.rootVisualElement.focusController?.IgnoreEvent(evt);
+            }
         }
 
         // Where the pointer is over the list, for a scroll to move the highlight to the row now under it.
@@ -1336,18 +1262,18 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             searchField = new ToolbarSearchField();
             searchField.AddToClassList(Uss.Search);
             searchField.SetValueWithoutNotify(searchText);
-            searchField.RegisterValueChangedCallback(evt => OnSearchChanged(evt.newValue));
+            searchField.RegisterValueChangedCallback(evt => OnSearchChanged(this, evt.newValue));
             searchField.style.display = showsSearch ? DisplayStyle.Flex : DisplayStyle.None;
             controls.Add(searchField);
 
-            if (sections.Count > 1) controls.Add(CreateTabBar());
+            if (sections.Count > 1) controls.Add(CreateTabBar(this));
 
             content = new VisualElement();
             content.AddToClassList(Uss.Content);
             if (mode is SearchWindowMode.DropDown) {
                 // The list's window shows after this one, so this one takes the focus back for the keys to reach the search field.
                 // On a next step picked with a click, the list holds the focus: it leaves the list for this window, not for elsewhere.
-                OpenListWindow();
+                OpenListWindow(this);
                 listWindow.rootVisualElement.Add(content);
                 isTakingFocusBack = true;
                 Focus();
@@ -1361,13 +1287,122 @@ namespace RiseOn.Utils.Editor.SearchWindow {
 
             page = CreatePage();
             content.Add(page.Root);
-            ScheduleLoading();
+            ScheduleLoading(this);
 
             ApplyFilter();
             RefreshView(restoreScroll: true);
             FocusSearchField();
             // A next step may come with controls of its own, or none.
             ShapeCorners();
+
+            // The list's window, shown beside the controls without taking their focus; it holds the content.
+            static void OpenListWindow(SearchWindow context) {
+                if (context.listWindow != null) return;
+
+                context.listWindow = CreateInstance<SearchListWindow>();
+                context.listWindow.owner = context;
+
+                var root = context.listWindow.rootVisualElement;
+                root.AddToClassList(Uss.Root);
+                root.AddToClassList(Uss.DropDown);
+                root.AddToClassList(Uss.ListFrame);
+                root.EnableInClassList(Uss.Above, context.side is DropDownSide.Above);
+                var styleSheet = LoadStyleSheet();
+                if (styleSheet != null) root.styleSheets.Add(styleSheet);
+                context.TrackPointer(root);
+                // A click ends with the pointer's release, a drag of the scroll bar with the bar letting go of the pointer, wherever it is released:
+                // the bar holds the pointer while dragged and keeps the release to itself.
+                root.RegisterCallback<PointerUpEvent>(_ => root.schedule.Execute(() => TakeFocusBack(context)), TrickleDown.TrickleDown);
+                root.RegisterCallback<PointerCaptureOutEvent>(_ => root.schedule.Execute(() => TakeFocusBack(context)), TrickleDown.TrickleDown);
+
+                // Sized again once shown, as showing it gives it a size of its own.
+                var folded = context.GetFrames(context.anchor, 0f, 0f).List;
+                Frame(context.listWindow, folded);
+                BorderlessWindow.Show(context.listWindow, () => showWithoutFocus(context.listWindow));
+                BorderlessWindow.KeepOnTop(context.listWindow);
+                setFrameFloor(context.listWindow, folded.size);
+                Frame(context.listWindow, folded);
+
+                // The list keeps the focus while the click on it lasts, and gives it back once it ends: taken back at once, the list would lose the press itself.
+                static void TakeFocusBack(SearchWindow context) {
+                    if (context.isClosing || context.listWindow == null || focusedWindow != context.listWindow) return;
+
+                    context.isTakingFocusBack = true;
+                    context.Focus();
+                    context.FocusSearchField();
+                }
+            }
+
+            // The loading view waits before it shows, so a section built quickly never flashes it.
+            static void ScheduleLoading(SearchWindow context) {
+                context.loadingTimer?.Pause();
+                context.isLoadingShown = false;
+                if (context.ActiveSection is not { IsBuilding: true }) return;
+
+                context.loadingTimer = context.rootVisualElement.schedule.Execute(() => {
+                    if (context.ActiveSection is not { IsBuilding: true }) return;
+
+                    context.isLoadingShown = true;
+                    context.loadingShownAt = EditorApplication.timeSinceStartup;
+                    context.RefreshView();
+                }).StartingIn(LoadingDelayMs);
+            }
+
+            static void OnSearchChanged(SearchWindow context, string text) {
+                context.searchText   = text ?? string.Empty;
+                context.userTookOver = true;
+
+                // Start from the top so the best match is the one highlighted.
+                if (context.ActiveSection != null) context.ActiveSection.SelectedIndex = -1;
+
+                context.FinishAnimation();
+                context.ApplyFilter();
+                context.RefreshView();
+            }
+
+            static VisualElement CreateTabBar(SearchWindow context) {
+                var bar = new Toolbar();
+                bar.AddToClassList(Uss.TabBar);
+
+                for (var i = 0; i < context.sections.Count; i++) {
+                    var index = i;
+                    var tab   = new ToolbarToggle();
+                    tab.AddToClassList(Uss.Tab);
+                    tab.RegisterValueChangedCallback(evt => {
+                        if (evt.newValue) SwitchSection(context, index);
+                        tab.SetValueWithoutNotify(index == context.activeSectionIndex);
+                    });
+
+                    var progress = new VisualElement { pickingMode = PickingMode.Ignore };
+                    progress.AddToClassList(Uss.TabProgress);
+                    tab.Add(progress);
+
+                    context.tabs.Add(tab);
+                    context.tabProgressBars.Add(progress);
+                    bar.Add(tab);
+                }
+
+                return bar;
+
+                // The new tab slides in from the side it sits on, as a deeper level does.
+                static void SwitchSection(SearchWindow context, int index) {
+                    if (index == context.activeSectionIndex || context.sections[index].IsBuilding) return;
+
+                    context.userTookOver = true;
+                    context.FinishAnimation();
+                    if (context.ActiveSection != null) context.ActiveSection.ScrollOffset = context.page.ScrollFromStart;
+
+                    var forward = index > context.activeSectionIndex;
+                    context.activeSectionIndex = index;
+                    context.ApplyFilter();
+
+                    var previousPage = context.page;
+                    context.page = context.CreatePage();
+                    context.content.Add(context.page.Root);
+                    context.RefreshView(restoreScroll: true);
+                    context.StartAnimation(previousPage, forward);
+                }
+            }
         }
 
         /// <summary>
@@ -1386,31 +1421,6 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             if (cachedStyleSheet == null) Debug.LogWarning($"[{nameof(SearchWindow)}] No stylesheet at {path}");
 
             return cachedStyleSheet;
-        }
-
-        private VisualElement CreateTabBar() {
-            var bar = new Toolbar();
-            bar.AddToClassList(Uss.TabBar);
-
-            for (var i = 0; i < sections.Count; i++) {
-                var index = i;
-                var tab   = new ToolbarToggle();
-                tab.AddToClassList(Uss.Tab);
-                tab.RegisterValueChangedCallback(evt => {
-                    if (evt.newValue) SwitchSection(index);
-                    tab.SetValueWithoutNotify(index == activeSectionIndex);
-                });
-
-                var progress = new VisualElement { pickingMode = PickingMode.Ignore };
-                progress.AddToClassList(Uss.TabProgress);
-                tab.Add(progress);
-
-                tabs.Add(tab);
-                tabProgressBars.Add(progress);
-                bar.Add(tab);
-            }
-
-            return bar;
         }
 
         private void UpdateTabs() {
@@ -1446,7 +1456,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                 // A drop-down opens on the loading view only once it is due, folded until then.
                 if (mode is SearchWindowMode.DropDown && isLoadingShown) {
                     contentHeight = DropDownLoadingHeight;
-                    FitDropDown();
+                    FitDropDown(this);
                 }
 
                 return;
@@ -1466,7 +1476,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             // does not show for rows the list is about to grow to.
             if (mode is SearchWindowMode.DropDown) {
                 contentHeight = (hasBreadcrumb ? BreadcrumbHeight : 0f) + Mathf.Max(1, page.Items.Count) * ItemHeight;
-                listHeight    = GetListHeight();
+                listHeight    = GetListHeight(this);
                 UpdateScroller();
             }
 
@@ -1479,17 +1489,80 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             // The scroll view clamps offsets until it has a size, so both run once the layout has run: in a drop-down, once it has placed itself, which may turn the list over.
             var scrollOffset = section.ScrollOffset;
             var boundPage    = page;
-            if (mode is SearchWindowMode.DropDown) FitDropDown(Scroll);
-            else page.List.schedule.Execute(Scroll);
+            if (mode is SearchWindowMode.DropDown) FitDropDown(this, () => Scroll(restoreScroll, boundPage, scrollOffset, scrollToSelection));
+            else page.List.schedule.Execute(() => Scroll(restoreScroll, boundPage, scrollOffset, scrollToSelection));
 
-            void Scroll() {
+            static void Scroll(bool restoreScroll, Page boundPage, float scrollOffset, bool scrollToSelection) {
                 if (restoreScroll) boundPage.ScrollFromStart = scrollOffset;
                 if (scrollToSelection && boundPage.SelectedIndex >= 0) boundPage.List.ScrollToItem(boundPage.VisualOf(boundPage.SelectedIndex));
+            }
+
+            /// <summary>
+            /// Fits a drop-down to its controls and its rows once the layout knows them, then runs <paramref name="afterLayout"/>, as a scroll needs the layout too.<br/>
+            /// The first fit unfolds it.<br/>
+            /// While searching the list fits the results by its far edge alone, the controls staying where they are: rows its side has no room for scroll, where any other change of size moves the anchor to make room.
+            /// </summary>
+            static void FitDropDown(SearchWindow context, Action afterLayout = null) {
+                if (context.mode is not SearchWindowMode.DropDown || context.isClosing || context.controls == null) return;
+
+                if (afterLayout != null) context.afterFitting.Add(afterLayout);
+                if (context.fitting != null) return;
+
+                // Polled on each editor update, out of the panels' own loops, drawing both windows at once so their layout runs there and then.
+                context.fitting = () => {
+                    if (context == null || context.isClosing || context.controls == null) {
+                        context.StopFitting();
+                        return;
+                    }
+
+                    repaintNow(context);
+                    if (context.listWindow != null) repaintNow(context.listWindow);
+
+                    // Controls with nothing to show are rightly none tall; others wait for their layout.
+                    var measured = context.controls.layout.height;
+                    if (float.IsNaN(measured) || measured <= 0f && !context.HasNoControls) return;
+
+                    context.controlsHeight = lastControlsHeight = measured;
+
+                    // Rows the screen has no room for scroll; the list waits for the layout to take the height it is given.
+                    var isTyping = context.IsTyping;
+                    var height   = context.listHeight = GetListHeight(context);
+                    context.UpdateScroller();
+                    if (Mathf.Abs(context.content.resolvedStyle.height - height) > .5f) {
+                        context.content.style.height = height;
+                        return;
+                    }
+
+                    if (context.page.Root.resolvedStyle.display is DisplayStyle.Flex && context.page.List.layout.height <= 0f) return;
+                    if (context.WidenToRows()) return;
+
+                    context.StopFitting();
+                    var afterLayouts = context.afterFitting.ToArray();
+                    context.afterFitting.Clear();
+                    foreach (var after in afterLayouts) after();
+
+                    var toAnchor = isTyping ? context.anchor : context.GetAnchor(context.openingAnchor ?? context.anchor, height);
+                    context.openingAnchor = null;
+                    context.MoveTo(toAnchor, context.GetControlsFrameHeight(), height + context.ListBorder);
+                };
+                EditorApplication.update += context.fitting;
+            }
+
+            // The list's height once it settles: as tall as its rows, up to the room it has; while searching, the room on its side with the anchor kept.
+            static float GetListHeight(SearchWindow owner) {
+                return Mathf.Min(owner.contentHeight, owner.IsTyping ? GetListRoomAtAnchor(owner) : owner.GetMaxListHeight());
+
+                // What the list has room for on its side with the anchor where it is.
+                static float GetListRoomAtAnchor(SearchWindow context) {
+                    var bounds = GetBounds(context.button);
+                    var room   = context.side is DropDownSide.Below ? bounds.yMax - context.anchor : context.anchor - bounds.y;
+                    return room - context.GetControlsFrameHeight() - context.ListBorder;
+                }
             }
         }
 
         private Page CreatePage() {
-            var newPage = new Page { Root = new VisualElement(), Movable = IsMovable, Shift = ShiftOf };
+            var newPage = new Page { Root = new VisualElement(), Movable = (argument0) => IsMovable(this, argument0), Shift = ShiftOf };
             newPage.Root.AddToClassList(Uss.Page);
 
             newPage.Breadcrumb = new VisualElement();
@@ -1521,7 +1594,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                 selectionType              = SelectionType.None,
                 horizontalScrollingEnabled = false,
                 focusable                  = false,
-                makeItem                   = () => MakeRow(newPage),
+                makeItem                   = () => MakeRow(this, newPage),
                 bindItem                   = (row, index) => BindRow(newPage, row, index)
             };
             newPage.List.AddToClassList(Uss.List);
@@ -1530,200 +1603,210 @@ namespace RiseOn.Utils.Editor.SearchWindow {
 
             // The wheel moves the rows but not the pointer, so no move event follows; pick the new row once it is laid out.
             // Trickle down: the inner ScrollView stops the wheel event after scrolling, so it never bubbles up to here.
-            newPage.List.RegisterCallback<WheelEvent>(_ => newPage.List.schedule.Execute(SelectRowUnderPointer), TrickleDown.TrickleDown);
+            newPage.List.RegisterCallback<WheelEvent>(_ => newPage.List.schedule.Execute(() => SelectRowUnderPointer(this)), TrickleDown.TrickleDown);
             newPage.Root.Add(newPage.List);
 
             return newPage;
-        }
 
-        private VisualElement MakeRow(Page owner) {
-            var row = new VisualElement();
-            row.AddToClassList(Uss.Row);
+            static VisualElement MakeRow(SearchWindow context, Page owner) {
+                var row = new VisualElement();
+                row.AddToClassList(Uss.Row);
 
-            var icon = new Image { scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
-            icon.AddToClassList(Uss.RowIcon);
-            row.Add(icon);
+                var icon = new Image { scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
+                icon.AddToClassList(Uss.RowIcon);
+                row.Add(icon);
 
-            var label = new Label { enableRichText = true, pickingMode = PickingMode.Ignore };
-            label.AddToClassList(Uss.RowLabel);
-            row.Add(label);
+                var label = new Label { enableRichText = true, pickingMode = PickingMode.Ignore };
+                label.AddToClassList(Uss.RowLabel);
+                row.Add(label);
 
-            var arrow = new Label("►") { pickingMode = PickingMode.Ignore };
-            arrow.AddToClassList(Uss.RowArrow);
-            row.Add(arrow);
+                var arrow = new Label("►") { pickingMode = PickingMode.Ignore };
+                arrow.AddToClassList(Uss.RowArrow);
+                row.Add(arrow);
 
-            // Picks nothing: it runs the choice's action, then the window closes as on Escape, onCanceled included.
-            var action = new Button();
-            action.AddToClassList(Uss.RowAction);
-            action.clicked += () => {
-                if (isClosing || action.userData is not SearchNode node) return;
+                // Picks nothing: it runs the choice's action, then the window closes as on Escape, onCanceled included.
+                var action = new Button();
+                action.AddToClassList(Uss.RowAction);
+                action.clicked += () => {
+                    if (context.isClosing || action.userData is not SearchNode node) return;
 
-                node.Action?.Invoke();
-                Dismiss();
-            };
-            row.Add(action);
+                    node.Action?.Invoke();
+                    context.Dismiss();
+                };
+                row.Add(action);
 
-            // The handle of a row that can be dragged to another place (AllowReorder): two short bars, as a reorderable ListView's.
-            // Picked, for its cursor; a press on it is the row's.
-            var grip = new VisualElement();
-            grip.AddToClassList(Uss.RowGrip);
-            for (var bar = 0; bar < 2; bar++) {
-                var line = new VisualElement { pickingMode = PickingMode.Ignore };
-                line.AddToClassList(Uss.RowGripBar);
-                grip.Add(line);
+                // The handle of a row that can be dragged to another place (AllowReorder): two short bars, as a reorderable ListView's.
+                // Picked, for its cursor; a press on it is the row's.
+                var grip = new VisualElement();
+                grip.AddToClassList(Uss.RowGrip);
+                for (var bar = 0; bar < 2; bar++) {
+                    var line = new VisualElement { pickingMode = PickingMode.Ignore };
+                    line.AddToClassList(Uss.RowGripBar);
+                    grip.Add(line);
+                }
+
+                row.Add(grip);
+
+                // The highlight follows the mouse, like Unity's Add Component popup; it stays on a row being pressed or dragged.
+                row.RegisterCallback<PointerMoveEvent>(evt => {
+                    if (context.pressed != null) {
+                        Drag(context, evt);
+                        return;
+                    }
+
+                    if (context.isAnimating || owner != context.page || row.userData is not int index || index == context.page.SelectedIndex) return;
+
+                    context.Select(index, scrollTo: false);
+                });
+                row.RegisterCallback<PointerUpEvent>(evt => {
+                    if (evt.button == 0) Release(context, row, evt.pointerId);
+                });
+                row.RegisterCallback<PointerCaptureOutEvent>(evt => Release(context, row, evt.pointerId));
+
+                row.RegisterCallback<PointerDownEvent>(evt => {
+                    if (evt.button != 0 || context.isAnimating || owner != context.page || evt.target == action) return;
+                    if (row.userData is not int index || index >= context.page.Items.Count) return;
+
+                    if (!context.isInSearchMode && IsMovable(context, context.page.Items[index])) {
+                        Press(context, row, evt, index);
+                        return;
+                    }
+
+                    evt.StopPropagation();
+                    context.Select(index, scrollTo: false);
+
+                    var item = context.page.Items[index];
+                    if (evt.clickCount == 2 || !item.HasChildren) context.SelectItem(item);
+                    else if (context.isInSearchMode) context.OpenFolder(item);
+                    else context.NavigateInto(item);
+                });
+
+                return row;
+
+                // A press on a row that moves: it is held until the pointer moves far enough to drag it, or comes up to pick it.
+                static void Press(SearchWindow context, VisualElement row, PointerDownEvent evt, int index) {
+                    context.pressed    = context.page.Items[index];
+                    context.pressedAt  = evt.position.y;
+                    context.isDragging = false;
+                    context.dragShift  = 0f;
+                    row.CapturePointer(evt.pointerId);
+                    evt.StopPropagation();
+                    context.Select(index, scrollTo: false);
+                }
+
+                static void Drag(SearchWindow context, PointerMoveEvent evt) {
+                    if (context.pressed == null) return;
+
+                    var shift = evt.position.y - context.pressedAt;
+                    if (!context.isDragging && Mathf.Abs(shift) < DragThreshold) return;
+
+                    context.isDragging = true;
+                    var from  = context.page.VisualOf(context.page.Items.IndexOf(context.pressed));
+                    var slots = MovableSlots(context);
+                    context.dragShift = Mathf.Clamp(shift, (slots.Min() - from) * ItemHeight, (slots.Max() - from) * ItemHeight);
+                    var to = Mathf.Clamp(Mathf.RoundToInt(from + context.dragShift / ItemHeight), slots.Min(), slots.Max());
+
+                    // The rows between the dragged row's place and the slot under it step aside by a row, toward the place it left.
+                    var now = EditorApplication.timeSinceStartup;
+                    for (var i = 0; i < context.page.Items.Count; i++) {
+                        var node = context.page.Items[i];
+                        if (node == context.pressed || !IsMovable(context, node)) continue;
+
+                        var slot   = context.page.VisualOf(i);
+                        var aside  = slot > from && slot <= to ? -ItemHeight : slot < from && slot >= to ? ItemHeight : 0f;
+                        var exists = context.slides.TryGetValue(node, out var slide);
+                        if (exists && Mathf.Approximately(slide.To, aside)) continue;
+                        if (!exists && aside == 0f) continue;
+
+                        var at = exists ? slide.Now : 0f;
+                        context.slides[node] = new Slide { From = at, To = aside, Now = at, Start = now };
+                    }
+
+                    evt.StopPropagation();
+                    context.ApplyShifts();
+                    context.StartSliding();
+
+                    static List<int> MovableSlots(SearchWindow context) {
+                        var slots = new List<int>();
+                        for (var i = 0; i < context.page.Items.Count; i++) {
+                            if (IsMovable(context, context.page.Items[i])) slots.Add(context.page.VisualOf(i));
+                        }
+
+                        return slots;
+                    }
+                }
+
+                // Up from a press: a pick with no drag; after one, the order the rows show in.
+                static void Release(SearchWindow context, VisualElement row, int pointerId) {
+                    if (context.pressed == null) return;
+
+                    var node = context.pressed;
+                    if (row.HasPointerCapture(pointerId)) row.ReleasePointer(pointerId);
+                    if (!context.isDragging) {
+                        context.pressed = null;
+                        context.SelectItem(node);
+                        return;
+                    }
+
+                    // The dragged row stays where it shows, for MoveRows to slide it into its slot from there.
+                    context.slides[node] = new Slide { From = context.dragShift, To = context.dragShift, Now = context.dragShift, Start = EditorApplication.timeSinceStartup };
+                    context.isDragging = false;
+                    context.pressed    = null;
+
+                    var order = context.page.Items.Where((argument0) => IsMovable(context, argument0)).OrderBy(item => context.page.VisualOf(context.page.Items.IndexOf(item)) * ItemHeight + context.ShiftOf(item)).ToList();
+                    if (context.page.IsReversed) order.Reverse();
+                    context.onReordered?.Invoke(order);
+                    context.MoveRows();
+                }
             }
 
-            row.Add(grip);
+            /// <summary>Moves the highlight to the row under the pointer, so it keeps covering the list's own hover shade.</summary>
+            static void SelectRowUnderPointer(SearchWindow context) {
+                var panel = context.page.List.panel;
+                if (!context.isPointerInside || context.isAnimating || panel == null) return;
 
-            // The highlight follows the mouse, like Unity's Add Component popup; it stays on a row being pressed or dragged.
-            row.RegisterCallback<PointerMoveEvent>(evt => {
-                if (pressed != null) {
-                    Drag(evt);
+                for (var element = panel.Pick(context.lastPointerPosition); element != null; element = element.parent) {
+                    if (!element.ClassListContains(Uss.Row)) continue;
+
+                    if (context.page.List.Contains(element) && element.userData is int index && index != context.page.SelectedIndex) {
+                        context.Select(index, scrollTo: false);
+                    }
+
                     return;
                 }
-
-                if (isAnimating || owner != page || row.userData is not int index || index == page.SelectedIndex) return;
-
-                Select(index, scrollTo: false);
-            });
-            row.RegisterCallback<PointerUpEvent>(evt => {
-                if (evt.button == 0) Release(row, evt.pointerId);
-            });
-            row.RegisterCallback<PointerCaptureOutEvent>(evt => Release(row, evt.pointerId));
-
-            row.RegisterCallback<PointerDownEvent>(evt => {
-                if (evt.button != 0 || isAnimating || owner != page || evt.target == action) return;
-                if (row.userData is not int index || index >= page.Items.Count) return;
-
-                if (!isInSearchMode && IsMovable(page.Items[index])) {
-                    Press(row, evt, index);
-                    return;
-                }
-
-                evt.StopPropagation();
-                Select(index, scrollTo: false);
-
-                var item = page.Items[index];
-                if (evt.clickCount == 2 || !item.HasChildren) SelectItem(item);
-                else if (isInSearchMode) OpenFolder(item);
-                else NavigateInto(item);
-            });
-
-            return row;
-        }
-
-        /// <summary>Moves the highlight to the row under the pointer, so it keeps covering the list's own hover shade.</summary>
-        private void SelectRowUnderPointer() {
-            var panel = page.List.panel;
-            if (!isPointerInside || isAnimating || panel == null) return;
-
-            for (var element = panel.Pick(lastPointerPosition); element != null; element = element.parent) {
-                if (!element.ClassListContains(Uss.Row)) continue;
-
-                if (page.List.Contains(element) && element.userData is int index && index != page.SelectedIndex) {
-                    Select(index, scrollTo: false);
-                }
-
-                return;
             }
-        }
 
-        // The list counts its rows from the top, the page from the search field.
-        private static void BindRow(Page owner, VisualElement row, int index) {
-            index = owner.VisualOf(index);
-            var item = owner.Items[index];
-            row.userData = index;
-            row.tooltip  = item.PlainLabel;
-            row.EnableInClassList(Uss.SelectedRow, index == owner.SelectedIndex);
-            row.EnableInClassList(Uss.DisabledRow, item.DisabledReason != null);
+            // The list counts its rows from the top, the page from the search field.
+            static void BindRow(Page owner, VisualElement row, int index) {
+                index = owner.VisualOf(index);
+                var item = owner.Items[index];
+                row.userData = index;
+                row.tooltip  = item.PlainLabel;
+                row.EnableInClassList(Uss.SelectedRow, index == owner.SelectedIndex);
+                row.EnableInClassList(Uss.DisabledRow, item.DisabledReason != null);
 
-            row[0].style.display  = owner.ShowsIcons ? DisplayStyle.Flex : DisplayStyle.None;
-            ((Image)row[0]).image = item.Icon;
-            ((Label)row[1]).text = RowText(owner, item);
-            row[2].style.display = item.HasChildren || item.HasNextStep ? DisplayStyle.Flex : DisplayStyle.None;
+                row[0].style.display  = owner.ShowsIcons ? DisplayStyle.Flex : DisplayStyle.None;
+                ((Image)row[0]).image = item.Icon;
+                ((Label)row[1]).text = RowText(owner, item);
+                row[2].style.display = item.HasChildren || item.HasNextStep ? DisplayStyle.Flex : DisplayStyle.None;
 
-            var action = (Button)row[3];
-            action.userData      = item;
-            action.text          = item.ActionLabel;
-            action.style.display = item.ActionLabel == null ? DisplayStyle.None : DisplayStyle.Flex;
+                var action = (Button)row[3];
+                action.userData      = item;
+                action.text          = item.ActionLabel;
+                action.style.display = item.ActionLabel == null ? DisplayStyle.None : DisplayStyle.Flex;
 
-            var movable = !owner.IsInSearchMode && owner.Movable(item);
-            row[4].style.display = movable ? DisplayStyle.Flex : DisplayStyle.None;
-            row.style.translate  = new Translate(0, owner.Shift(item));
+                var movable = !owner.IsInSearchMode && owner.Movable(item);
+                row[4].style.display = movable ? DisplayStyle.Flex : DisplayStyle.None;
+                row.style.translate  = new Translate(0, owner.Shift(item));
+            }
+
+            static bool IsMovable(SearchWindow context, SearchNode node) {
+                return context.canMove != null && node != null && node.DisabledReason == null && context.canMove(node);
+            }
         }
 
         private static string RowText(Page owner, SearchNode item) {
             return (owner.IsInSearchMode ? item.GetSearchLabel() : item.Label ?? string.Empty) + (item.DisabledReason == null ? string.Empty : $"   ({item.DisabledReason})");
-        }
-
-        private void OnKeyDown(KeyDownEvent evt) {
-            if (evt.keyCode is KeyCode.Escape) {
-                Consume(evt);
-                Dismiss();
-                return;
-            }
-
-            var section = ActiveSection;
-            if (isAnimating || section == null || section.IsBuilding) {
-                if (evt.keyCode is KeyCode.UpArrow or KeyCode.DownArrow or KeyCode.Return or KeyCode.KeypadEnter) Consume(evt);
-                return;
-            }
-
-            switch (evt.keyCode) {
-                case KeyCode.UpArrow:
-                case KeyCode.DownArrow:
-                    userTookOver = true;
-                    Step(evt.keyCode is KeyCode.UpArrow ? -1 : 1);
-                    Consume(evt);
-                    break;
-                case KeyCode.Return:
-                case KeyCode.KeypadEnter:
-                    Consume(evt);
-                    if (!TryGetSelected(out var chosen)) break;
-
-                    if (!chosen.HasChildren) SelectItem(chosen);
-                    else if (isInSearchMode) OpenFolder(chosen);
-                    else NavigateInto(chosen);
-                    break;
-                case KeyCode.Backspace:
-                case KeyCode.LeftArrow:
-                    if (!string.IsNullOrEmpty(searchText)) break;
-
-                    Consume(evt);
-                    NavigateBack();
-                    break;
-                case KeyCode.RightArrow:
-                    if (!string.IsNullOrEmpty(searchText) || !TryGetSelected(out var folder)) break;
-
-                    if (folder.HasChildren) {
-                        Consume(evt);
-                        NavigateInto(folder);
-                    } else if (folder.HasNextStep) {
-                        Consume(evt);
-                        SelectItem(folder);
-                    }
-
-                    break;
-            }
-        }
-
-        // Moves the highlight a row up or down on screen, wrapping around; with none, from the top or the bottom.
-        private void Step(int rows) {
-            var count = page.Items.Count;
-            if (count is 0) return;
-
-            var row = page.SelectedIndex < 0 ? (rows > 0 ? -1 : count) : page.VisualOf(page.SelectedIndex);
-            Select(page.VisualOf((row + rows + count) % count), scrollTo: true);
-        }
-
-        private void Consume(EventBase evt) {
-            evt.StopImmediatePropagation();
-            rootVisualElement.focusController?.IgnoreEvent(evt);
-        }
-
-        /// <summary>Keeps arrow keys and Enter from moving focus out of the search field.</summary>
-        private void IgnoreNavigation(EventBase evt) {
-            Consume(evt);
         }
 
         // The search field, or the root where the search field is hidden: a hidden field takes no focus, and the arrow keys would reach nothing.

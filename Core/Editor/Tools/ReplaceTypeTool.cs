@@ -60,39 +60,40 @@ namespace RiseOn.Utils.Editor {
                     if (iterator.propertyType is SerializedPropertyType.ManagedReference && iterator.managedReferenceId == oldId) iterator.managedReferenceValue = replacement;
                 }
             }
-        }
 
-        private static void CopySharedFields(object from, object to) {
-            foreach (var target in ListSerializedFields(to.GetType())) {
-                var source = FindSerializedField(from.GetType(), target.Name);
-                if (source == null) continue;
+            static void CopySharedFields(object from, object to) {
+                foreach (var target in ListSerializedFields(to.GetType())) {
+                    var source = FindSerializedField(from.GetType(), target.Name);
+                    if (source == null) continue;
 
-                var value = source.GetValue(from);
-                if (value == null || target.FieldType.IsInstanceOfType(value)) target.SetValue(to, value);
-            }
-
-            static FieldInfo FindSerializedField(Type type, string name) {
-                for (var current = type; current != null; current = current.BaseType) {
-                    var field = current.GetField(name, FieldFlags);
-                    if (field != null) return IsSerialized(field) ? field : null;
+                    var value = source.GetValue(from);
+                    if (value == null || target.FieldType.IsInstanceOfType(value)) target.SetValue(to, value);
                 }
 
-                return null;
-            }
+                static FieldInfo FindSerializedField(Type type, string name) {
+                    for (var current = type; current != null; current = current.BaseType) {
+                        var field = current.GetField(name, FieldFlags);
+                        if (field != null) return IsSerialized(field) ? field : null;
+                    }
 
-            static IEnumerable<FieldInfo> ListSerializedFields(Type type) {
-                for (var current = type; current != null; current = current.BaseType) {
-                    foreach (var field in current.GetFields(FieldFlags)) {
-                        if (IsSerialized(field)) yield return field;
+                    return null;
+                }
+
+                static IEnumerable<FieldInfo> ListSerializedFields(Type type) {
+                    for (var current = type; current != null; current = current.BaseType) {
+                        foreach (var field in current.GetFields(FieldFlags)) {
+                            if (IsSerialized(field)) yield return field;
+                        }
                     }
                 }
-            }
 
-            static bool IsSerialized(FieldInfo field) {
-                if (field.IsNotSerialized || field.IsInitOnly || field.IsLiteral) return false;
+                static bool IsSerialized(FieldInfo field) {
+                    if (field.IsNotSerialized || field.IsInitOnly || field.IsLiteral) return false;
 
-                return field.IsPublic || field.IsDefined(typeof(SerializeField), false) || field.IsDefined(typeof(SerializeReference), false);
+                    return field.IsPublic || field.IsDefined(typeof(SerializeField), false) || field.IsDefined(typeof(SerializeReference), false);
+                }
             }
         }
+
     }
 }

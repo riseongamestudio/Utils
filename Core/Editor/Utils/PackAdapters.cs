@@ -54,17 +54,19 @@ namespace RiseOn.Utils.Editor {
 
             IsLoading = true;
             var requests = All.Select(adapter => (adapter.Package, Request: Client.Search(adapter.Package))).ToList();
-            EditorApplication.update += Wait;
+            EditorApplication.CallbackFunction completed = null;
+            completed = () => Wait(this, requests, completed);
+            EditorApplication.update += completed;
 
-            void Wait() {
+            static void Wait(PackAdapters context, List<(string Package, UnityEditor.PackageManager.Requests.SearchRequest Request)> requests, EditorApplication.CallbackFunction completed) {
                 if (requests.Any(entry => !entry.Request.IsCompleted)) return;
 
-                EditorApplication.update -= Wait;
-                IsLoading = false;
+                EditorApplication.update -= completed;
+                context.IsLoading = false;
                 foreach (var (package, request) in requests) {
                     if (request.Status is not StatusCode.Success || request.Result is not { Length: > 0 } found) continue;
 
-                    versions[package] = found[0].versions.compatible.Reverse().ToArray();
+                    context.versions[package] = found[0].versions.compatible.Reverse().ToArray();
                 }
 
                 InternalEditorUtility.RepaintAllViews();

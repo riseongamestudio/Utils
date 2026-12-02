@@ -4,8 +4,8 @@ using Object = UnityEngine.Object;
 
 namespace RiseOn.Utils.Editor {
     /// <summary>
-    /// Writes a settings asset to disk once no text field is being edited and no drop-down is open: a save writes and reimports the file, some 60 ms, which every
-    /// keystroke would stall on, and every toggle or move in a drop-down that stays open.<br/>
+    /// Writes a settings asset to disk once no text field is being edited and no drop-down is open.<br/>
+    /// Deferring the save avoids writing and reimporting the file on every keystroke or change in an open drop-down.<br/>
     /// The edit itself is in the asset at once, for everything that reads it; any other edit, a toggle on the page or a pick, saves at once.
     /// </summary>
     /// <example><code>

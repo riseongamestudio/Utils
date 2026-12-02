@@ -33,21 +33,22 @@ namespace RiseOn.Utils.Editor {
             var rect = EditorGUILayout.GetControlRect(label != null);
             if (label != null) rect = EditorGUI.PrefixLabel(rect, label);
             EditorGUI.showMixedValue = ValueEntry.ValueState is PropertyValueState.PrimitiveValueConflict or PropertyValueState.ReferenceValueConflict;
-            ChoiceFieldUtils.Value(rect, Choices(), ValueEntry.SmartValue, picked => Property.Tree.DelayActionUntilRepaint(() => ValueEntry.SmartValue = picked));
+            ChoiceFieldUtils.Value(rect, Choices(this), ValueEntry.SmartValue, picked => Property.Tree.DelayActionUntilRepaint(() => ValueEntry.SmartValue = picked));
             EditorGUI.showMixedValue = false;
-        }
 
-        // An item named by the member, else by its value.
-        private List<(string Name, T Value)> Choices() {
-            var choices = new List<(string Name, T Value)>();
-            if (values.GetValue() is not IEnumerable items) return choices;
+            // An item named by the member, else by its value.
+            static List<(string Name, T Value)> Choices(ValueDropdownChoiceDrawer<T> context) {
+                var choices = new List<(string Name, T Value)>();
+                if (context.values.GetValue() is not IEnumerable items) return choices;
 
-            foreach (var item in items) {
-                if (item is IValueDropdownItem named) choices.Add((named.GetText(), named.GetValue() is T value ? value : default));
-                else if (item is T plain) choices.Add((plain.ToString(), plain));
+                foreach (var item in items) {
+                    if (item is IValueDropdownItem named) choices.Add((named.GetText(), named.GetValue() is T value ? value : default));
+                    else if (item is T plain) choices.Add((plain.ToString(), plain));
+                }
+
+                return choices;
             }
-
-            return choices;
         }
+
     }
 }

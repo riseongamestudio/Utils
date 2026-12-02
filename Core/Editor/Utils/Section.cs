@@ -53,8 +53,8 @@ namespace RiseOn.Utils.Editor {
         private static GUIStyle cutLabel;
 
         /// <summary>
-        /// A label on one line, cut short with an ellipsis where its rect is narrower than its text, as Unity's own labels are: for text a row
-        /// lays out by hand, which GUI.Label's default style wraps onto a second line, past the row.<br/>
+        /// A label on one line, cut short with an ellipsis where its rect is narrower than its text.<br/>
+        /// Use for text laid out by hand in a row, where GUI.Label's default style would wrap past the row.<br/>
         /// Its CalcSize gives its padding only; measure the text with EditorStyles.label.
         /// </summary>
         public static GUIStyle CutLabel => cutLabel ??= new GUIStyle(EditorStyles.label) { clipping = TextClipping.Ellipsis };
@@ -78,6 +78,14 @@ namespace RiseOn.Utils.Editor {
                 begun = true;
                 open  = Body(fadeKey, expanded, padded);
                 return open;
+
+                // Odin's fade, the one its foldout groups use: the padding shrinks with the content.
+                static bool Body(string key, bool open, bool padded) {
+                    if (!BeginFade(key, open)) return false;
+
+                    BeginContent(padded);
+                    return true;
+                }
             }
         }
 
@@ -110,7 +118,7 @@ namespace RiseOn.Utils.Editor {
         /// <summary>A section that stays open.</summary>
         /// <param name="buttons">How many buttons <see cref="Button"/> puts at the bar's right end.</param>
         /// <param name="padded">False for content with a frame of its own, or rows from <see cref="SectionRows"/>, which then meet the border.</param>
-        /// <param name="barValue">As <see cref="Foldout(string,string,string,bool,int,bool,bool)"/>'s.</param>
+        /// <param name="barValue">As <see cref="Foldout(string,string,string,bool,int,bool,bool,Action{bool,bool})"/>'s.</param>
         /// <param name="barOnly">The section is its bar, with no content under it, shaped as a folded section is: for one among foldouts of its kind.</param>
         public Section(string title, string tooltip = null, int buttons = 0, bool padded = true, bool barValue = false, bool barOnly = false) {
             EditorGUIUtility.hierarchyMode = false;
@@ -144,12 +152,15 @@ namespace RiseOn.Utils.Editor {
         /// <param name="key">Unique among the project's sections: the fold state is kept under it for the session.</param>
         /// <param name="open">The fold the first time the section shows this session.</param>
         /// <param name="barValue">
-        /// The title keeps to the label column and leaves the value column to a field drawn in <see cref="BarValue"/>: for the one value<br/>
-        /// a section always has, such as the default the rows under it vary.
+        /// The title keeps to the label column and leaves the value column to a field drawn in <see cref="BarValue"/>.<br/>
+        /// Use for a value the section always has, such as the default varied by its rows.
         /// </param>
-        public static Section Foldout(string key, string title, string tooltip = null, bool open = true, int buttons = 0, bool padded = true, bool barValue = false) {
+        public static Section Foldout(string key, string title, string tooltip = null, bool open = true, int buttons = 0, bool padded = true, bool barValue = false, Action<bool, bool> onFold = null) {
             Begin(out var bar);
-            open = Fold(Title(bar, buttons, barValue), SessionState.GetBool(key, open), new GUIContent(title, tooltip));
+            var before = SessionState.GetBool(key, open);
+            var alt = Event.current.alt;
+            open = Fold(Title(bar, buttons, barValue), before, new GUIContent(title, tooltip));
+            if (open != before) onFold?.Invoke(open, alt);
             SessionState.SetBool(key, open);
             return new Section(bar, barValue ? BarValueRect(bar, buttons) : default, key, open, padded);
         }
@@ -168,94 +179,103 @@ namespace RiseOn.Utils.Editor {
         /// Call <see cref="Restore"/> from the drawer's Initialize so the section opens as it was left.
         /// </summary>
         /// <param name="toggle">
-        /// A bool drawn as a checkbox on the bar, before the title: the section opens as it turns on, and folds and edits as any other whether
-        /// it is on or off, so its settings can be filled before it is.<br/>
+        /// A bool drawn as a checkbox before the title; turning it on opens the section.<br/>
+        /// Unless <paramref name="toggleShuts"/> is set, the section can fold and edit whether the toggle is on or off.<br/>
         /// One marked <c>[ReadOnly]</c> shows off and locked, for a feature the project cannot use now, with its <c>[Tooltip]</c> saying why.
         /// </param>
         /// <param name="titleField">
         /// A string member's property, drawn as a text field in the title's place, after the arrow: for a section the page names, such as one item of a list. The arrow and the rest of the title's place fold; a click on the field edits.<br/>
         /// Its <c>[Tooltip]</c> goes with it; <paramref name="title"/> is not drawn.
         /// </param>
+        /// <param name="toggleShuts">
+        /// Off, the <paramref name="toggle"/> section is shut: folded, and its arrow and title do not open it, as <see cref="SectionGroupAttribute.ToggleShuts"/>.<br/>
+        /// A locked toggle shuts it too; a mixed one leaves it free.
+        /// </param>
         public static Section Foldout(InspectorProperty property, string title, string tooltip = null, int buttons = 0, bool padded = true, bool barValue = false, InspectorProperty toggle = null,
-                                      InspectorProperty titleField = null) {
+                                      InspectorProperty titleField = null, bool toggleShuts = false) {
             Begin(out var bar);
             var content = new GUIContent(title, tooltip);
-            var open = toggle != null ? ToggleTitle(bar, buttons, property, toggle, content)
+            var open = toggle != null ? ToggleTitle(bar, buttons, property, toggle, content, toggleShuts)
                 : titleField != null  ? FieldTitle(Title(bar, buttons, barValue), property, titleField)
                 : property.State.Expanded = Fold(Title(bar, buttons, barValue), property.State.Expanded, content);
             // Every draw: an Alt+click on an outer section sets this one's state without its bar.
             SessionState.SetBool(Key(property), property.State.Expanded);
             return new Section(bar, barValue ? BarValueRect(bar, buttons) : default, $"{RuntimeHelpers.GetHashCode(property.Tree)}/{property.Path}", open, padded);
-        }
 
-        // The arrow, the box, then the title, as Unity draws a toggled header such as a Volume override's: the arrow and the title fold, the box
-        // alone turns the toggle, and turning it on opens the section. Written through the value entry, so it reaches every object edited, with undo.
-        private static bool ToggleTitle(Rect bar, int buttons, InspectorProperty property, InspectorProperty toggle, GUIContent title) {
-            const float arrow = 14;
-            const float box   = 16;
-            var line   = RowContent(Title(bar, buttons), EditorGUIUtility.singleLineHeight);
-            var entry  = toggle.ValueEntry;
-            var locked = toggle.GetAttribute<ReadOnlyAttribute>() != null;
-            var on     = !locked && entry.WeakSmartValue is true;
-            if (locked && toggle.GetAttribute<TooltipAttribute>() is { } why) title = new GUIContent(title.text, why.tooltip);
+            // The arrow, the box, then the title, as Unity draws a toggled header such as a Volume override's: the arrow and the title fold, the box
+            // alone turns the toggle, and turning it on opens the section. Written through the value entry, so it reaches every object edited, with undo.
+            // A shutting toggle keeps the section folded while off, its arrow greyed; mixed counts as on, as some of the objects use the section.
+            static bool ToggleTitle(Rect bar, int buttons, InspectorProperty property, InspectorProperty toggle, GUIContent title, bool shuts) {
+                const float arrow = 14;
+                const float box   = 16;
+                var line   = RowContent(Title(bar, buttons), EditorGUIUtility.singleLineHeight);
+                var entry  = toggle.ValueEntry;
+                var locked = toggle.GetAttribute<ReadOnlyAttribute>() != null;
+                var on     = !locked && entry.WeakSmartValue is true;
+                var mixed  = !locked && entry.ValueState is PropertyValueState.PrimitiveValueConflict;
+                var shut   = shuts && !on && !mixed;
+                if (locked && toggle.GetAttribute<TooltipAttribute>() is { } why) title = new GUIContent(title.text, why.tooltip);
 
-            var check = new Rect(line.x + arrow, line.y, box, line.height);
-            var text  = Rect.MinMaxRect(check.xMax + LabelGap, line.y, line.xMax, line.yMax);
-            var open  = Fold(new Rect(line.x, line.y, arrow, line.height), property.State.Expanded, GUIContent.none);
-            var e = Event.current;
-            if (e.type is EventType.MouseDown && e.button == 0 && text.Contains(e.mousePosition)) {
-                open = !open;
-                e.Use();
+                var check = new Rect(line.x + arrow, line.y, box, line.height);
+                var text  = Rect.MinMaxRect(check.xMax + LabelGap, line.y, line.xMax, line.yMax);
+                bool open;
+                using (new EditorGUI.DisabledScope(shut)) open = Fold(new Rect(line.x, line.y, arrow, line.height), property.State.Expanded && !shut, GUIContent.none);
+                var e = Event.current;
+                if (!shut && e.type is EventType.MouseDown && e.button == 0 && text.Contains(e.mousePosition)) {
+                    open = !open;
+                    e.Use();
+                }
+
+                property.State.Expanded = open;
+
+                using (new EditorGUI.DisabledScope(locked)) GUI.Label(text, title, EditorStyles.label);
+                EditorGUI.showMixedValue = mixed;
+                EditorGUI.BeginChangeCheck();
+                bool next;
+                using (new EditorGUI.DisabledScope(locked)) next = EditorGUI.Toggle(check, on);
+                EditorGUI.showMixedValue = false;
+                if (EditorGUI.EndChangeCheck()) {
+                    entry.WeakSmartValue = next;
+                    if (next) property.State.Expanded = true;
+                    else if (shuts) property.State.Expanded = false;
+                }
+
+                return property.State.Expanded;
             }
 
-            property.State.Expanded = open;
+            // The arrow, then the field, where a click edits rather than folds; the title's place past the field folds, as a title does.
+            // Written through the value entry, so it reaches every object edited, with undo.
+            static bool FieldTitle(Rect title, InspectorProperty property, InspectorProperty field) {
+                const float arrow = 14;
+                var line = RowContent(title, EditorGUIUtility.singleLineHeight);
+                property.State.Expanded = Fold(new Rect(line.x, line.y, arrow, line.height), property.State.Expanded, GUIContent.none);
 
-            using (new EditorGUI.DisabledScope(locked)) GUI.Label(text, title, EditorStyles.label);
-            EditorGUI.showMixedValue = !locked && entry.ValueState is PropertyValueState.PrimitiveValueConflict;
-            EditorGUI.BeginChangeCheck();
-            bool next;
-            using (new EditorGUI.DisabledScope(locked)) next = EditorGUI.Toggle(check, on);
-            EditorGUI.showMixedValue = false;
-            if (EditorGUI.EndChangeCheck()) {
-                entry.WeakSmartValue = next;
-                if (next) property.State.Expanded = true;
+                // As wide as its text, at least as wide as most names need so that a list's names line up, and never closer than the inset to what follows on the bar,
+                // even where the column is narrower than that least.
+                const float least = 120;
+                var entry  = field.ValueEntry;
+                var value  = entry.WeakSmartValue as string ?? "";
+                var width  = Mathf.Max(0, Mathf.Min(Mathf.Max(EditorStyles.textField.CalcSize(new GUIContent(value)).x + Inset, least), line.xMax - Inset - line.x - arrow));
+                var rect   = new Rect(line.x + arrow, line.y, width, line.height);
+                var indent = EditorGUI.indentLevel;
+                EditorGUI.indentLevel    = 0;
+                EditorGUI.showMixedValue = entry.ValueState is PropertyValueState.PrimitiveValueConflict;
+                EditorGUI.BeginChangeCheck();
+                var text = EditorGUI.TextField(rect, value);
+                EditorGUI.showMixedValue = false;
+                if (EditorGUI.EndChangeCheck()) entry.WeakSmartValue = text;
+                EditorGUI.indentLevel = indent;
+                if (field.GetAttribute<TooltipAttribute>() is { } tip) GUI.Label(rect, new GUIContent("", tip.tooltip));
+
+                var rest = Rect.MinMaxRect(rect.xMax, title.y, title.xMax, title.yMax);
+                var e    = Event.current;
+                if (e.type is EventType.MouseDown && e.button == 0 && rest.Contains(e.mousePosition)) {
+                    property.State.Expanded = !property.State.Expanded;
+                    e.Use();
+                }
+
+                return property.State.Expanded;
             }
-
-            return property.State.Expanded;
-        }
-
-        // The arrow, then the field, where a click edits rather than folds; the title's place past the field folds, as a title does.
-        // Written through the value entry, so it reaches every object edited, with undo.
-        private static bool FieldTitle(Rect title, InspectorProperty property, InspectorProperty field) {
-            const float arrow = 14;
-            var line = RowContent(title, EditorGUIUtility.singleLineHeight);
-            property.State.Expanded = Fold(new Rect(line.x, line.y, arrow, line.height), property.State.Expanded, GUIContent.none);
-
-            // As wide as its text, at least as wide as most names need so that a list's names line up, and never closer than the inset to what follows on the bar,
-            // even where the column is narrower than that least.
-            const float least = 120;
-            var entry  = field.ValueEntry;
-            var value  = entry.WeakSmartValue as string ?? "";
-            var width  = Mathf.Max(0, Mathf.Min(Mathf.Max(EditorStyles.textField.CalcSize(new GUIContent(value)).x + Inset, least), line.xMax - Inset - line.x - arrow));
-            var rect   = new Rect(line.x + arrow, line.y, width, line.height);
-            var indent = EditorGUI.indentLevel;
-            EditorGUI.indentLevel    = 0;
-            EditorGUI.showMixedValue = entry.ValueState is PropertyValueState.PrimitiveValueConflict;
-            EditorGUI.BeginChangeCheck();
-            var text = EditorGUI.TextField(rect, value);
-            EditorGUI.showMixedValue = false;
-            if (EditorGUI.EndChangeCheck()) entry.WeakSmartValue = text;
-            EditorGUI.indentLevel = indent;
-            if (field.GetAttribute<TooltipAttribute>() is { } tip) GUI.Label(rect, new GUIContent("", tip.tooltip));
-
-            var rest = Rect.MinMaxRect(rect.xMax, title.y, title.xMax, title.yMax);
-            var e    = Event.current;
-            if (e.type is EventType.MouseDown && e.button == 0 && rest.Contains(e.mousePosition)) {
-                property.State.Expanded = !property.State.Expanded;
-                e.Use();
-            }
-
-            return property.State.Expanded;
         }
 
         /// <summary>Gives the property the fold it had this session, else <paramref name="open"/>.</summary>
@@ -323,20 +343,6 @@ namespace RiseOn.Utils.Editor {
         private static void DrawFrame(Rect rect, bool fill, float bottom) {
             if (fill) Round(rect, DropFill, 0, 0, bottom);
             Round(rect, DropOutline, 1, 0, bottom);
-        }
-
-        // The drag frames over the border just drawn around box, across it and down to its bottom where they reach the content's end.
-        private void DrawDragFrames(Rect box) {
-            foreach (var (onScreen, fill) in dragFrames) {
-                var rect = PixelUtils.Snap(new Rect(onScreen.position - PixelUtils.Origin(), onScreen.size));
-                rect.xMin = box.xMin;
-                rect.xMax = box.xMax;
-                var isAtBottom = rect.yMax >= box.yMax - 2 * PixelUtils.Pixel;
-                if (isAtBottom) rect.yMax = box.yMax;
-                DrawFrame(rect, fill, isAtBottom ? Radius : 0);
-            }
-
-            dragFrames.Clear();
         }
 
         /// <summary>The space above and below a row's content, and inside a padded section's border: the space between two fields.</summary>
@@ -433,45 +439,45 @@ namespace RiseOn.Utils.Editor {
             GUI.color = tint * color;
             GUI.DrawTexture(image, texture);
             GUI.color = tint;
+
+            // An icon in white, the size of a square of so many pixels; unloaded with the unused assets once a reload drops the cache.
+            // Made four times as large and averaged down: at the size itself Odin thins every stroke to one sharp pixel. Each stroke
+            // grows a quarter pixel on either side first, as Odin's own icons on a screen at 125% or 150% do, so they weigh the same.
+            static Texture2D IconTexture(SdfIconType icon, int pixels) {
+                if (iconTextures.TryGetValue((icon, pixels), out var texture) && texture != null) return texture;
+
+                const int Scale = 4;
+                var large  = SdfIcons.CreateTransparentIconTexture(icon, Color.white, pixels * Scale, pixels * Scale, 0);
+                var source = large.GetPixels32();
+                var width  = (large.width + Scale - 1) / Scale;
+                var height = (large.height + Scale - 1) / Scale;
+                var sums   = new int[width * height];
+                for (var y = 0; y < large.height; y++) {
+                    for (var x = 0; x < large.width; x++) sums[y / Scale * width + x / Scale] += Grown(source, large.width, large.height, x, y);
+                }
+
+                UnityEngine.Object.DestroyImmediate(large);
+                var shrunk = sums.Select(sum => new Color32(255, 255, 255, (byte) (sum / (Scale * Scale)))).ToArray();
+
+                texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+                texture.SetPixels32(shrunk);
+                texture.Apply();
+                iconTextures[(icon, pixels)] = texture;
+                return texture;
+
+                // The most of the texel and the eight around it.
+                static int Grown(Color32[] source, int width, int height, int x, int y) {
+                    var most = 0;
+                    for (var j = Mathf.Max(y - 1, 0); j <= Mathf.Min(y + 1, height - 1); j++) {
+                        for (var i = Mathf.Max(x - 1, 0); i <= Mathf.Min(x + 1, width - 1); i++) most = Mathf.Max(most, source[j * width + i].a);
+                    }
+
+                    return most;
+                }
+            }
         }
 
         private static readonly Dictionary<(SdfIconType, int), Texture2D> iconTextures = new();
-
-        // An icon in white, the size of a square of so many pixels; unloaded with the unused assets once a reload drops the cache.
-        // Made four times as large and averaged down: at the size itself Odin thins every stroke to one sharp pixel. Each stroke
-        // grows a quarter pixel on either side first, as Odin's own icons on a screen at 125% or 150% do, so they weigh the same.
-        private static Texture2D IconTexture(SdfIconType icon, int pixels) {
-            if (iconTextures.TryGetValue((icon, pixels), out var texture) && texture != null) return texture;
-
-            const int Scale = 4;
-            var large  = SdfIcons.CreateTransparentIconTexture(icon, Color.white, pixels * Scale, pixels * Scale, 0);
-            var source = large.GetPixels32();
-            var width  = (large.width + Scale - 1) / Scale;
-            var height = (large.height + Scale - 1) / Scale;
-            var sums   = new int[width * height];
-            for (var y = 0; y < large.height; y++) {
-                for (var x = 0; x < large.width; x++) sums[y / Scale * width + x / Scale] += Grown(source, large.width, large.height, x, y);
-            }
-
-            UnityEngine.Object.DestroyImmediate(large);
-            var shrunk = sums.Select(sum => new Color32(255, 255, 255, (byte) (sum / (Scale * Scale)))).ToArray();
-
-            texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
-            texture.SetPixels32(shrunk);
-            texture.Apply();
-            iconTextures[(icon, pixels)] = texture;
-            return texture;
-
-            // The most of the texel and the eight around it.
-            static int Grown(Color32[] source, int width, int height, int x, int y) {
-                var most = 0;
-                for (var j = Mathf.Max(y - 1, 0); j <= Mathf.Min(y + 1, height - 1); j++) {
-                    for (var i = Mathf.Max(x - 1, 0); i <= Mathf.Min(x + 1, width - 1); i++) most = Mathf.Max(most, source[j * width + i].a);
-                }
-
-                return most;
-            }
-        }
 
         /// <summary>
         /// Odin's fade, the one its foldouts use, for content that folds under a row; true while any of it shows.<br/>
@@ -510,7 +516,21 @@ namespace RiseOn.Utils.Editor {
 
             var box = BoxRect(GUILayoutUtility.GetLastRect());
             Round(box, SirenixGUIStyles.BorderColor, 1, Radius, Radius);
-            DrawDragFrames(box);
+            DrawDragFrames(this, box);
+
+            // The drag frames over the border just drawn around box, across it and down to its bottom where they reach the content's end.
+            static void DrawDragFrames(Section context, Rect box) {
+                foreach (var (onScreen, fill) in context.dragFrames) {
+                    var rect = PixelUtils.Snap(new Rect(onScreen.position - PixelUtils.Origin(), onScreen.size));
+                    rect.xMin = box.xMin;
+                    rect.xMax = box.xMax;
+                    var isAtBottom = rect.yMax >= box.yMax - 2 * PixelUtils.Pixel;
+                    if (isAtBottom) rect.yMax = box.yMax;
+                    DrawFrame(rect, fill, isAtBottom ? Radius : 0);
+                }
+
+                context.dragFrames.Clear();
+            }
         }
 
         // The box on the pixel grid, its bottom a pixel under the content when there is some: the point the layout keeps
@@ -562,14 +582,6 @@ namespace RiseOn.Utils.Editor {
             return new Rect(bar.x + Inset, bar.y, width, bar.height);
         }
 
-        // Odin's fade, the one its foldout groups use: the padding shrinks with the content.
-        private static bool Body(string key, bool open, bool padded) {
-            if (!BeginFade(key, open)) return false;
-
-            BeginContent(padded);
-            return true;
-        }
-
         private static void BeginContent(bool padded) {
             GUILayout.BeginVertical(padded ? padding : GUIStyle.none);
             if (!padded) return;
@@ -595,7 +607,7 @@ namespace RiseOn.Utils.Editor {
 
         protected override void DrawPropertyLayout(GUIContent label) {
             using var section = Attribute.Foldable || toggle != null
-                ? Section.Foldout(Property, Attribute.GroupName, Attribute.Tooltip, padded: !Attribute.Paddingless, toggle: toggle)
+                ? Section.Foldout(Property, Attribute.GroupName, Attribute.Tooltip, padded: !Attribute.Paddingless, toggle: toggle, toggleShuts: Attribute.ToggleShuts)
                 : new Section(Attribute.GroupName, Attribute.Tooltip, padded: !Attribute.Paddingless);
             if (!section.Open) return;
 

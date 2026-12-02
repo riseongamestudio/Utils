@@ -51,24 +51,22 @@ namespace RiseOn.Utils {
                 #endif
                 return (go.scene.IsValid() ? go.scene.name : "[Unknown]") + "/";
             }
-        }
 
-        /// <summary>
-        /// Names from the root down to <paramref name="tf"/>, joined once at the end.<br/>
-        /// Prepending one name at a time would build a new string for every level.
-        /// </summary>
-        private static string GetPathTF(Transform tf) {
-            if (tf == null) return string.Empty;
+            static string GetPathTF(Transform tf) {
+                if (tf == null) return string.Empty;
 
-            var names = ListPool<string>.Get();
-            try {
-                for (var current = tf; current != null; current = current.parent) names.Add(current.name);
+                var names = ListPool<string>.Get();
+                try {
+                    for (var current = tf; current != null; current = current.parent) names.Add(current.name);
 
-                names.Reverse();
-                return string.Join("/", names);
-            } finally {
-                ListPool<string>.Release(names);
+                    names.Reverse();
+                    return string.Join("/", names);
+                } finally {
+                    ListPool<string>.Release(names);
+                }
             }
         }
+
+
     }
 }

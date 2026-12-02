@@ -1,7 +1,7 @@
 # RiseOn.Utils
 
 Bộ tiện ích nền cho game Unity: `Singleton`, `Bounds2D`, extension và lớp utils cho
-những việc lặp đi lặp lại (vector, transform, collection, Undo, UnityEvent), ba
+những việc lặp đi lặp lại (vector, transform, collection, Undo, UnityEvent), các
 attribute cho Odin và vài tool Editor.
 
 Package `com.riseon.utils`, namespace `RiseOn.Utils`.
@@ -27,15 +27,21 @@ Package `com.riseon.utils`, namespace `RiseOn.Utils`.
 | Unity 6000.3 | | Bản đang dùng để phát triển |
 | [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Attribute Inspector ở nhiều lớp, `EnumLabel`, `ForwardAttributesTo`, drawer và tool Editor |
 | `com.unity.modules.uielements` 1.0.0 (UI Toolkit) | Tự cài theo `package.json`, có sẵn trong Unity | Cửa sổ tìm kiếm |
+| `com.unity.modules.physics2d` 1.0.0 | Tự cài theo `package.json` | Tiện ích collider 2D |
+| `com.unity.modules.audio` 1.0.0 | Tự cài theo `package.json` | Dừng âm thanh khi pause trong Editor |
 
 Odin không có trên UPM nên phải cài vào project trước. Thiếu Odin thì project báo một
 lỗi từ `RiseOn.Utils.Requirements`.
 
 ## Cài đặt
 
-**Registry RiseOn** (khuyên dùng): thêm registry RiseOn với scope `com.riseon` vào
+Bản 2.2.0 trong source đang chờ phát hành; dev thử source bằng thư mục local.
+Ví dụ registry bên dưới bám phiên bản manifest của source.
+
+**Registry RiseOn**: thêm registry RiseOn với scope `com.riseon` vào
 `Packages/manifest.json`, rồi thêm package:
 
+<!-- riseon:self-install -->
 ```json
 {
   "scopedRegistries": [
@@ -46,10 +52,11 @@ lỗi từ `RiseOn.Utils.Requirements`.
     }
   ],
   "dependencies": {
-    "com.riseon.utils": "2.1.0"
+    "com.riseon.utils": "2.2.0"
   }
 }
 ```
+<!-- /riseon:self-install -->
 
 **Git URL**: *Package Manager → + → Add package from git URL*:
 
@@ -74,8 +81,8 @@ nút Odin hay `OnDrawGizmos` mà không cần `#if UNITY_EDITOR`. Trong bản bu
 chúng hoặc bị xóa khỏi lời gọi, hoặc không làm gì.
 
 Hai package cùng repo xây trên nền này:
-[Utils UI](../UI/README.md) (UGUI) và
-[Utils Renderers](../Renderers/README.md) (SpriteRenderer, thứ tự vẽ 2D).
+[Utils UI](https://github.com/riseongamestudio/Utils/blob/main/UI/README.md) (UGUI) và
+[Utils Renderers](https://github.com/riseongamestudio/Utils/blob/main/Renderers/README.md) (SpriteRenderer, thứ tự vẽ 2D).
 
 ## Hướng dẫn nhanh
 
@@ -139,7 +146,7 @@ có bản kèm Undo: xem [Utils](Runtime/Utils/README.md#undo) và
 
 | Menu | Việc |
 |---|---|
-| *Tools → RiseOn → Capture Game View* (`Alt+Shift+C`) | Chụp Game view ra PNG (Windows) |
+| *RiseOn → Utils → Capture Game View* (`Alt+Shift+C`) | Chụp Game view ra PNG trong Editor |
 | *Find References In Scene BETTER* (chuột phải component hoặc GameObject) | Tìm mọi component đang tham chiếu tới đối tượng |
 | *Replace Component* (chuột phải component) | Đổi component sang kiểu khác, giữ dữ liệu và tham chiếu |
 | *Replace Type* (chuột phải field `[SerializeReference]`) | Đổi giá trị sang kiểu khác, kể cả lớp generic, giữ phần dữ liệu chung |
@@ -163,7 +170,7 @@ Cách dùng từng tool: [Tool trong Editor](Editor/Tools/README.md).
 | Foldout đệ quy | Alt+click foldout bất kỳ trong Inspector của Odin mở hay gập cả nhánh bên dưới | [Editor/Utils](Editor/Utils/README.md#foldout-đệ-quy) |
 | Cửa sổ tìm kiếm | `ComponentSearchWindow`, `ObjectSearchWindow`, `ChoiceSearchWindow` cho drawer riêng, dạng cửa sổ hoặc drop-down | [Editor/SearchWindow](Editor/SearchWindow/README.md) |
 | Chọn giá trị | Mọi ô enum, của Odin lẫn Unity, và mọi ô `[ValueDropdown]` của một giá trị mở drop-down `ChoiceSearchWindow`; `ChoiceFieldUtils` cho ô vẽ tay | [Editor/Utils](Editor/Utils/README.md#chọn-giá-trị-choicefieldutils) |
-| Utils Editor | `PrefabUtils`, `InspectorPropertyUtils`, `RectFieldUtils`, `InlineEditorImitator` cho người viết drawer; `SettingsPage`, `SettingsTree`, `SettingsAssetUtils`, `SettingsAssetInspector`, `Section`, `SectionRows`, `SectionTabs`, các ô dùng chung (`PlatformFieldUtils`, `PlatformMarks`, `HelpBoxUtils`, `ScriptUtils`, `SpinnerUtils`), `RepaintUtils`, `SettingsIssue`, `SettingsFocus`, `PackAdapters`, `PackageRow`, `PackageJobs`, `DeferredSave`, `AssetFindUtils` cho trang settings và inspector; `PixelUtils`, `HoverUtils` cho control vẽ tay | [Editor/Utils](Editor/Utils/README.md) |
+| Utils Editor | `PrefabUtils`, `InspectorPropertyUtils`, `RectFieldUtils`, `InlineEditorImitator` cho người viết drawer; `SettingsPage`, `SettingsTree`, `SettingsAssetUtils`, `SettingsAssetInspector`, `Section`, `SectionRows`, `SectionTabs`, các ô dùng chung (`PlatformFieldUtils`, `PlatformMarks`, `HelpBoxUtils`, `ScriptUtils`, `SpinnerUtils`), `RepaintUtils`, `SettingsIssue`, `SettingsFocus`, `PackAdapters`, `PackageRow`, `PackageJobs`, `DeferredSave`, `AssetFindUtils` cho trang settings và inspector; `PixelUtils` cho control vẽ tay | [Editor/Utils](Editor/Utils/README.md) |
 
 ## Lịch sử thay đổi
 

@@ -64,18 +64,22 @@ namespace RiseOn.Utils.Editor {
         private readonly bool? outdated;
 
         /// <summary>Whether <see cref="Latest"/> is newer than <see cref="Installed"/>: the source's verdict when it gave one, else the numbers compared from the left.</summary>
-        public bool IsOutdated => Installed != null && Latest != null && (outdated ?? Compare(Installed, Latest) < 0);
+        public bool IsOutdated {
+            get {
+                return Installed != null && Latest != null && (outdated ?? Compare(Installed, Latest) < 0);
 
-        private static int Compare(string a, string b) {
-            var left  = a.Split('.', '-', '+');
-            var right = b.Split('.', '-', '+');
-            for (var i = 0; i < Math.Max(left.Length, right.Length); i++) {
-                long.TryParse(i < left.Length ? left[i] : "0", out var x);
-                long.TryParse(i < right.Length ? right[i] : "0", out var y);
-                if (x != y) return x.CompareTo(y);
+                static int Compare(string a, string b) {
+                    var left  = a.Split('.', '-', '+');
+                    var right = b.Split('.', '-', '+');
+                    for (var i = 0; i < Math.Max(left.Length, right.Length); i++) {
+                        long.TryParse(i < left.Length ? left[i] : "0", out var x);
+                        long.TryParse(i < right.Length ? right[i] : "0", out var y);
+                        if (x != y) return x.CompareTo(y);
+                    }
+
+                    return 0;
+                }
             }
-
-            return 0;
         }
 
         /// <summary>
@@ -104,11 +108,11 @@ namespace RiseOn.Utils.Editor {
                 GUIUtility.ExitGUI();
             }
 
-            missingStyle ??= new GUIStyle(EditorStyles.centeredGreyMiniLabel) { alignment = TextAnchor.MiddleLeft };
+            missingStyle ??= new GUIStyle(EditorStyles.centeredGreyMiniLabel) { alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Ellipsis };
             var text  = row.Installed == null ? "Not installed" : row.IsOutdated ? $"{row.Installed} → {row.Latest}" : row.Installed;
             var shown = new GUIContent(text, row.Latest == null ? null : $"Newest: {row.Latest}");
             if (!picks || row.Installed == null) {
-                GUI.Label(value, shown, row.Installed == null ? missingStyle : EditorStyles.label);
+                GUI.Label(value, shown, row.Installed == null ? missingStyle : Section.CutLabel);
                 return;
             }
 
@@ -127,21 +131,22 @@ namespace RiseOn.Utils.Editor {
 
             EditorGUIUtility.AddCursorRect(pick, MouseCursor.Link);
             using (new EditorGUI.DisabledScope(PackageJobs.IsRunning)) {
-                if (!EditorGUI.DropdownButton(pick, shown, FocusType.Passive, EditorStyles.label)) return;
+                if (!EditorGUI.DropdownButton(pick, shown, FocusType.Passive, Section.CutLabel)) return;
             }
 
             PackageJobs.Press(key);
             PickVersion(pick, false, row, row.Installed);
+
+            // Every version the source offers, newest first, the one in the project grayed out; picking one installs it.
+            // The window takes the width of what opens it, so one under a narrow button is widened, from the side the button keeps, to its versions.
+            static void PickVersion(Rect under, bool fromRight, PackageRow row, string selected) {
+                var longest = row.Versions.Max(version => EditorStyles.label.CalcSize(new GUIContent(version)).x);
+                var width   = Mathf.Max(under.width, PickerMinWidth, longest + PickerMargin);
+                var frame   = new Rect(fromRight ? under.xMax - width : under.x, under.y, width, under.height);
+                var choices = row.Versions.Select(version => new SearchChoice<string>(version, version, version == row.Installed ? "In the project" : null));
+                ChoiceSearchWindow.Open(frame, "Version", choices, row.InstallVersion, selected: selected);
+            }
         }
 
-        // Every version the source offers, newest first, the one in the project grayed out; picking one installs it.
-        // The window takes the width of what opens it, so one under a narrow button is widened, from the side the button keeps, to its versions.
-        private static void PickVersion(Rect under, bool fromRight, PackageRow row, string selected) {
-            var longest = row.Versions.Max(version => EditorStyles.label.CalcSize(new GUIContent(version)).x);
-            var width   = Mathf.Max(under.width, PickerMinWidth, longest + PickerMargin);
-            var frame   = new Rect(fromRight ? under.xMax - width : under.x, under.y, width, under.height);
-            var choices = row.Versions.Select(version => new SearchChoice<string>(version, version, version == row.Installed ? "In the project" : null));
-            ChoiceSearchWindow.Open(frame, "Version", choices, row.InstallVersion, selected: selected);
-        }
     }
 }

@@ -25,7 +25,7 @@ namespace RiseOn.Utils.Editor {
     /// </summary>
     /// <example><code>
     /// using (var section = Section.Foldout("MyPack.Items", "Items", buttons: 1, padded: false)) {
-    ///     SectionRows.AddButton(section, 0, "item", null, _ => Add());
+    ///     SectionRows.AddButton<object>(section, 0, "item", null, _ => Add());
     ///     if (section.Open) rows.Draw(items.Count, i => DrawItem(i), "No item yet.", Move, Remove);
     /// }
     /// </code></example>
@@ -83,6 +83,9 @@ namespace RiseOn.Utils.Editor {
         private          float        gap;
         private          Rect         listRect;
 
+        // Layout and the translated rows use whole points; the animation keeps its continuous state.
+        private float GapHeight => Mathf.Round(gap);
+
         // Set for each draw: the columns the handle and the x keep, and how the content is padded.
         private float    handleColumn;
         private float    removeColumn;
@@ -134,8 +137,12 @@ namespace RiseOn.Utils.Editor {
             this.move          = move;
             this.remove        = remove;
             this.removeTooltip = removeTooltip;
-            this.takes         = drop == null ? null : takes;
-            this.drop          = drop;
+            this.takes         = GUI.enabled && drop != null ? takes : null;
+            this.drop          = GUI.enabled ? drop : null;
+            if (!GUI.enabled) {
+                CancelDrop(this);
+                pending = null;
+            }
             var type = Event.current.type;
             if (dropping.Count > 0 && HasDragEnded(type)) {
                 dropping.Clear();
@@ -160,15 +167,20 @@ namespace RiseOn.Utils.Editor {
 
             listId = GUIUtility.GetControlID(FocusType.Passive);
             if (move == null || dragIndex >= count) dragIndex = -1;
-            HandleDrag(count);
+            if (!GUI.enabled && GUIUtility.hotControl == listId) {
+                GUIUtility.hotControl = 0;
+                dragIndex = -1;
+                Settle();
+            }
+            HandleDrag(this, count);
 
             while (itemRects.Count < count) itemRects.Add(default);
             while (offsets.Count < count) offsets.Add(0);
             while (speeds.Count < count) speeds.Add(0);
-            Glide(count);
+            Glide(this, count);
 
             // Cleared while the items are drawn, so a field or a list inside an item that takes the drag shows by setting it again.
-            var isDragOver = IsDragOver(type, count);
+            var isDragOver = IsDragOver(this, type, count);
             var modeBefore = DragAndDrop.visualMode;
             if (isDragOver) DragAndDrop.visualMode = DragAndDropVisualMode.None;
 
@@ -176,17 +188,17 @@ namespace RiseOn.Utils.Editor {
 
             if (count == 0) {
                 // Where an item's first row would start.
-                var empty = BeginItem(0);
+                var empty = BeginItem(this, 0);
                 GUILayout.BeginVertical(content);
                 var hint = EditorGUILayout.GetControlRect();
                 hint.xMin = empty.x + handleColumn;
                 if (dropping.Count == 0) GUI.Label(hint, emptyHint, SirenixGUIStyles.LeftAlignedGreyMiniLabel);
                 GUILayout.EndVertical();
-                EndItem();
-                EndFrame();
-                HandleDrop(type, count, isDragOver, modeBefore);
-                DrawGap(count);
-                RunPending();
+                EndItem(this);
+                EndFrame(this);
+                HandleDrop(this, type, count, isDragOver, modeBefore);
+                DrawGap(this, count);
+                RunPending(this);
                 return;
             }
 
@@ -200,66 +212,329 @@ namespace RiseOn.Utils.Editor {
                 }
 
                 var matrix = GUI.matrix;
-                if (offsets[i] != 0) GUI.matrix = Matrix4x4.Translate(new Vector3(0, offsets[i], 0)) * matrix;
+                if (offsets[i] != 0) GUI.matrix = Matrix4x4.Translate(new Vector3(0, Mathf.Round(offsets[i]), 0)) * matrix;
 
-                var itemRect = BeginItem(i);
-                DrawItem(new Slot(this, itemRect, i), isNested);
-                EndItem();
-                Select(i, itemRect);
+                var itemRect = BeginItem(this, i);
+                DrawItem(this, new Slot(this, itemRect, i), isNested);
+                EndItem(this);
+                Select(this, i, itemRect);
 
                 GUI.matrix = matrix;
                 if (Event.current.type is EventType.Repaint && dragIndex < 0) itemRects[i] = itemRect;
             }
 
-            EndFrame();
-            HandleDrop(type, count, isDragOver, modeBefore);
-            DrawGap(count);
-            DrawDragged(isNested);
-            RunPending();
-        }
+            EndFrame(this);
+            HandleDrop(this, type, count, isDragOver, modeBefore);
+            DrawGap(this, count);
+            DrawDragged(this, isNested);
+            RunPending(this);
 
-        // The stripe, or the selection's color, drawn on whole pixels so items meet edge to edge.
-        private Rect BeginItem(int index) {
-            var rect = SirenixEditorGUI.BeginListItem(false, itemStyle, Color.clear, Color.clear, Color.clear, Color.clear);
-            if (Event.current.type is not EventType.Repaint) return rect;
-
-            var snapped = PixelUtils.Snap(rect);
-            sectionFrames.TryGetValue((root.view, index), out var frames);
-            if (isSelected?.Invoke(index) is true) FillAround(snapped, frames, Selected);
-            else if (Shaded && index % 2 is 1) FillAround(snapped, frames, Section.Shade);
-
-            return rect;
-        }
-
-        // A press on the item that its controls left: the controls drew first, and one that took the press used it.
-        private void Select(int index, Rect itemRect) {
-            var current = Event.current;
-            if (select == null || current.type is not EventType.MouseDown || current.button is not 0 || !itemRect.Contains(current.mousePosition)) return;
-
-            select(index, current.modifiers);
-            current.Use();
-            RepaintView();
-        }
-
-        // The rect but for the frames: in bands between the frames' tops and bottoms, each filled beside the frames across it.
-        private static void FillAround(Rect rect, List<FrameInset> frames, Color color) {
-            if (frames is not { Count: > 0 }) {
-                EditorGUI.DrawRect(rect, color);
-                return;
+            static int CurrentView() {
+                return GUIHelper.CurrentWindow is { } window ? window.GetInstanceID() : 0;
             }
 
-            var holes = frames.Select(frame => PixelUtils.Snap(frame.In(rect))).Where(hole => hole.Overlaps(rect)).ToList();
-            var edges = holes.SelectMany(hole => new[] { hole.yMin, hole.yMax }).Where(y => y > rect.yMin && y < rect.yMax).Append(rect.yMin).Append(rect.yMax).Distinct().OrderBy(y => y).ToList();
-            for (var i = 0; i + 1 < edges.Count; i++) {
-                var top    = edges[i];
-                var bottom = edges[i + 1];
-                var x      = rect.xMin;
-                foreach (var hole in holes.Where(hole => hole.yMin < bottom && hole.yMax > top).OrderBy(hole => hole.xMin)) {
-                    if (hole.xMin > x) EditorGUI.DrawRect(Rect.MinMaxRect(x, top, Mathf.Min(hole.xMin, rect.xMax), bottom), color);
-                    x = Mathf.Max(x, hole.xMax);
+            // The stripe, or the selection's color, drawn on whole pixels so items meet edge to edge.
+            static Rect BeginItem(SectionRows context, int index) {
+                var rect = SirenixEditorGUI.BeginListItem(false, itemStyle, Color.clear, Color.clear, Color.clear, Color.clear);
+                if (Event.current.type is not EventType.Repaint) return rect;
+
+                var snapped = PixelUtils.Snap(rect);
+                context.sectionFrames.TryGetValue((root.view, index), out var frames);
+                if (context.isSelected?.Invoke(index) is true) FillAround(snapped, frames, Selected);
+                else if (context.Shaded && index % 2 is 1) FillAround(snapped, frames, Section.Shade);
+
+                return rect;
+
+                // The rect but for the frames: in bands between the frames' tops and bottoms, each filled beside the frames across it.
+                static void FillAround(Rect rect, List<FrameInset> frames, Color color) {
+                    if (frames is not { Count: > 0 }) {
+                        EditorGUI.DrawRect(rect, color);
+                        return;
+                    }
+
+                    var holes = frames.Select(frame => PixelUtils.Snap(frame.In(rect))).Where(hole => hole.Overlaps(rect)).ToList();
+                    var edges = holes.SelectMany(hole => new[] { hole.yMin, hole.yMax }).Where(y => y > rect.yMin && y < rect.yMax).Append(rect.yMin).Append(rect.yMax).Distinct().OrderBy(y => y).ToList();
+                    for (var i = 0; i + 1 < edges.Count; i++) {
+                        var top    = edges[i];
+                        var bottom = edges[i + 1];
+                        var x      = rect.xMin;
+                        foreach (var hole in holes.Where(hole => hole.yMin < bottom && hole.yMax > top).OrderBy(hole => hole.xMin)) {
+                            if (hole.xMin > x) EditorGUI.DrawRect(Rect.MinMaxRect(x, top, Mathf.Min(hole.xMin, rect.xMax), bottom), color);
+                            x = Mathf.Max(x, hole.xMax);
+                        }
+
+                        if (x < rect.xMax) EditorGUI.DrawRect(Rect.MinMaxRect(x, top, rect.xMax, bottom), color);
+                    }
+                }
+            }
+
+            // A press on the item that its controls left: the controls drew first, and one that took the press used it.
+            static void Select(SectionRows context, int index, Rect itemRect) {
+                var current = Event.current;
+                if (!GUI.enabled || context.select == null || current.type is not EventType.MouseDown || current.button is not 0 || !itemRect.Contains(current.mousePosition)) return;
+
+                context.select(index, current.modifiers);
+                current.Use();
+                RepaintView();
+            }
+
+            static void EndItem(SectionRows context) {
+                SirenixEditorGUI.EndListItem();
+            }
+
+            // The gap a drop opens grows the list at its end, while the items from where the objects land glide down over it.
+            // It is laid out on every event, if only as nothing, so the layout and the events after it always agree on the list's rows.
+            static void EndFrame(SectionRows context) {
+                GUILayoutUtility.GetRect(0, context.GapHeight);
+                SirenixEditorGUI.EndVerticalList();
+                if (Event.current.type is not EventType.Layout) context.listRect = GUILayoutUtility.GetLastRect();
+            }
+
+            // The dragged item over the list, where the pointer has taken it, in an area of its own drawn after every other item.
+            static void DrawDragged(SectionRows context, bool isNested) {
+                if (context.dragIndex < 0) return;
+
+                var place = context.itemRects[context.dragIndex];
+                var rect  = new Rect(place.x, place.y + context.dragOffset, place.width, place.height);
+                GUILayout.BeginArea(rect);
+                SirenixEditorGUI.BeginVerticalList(false, true);
+                var itemRect = SirenixEditorGUI.BeginListItem(false, itemStyle);
+                DrawItem(                context, new Slot(context, itemRect, context.dragIndex), isNested);
+                SirenixEditorGUI.EndListItem();
+                SirenixEditorGUI.EndVerticalList();
+                GUILayout.EndArea();
+
+                Section.DrawDragFrame(rect, false);
+            }
+
+            // Pressing a handle starts the drag; dragging moves the item with the pointer and picks where it lands; letting go moves it there.
+            static void HandleDrag(SectionRows context, int count) {
+                var current = Event.current;
+                switch (current.GetTypeForControl(context.listId)) {
+                    case EventType.MouseDrag when GUIUtility.hotControl == context.listId && context.dragIndex >= 0:
+                        // Kept within the list: past its ends, the item would be drawn over the fields around it, or cut off by them.
+                        var place = context.itemRects[context.dragIndex];
+                        context.dragOffset = Mathf.Clamp(current.mousePosition.y - context.pressY, context.itemRects[0].yMin - place.yMin, context.itemRects[count - 1].yMax - place.yMax);
+                        context.landIndex  = FindLanding(context, count);
+                        current.Use();
+                        break;
+                    case EventType.MouseUp when GUIUtility.hotControl == context.listId:
+                        GUIUtility.hotControl = 0;
+                        var from = context.dragIndex;
+                        var to   = context.landIndex;
+                        context.dragIndex = -1;
+                        context.Settle();
+                        if (from >= 0 && to != from) context.Later(() => context.move(from, to));
+                        current.Use();
+                        break;
                 }
 
-                if (x < rect.xMax) EditorGUI.DrawRect(Rect.MinMaxRect(x, top, rect.xMax, bottom), color);
+                // Where the dragged item lands: after every item above it whose middle its top edge has not passed, and every item below it
+                // whose middle its bottom edge has. Its edges rather than its middle, so an item taller than the others still passes them
+                // while the list's ends hold it.
+                static int FindLanding(SectionRows context, int count) {
+                    var moved  = context.itemRects[context.dragIndex];
+                    var top    = moved.yMin + context.dragOffset;
+                    var bottom = moved.yMax + context.dragOffset;
+                    var index  = 0;
+                    for (var i = 0; i < count; i++) {
+                        if (i != context.dragIndex && context.itemRects[i].center.y < (i < context.dragIndex ? top : bottom)) index++;
+                    }
+
+                    return index;
+                }
+            }
+
+            // Each other item eases toward where it sits once what is dragged lands: for a move, a step up or down by the dragged item's height, or back home;
+            // for a drop, down by the gap from where the objects land. The gap eases open with them, and both ease back once a drop leaves the list.
+            // A step is taken as the frame is laid out, so the gap laid out and the items drawn over it in that frame are at the same point of the glide.
+            static void Glide(SectionRows context, int count) {
+                if (Event.current.type is not EventType.Layout || (context.dragIndex < 0 && context.dropping.Count == 0 && !context.isGliding)) return;
+
+                var now   = EditorApplication.timeSinceStartup;
+                var delta = Mathf.Clamp((float) (now - context.glideTime), 0, GlideStepMax);
+                context.glideTime = now;
+
+                var height    = context.dragIndex >= 0 ? context.itemRects[context.dragIndex].height : 0;
+                var opened    = OpenedGap(context, count);
+                var isSettled = true;
+                context.gap       =  Damp(context.gap, opened, ref context.gapSpeed, delta);
+                isSettled &= context.gap == opened;
+                for (var i = 0; i < count; i++) {
+                    if (i == context.dragIndex) continue;
+
+                    var target = context.dragIndex >= 0
+                        ? i > context.dragIndex && i <= context.landIndex ? -height : i < context.dragIndex && i >= context.landIndex ? height : 0
+                        : i >= context.landIndex ? opened : 0;
+                    var speed = context.speeds[i];
+                    context.offsets[i] =  Damp(context.offsets[i], target, ref speed, delta);
+                    context.speeds[i]  =  speed;
+                    isSettled  &= context.offsets[i] == target;
+                }
+
+                context.isGliding = !isSettled;
+                if (context.isGliding) RepaintView();
+
+                static float Damp(float from, float to, ref float speed, float delta) {
+                    var value = Mathf.SmoothDamp(from, to, ref speed, GlideTime, Mathf.Infinity, delta);
+                    if (Mathf.Abs(to - value) >= .5f || Mathf.Abs(speed) >= 10) return value;
+
+                    speed = 0;
+                    return to;
+                }
+            }
+
+            // A drag from elsewhere over a list that takes drops, and not over an item's content, which is its fields'.
+            // The rects are the last event's, as the list is not laid out yet; an item is where it settles for the drop.
+            static bool IsDragOver(SectionRows context, EventType type, int count) {
+                var pointer = Event.current.mousePosition;
+                if (!GUI.enabled || context.takes == null || type is not (EventType.DragUpdated or EventType.DragPerform) || !context.listRect.Contains(pointer)) return false;
+
+                for (var i = 0; i < count && i < context.itemRects.Count; i++) {
+                    var item    = context.itemRects[i];
+                    var offset  = DropOffset(context, i, count);
+                    var content = Rect.MinMaxRect(item.xMin + context.handleColumn, item.yMin + offset + Section.RowPadding, item.xMax - context.removeColumn, item.yMax + offset - Section.RowPadding);
+                    if (content.Contains(pointer)) return false;
+                }
+
+                return true;
+            }
+
+            // Once the items are drawn, so a field or a list inside an item takes the drag first: one that did set the visual mode or used the event,
+            // and this list closes its gap. Otherwise, the objects land after every item whose middle is above the pointer;
+            // let go, they are inserted there and the gap is gone at once, the items taking its place.
+            static void HandleDrop(SectionRows context, EventType type, int count, bool isDragOver, DragAndDropVisualMode modeBefore) {
+                if (!GUI.enabled) {
+                    CancelDrop(                    context);
+                    return;
+                }
+                if (context.takes == null) return;
+                if (type is not (EventType.DragUpdated or EventType.DragPerform or EventType.DragExited)) return;
+
+                var current   = Event.current;
+                var isClaimed = current.type is EventType.Used || DragAndDrop.visualMode is not DragAndDropVisualMode.None;
+                var taken     = !isDragOver || isClaimed ? null : DragAndDrop.objectReferences.Where(context.takes).ToList();
+                if (isDragOver && !isClaimed && taken.Count == 0) DragAndDrop.visualMode = modeBefore;
+                if (!context.isGliding) context.glideTime = EditorApplication.timeSinceStartup;
+                if (taken is not { Count: > 0 }) {
+                    context.dropComing = -1;
+                    if (context.dropping.Count == 0) return;
+
+                    context.dropping.Clear();
+                    context.isGliding = true;
+                    RepaintView();
+                    return;
+                }
+
+                DragAndDrop.visualMode = DragAndDropVisualMode.Copy;
+
+                // Read against where the items settle for the gap as it is, so the pointer in the gap keeps it where it is.
+                var landing = 0;
+                for (var i = 0; i < count; i++) {
+                    if (context.itemRects[i].center.y + DropOffset(context, i, count) < current.mousePosition.y) landing++;
+                }
+
+                context.landIndex = landing;
+
+                var isOpen = context.dropping.Count > 0;
+                var now    = EditorApplication.timeSinceStartup;
+                if (!isOpen && context.dropComing < 0) context.dropComing = now;
+                context.dropping.Clear();
+                if (type is EventType.DragPerform) {
+                    DragAndDrop.AcceptDrag();
+                    context.dropComing = -1;
+                    context.Settle();
+                    context.drop(context.landIndex, taken);
+                } else if (isOpen || now - context.dropComing >= DropOpenDelay) {
+                    context.dropComing = -1;
+                    context.dropping.AddRange(taken);
+                }
+
+                current.Use();
+                RepaintView();
+            }
+
+            // The gap, outlined as a dragged item is, naming the first object that lands in it and how many more follow; a drop on an empty list takes its one row.
+            static void DrawGap(SectionRows context, int count) {
+                if (context.dropping.Count == 0 || Event.current.type is not EventType.Repaint) return;
+
+                var rect = count == 0 ? context.listRect : new Rect(context.listRect.x, context.landIndex < count ? context.itemRects[context.landIndex].yMin : context.listRect.yMax - context.GapHeight, context.listRect.width, context.GapHeight);
+                if (rect.height < 1) return;
+
+                Section.DrawDragFrame(rect, true);
+                var row = new Rect(rect.x + context.handleColumn, rect.y + Section.RowPadding, rect.width - context.handleColumn - context.removeColumn, EditorGUIUtility.singleLineHeight);
+                if (row.yMax <= rect.yMax + .5f) {
+                    var first = new GUIContent(EditorGUIUtility.ObjectContent(context.dropping[0], context.dropping[0].GetType()));
+                    if (context.dropping.Count > 1) first.text += $"  +{context.dropping.Count - 1}";
+                    using (new EditorGUIUtility.IconSizeScope(new Vector2(EditorGUIUtility.singleLineHeight - 2, EditorGUIUtility.singleLineHeight - 2))) {
+                        GUI.Label(row, first, SirenixGUIStyles.LeftAlignedGreyMiniLabel);
+                    }
+                }
+            }
+
+            // On the repaint, once every item is drawn.
+            static void RunPending(SectionRows context) {
+                if (!GUI.enabled) {
+                    context.pending = null;
+                    return;
+                }
+                if (context.pending == null || Event.current.type is not EventType.Repaint) return;
+
+                var run = context.pending;
+                context.pending = null;
+                run();
+                RepaintUtils.Request();
+                InternalEditorUtility.RepaintAllViews();
+            }
+
+            // As Odin draws its items: out of hierarchy mode, so a foldout's arrow stays inside the item instead of in the margin.
+            // The label column loses the content's inset, less the section's own that it already lost, so the values line up with the page's.
+            static void DrawItem(SectionRows context, Slot slot, bool isNested) {
+                var isRepaint = Event.current.type is EventType.Repaint;
+                slots.Push(slot);
+                GUIHelper.PushHierarchyMode(false);
+                GUIHelper.PushLabelWidth(EditorGUIUtility.labelWidth - (isNested ? context.bodyInset : context.bodyInset - Section.Inset));
+                // A control in the item may end the event with ExitGUI, as an object field opening its picker does: the stacks still come back,
+                // or the next list would take itself for one nested in this item. Unity drops the layout groups itself.
+                try {
+                    GUILayout.BeginVertical(context.content);
+                    context.drawItem(slot.Index);
+                    GUILayout.EndVertical();
+                } finally {
+                    GUIHelper.PopLabelWidth();
+                    GUIHelper.PopHierarchyMode();
+                    slots.Pop();
+                    if (isRepaint) context.sectionFrames[(root.view, slot.Index)] = slot.Frames;
+                }
+
+                if (!slot.IsMarked) slot.Mark(new Rect(slot.ItemRect.x, slot.ItemRect.y + Section.RowPadding, slot.ItemRect.width, EditorGUIUtility.singleLineHeight));
+            }
+
+            // Where an item settles for the drop as it is now, down by the gap from where the objects land.
+            // What the pointer is over is read against it, not against the items gliding there: read midway, an item gliding away
+            // would hand the pointer to the gap and back, opening and closing it at every step along their edge.
+            static float DropOffset(SectionRows context, int index, int count) {
+                return index >= context.landIndex ? OpenedGap(context, count) : 0;
+            }
+
+            static void CancelDrop(SectionRows context) {
+                var changed = context.dropping.Count > 0 || context.dropComing >= 0 || context.gap != 0;
+                context.dropping.Clear();
+                context.dropComing = -1;
+                context.Settle();
+                if (changed) RepaintView();
+            }
+
+            // The view the list is in, alone: every view of the editor at each frame of a glide would slow the glide itself.
+            static void RepaintView() {
+                var window = GUIHelper.CurrentWindow;
+                if (window) window.Repaint();
+                else InternalEditorUtility.RepaintAllViews();
+            }
+
+            // The gap a drop opens once settled: a row, or none on an empty list, whose hint row is the gap.
+            static float OpenedGap(SectionRows context, int count) {
+                return context.dropping.Count == 0 || count == 0 ? 0 : RowHeight;
             }
         }
 
@@ -299,18 +574,6 @@ namespace RiseOn.Utils.Editor {
             }
         }
 
-        private void EndItem() {
-            SirenixEditorGUI.EndListItem();
-        }
-
-        // The gap a drop opens grows the list at its end, while the items from where the objects land glide down over it.
-        // It is laid out on every event, if only as nothing, so the layout and the events after it always agree on the list's rows.
-        private void EndFrame() {
-            GUILayoutUtility.GetRect(0, gap);
-            SirenixEditorGUI.EndVerticalList();
-            if (Event.current.type is not EventType.Layout) listRect = GUILayoutUtility.GetLastRect();
-        }
-
         /// <summary>
         /// Puts the drag handle and the x of the item being drawn level with <paramref name="row"/>, its first row, and returns the row clear of them; an item's drawer calls it with its first row.<br/>
         /// Outside a list, or for any later row, it returns the row as it is.<br/>
@@ -339,152 +602,6 @@ namespace RiseOn.Utils.Editor {
             return slot.Clear(value);
         }
 
-        // As Odin draws its items: out of hierarchy mode, so a foldout's arrow stays inside the item instead of in the margin.
-        // The label column loses the content's inset, less the section's own that it already lost, so the values line up with the page's.
-        private void DrawItem(Slot slot, bool isNested) {
-            var isRepaint = Event.current.type is EventType.Repaint;
-            slots.Push(slot);
-            GUIHelper.PushHierarchyMode(false);
-            GUIHelper.PushLabelWidth(EditorGUIUtility.labelWidth - (isNested ? bodyInset : bodyInset - Section.Inset));
-            // A control in the item may end the event with ExitGUI, as an object field opening its picker does: the stacks still come back,
-            // or the next list would take itself for one nested in this item. Unity drops the layout groups itself.
-            try {
-                GUILayout.BeginVertical(content);
-                drawItem(slot.Index);
-                GUILayout.EndVertical();
-            } finally {
-                GUIHelper.PopLabelWidth();
-                GUIHelper.PopHierarchyMode();
-                slots.Pop();
-                if (isRepaint) sectionFrames[(root.view, slot.Index)] = slot.Frames;
-            }
-
-            if (!slot.IsMarked) slot.Mark(new Rect(slot.ItemRect.x, slot.ItemRect.y + Section.RowPadding, slot.ItemRect.width, EditorGUIUtility.singleLineHeight));
-        }
-
-        // The dragged item over the list, where the pointer has taken it, in an area of its own drawn after every other item.
-        private void DrawDragged(bool isNested) {
-            if (dragIndex < 0) return;
-
-            var place = itemRects[dragIndex];
-            var rect  = new Rect(place.x, place.y + dragOffset, place.width, place.height);
-            GUILayout.BeginArea(rect);
-            SirenixEditorGUI.BeginVerticalList(false, true);
-            var itemRect = SirenixEditorGUI.BeginListItem(false, itemStyle);
-            DrawItem(new Slot(this, itemRect, dragIndex), isNested);
-            SirenixEditorGUI.EndListItem();
-            SirenixEditorGUI.EndVerticalList();
-            GUILayout.EndArea();
-
-            Section.DrawDragFrame(rect, false);
-        }
-
-        // Pressing a handle starts the drag; dragging moves the item with the pointer and picks where it lands; letting go moves it there.
-        private void HandleDrag(int count) {
-            var current = Event.current;
-            switch (current.GetTypeForControl(listId)) {
-                case EventType.MouseDrag when GUIUtility.hotControl == listId && dragIndex >= 0:
-                    // Kept within the list: past its ends, the item would be drawn over the fields around it, or cut off by them.
-                    var place = itemRects[dragIndex];
-                    dragOffset = Mathf.Clamp(current.mousePosition.y - pressY, itemRects[0].yMin - place.yMin, itemRects[count - 1].yMax - place.yMax);
-                    landIndex  = FindLanding(count);
-                    current.Use();
-                    break;
-                case EventType.MouseUp when GUIUtility.hotControl == listId:
-                    GUIUtility.hotControl = 0;
-                    var from = dragIndex;
-                    var to   = landIndex;
-                    dragIndex = -1;
-                    Settle();
-                    if (from >= 0 && to != from) Later(() => move(from, to));
-                    current.Use();
-                    break;
-            }
-        }
-
-        private void StartDrag(int index) {
-            GUIUtility.hotControl = listId;
-            dragIndex  = landIndex = index;
-            pressY     = Event.current.mousePosition.y;
-            dragOffset = 0;
-            Settle();
-            glideTime  = EditorApplication.timeSinceStartup;
-            Event.current.Use();
-        }
-
-        // Where the dragged item lands: after every item above it whose middle its top edge has not passed, and every item below it
-        // whose middle its bottom edge has. Its edges rather than its middle, so an item taller than the others still passes them
-        // while the list's ends hold it.
-        private int FindLanding(int count) {
-            var moved  = itemRects[dragIndex];
-            var top    = moved.yMin + dragOffset;
-            var bottom = moved.yMax + dragOffset;
-            var index  = 0;
-            for (var i = 0; i < count; i++) {
-                if (i != dragIndex && itemRects[i].center.y < (i < dragIndex ? top : bottom)) index++;
-            }
-
-            return index;
-        }
-
-        // Each other item eases toward where it sits once what is dragged lands: for a move, a step up or down by the dragged item's height, or back home;
-        // for a drop, down by the gap from where the objects land. The gap eases open with them, and both ease back once a drop leaves the list.
-        // A step is taken as the frame is laid out, so the gap laid out and the items drawn over it in that frame are at the same point of the glide.
-        private void Glide(int count) {
-            if (Event.current.type is not EventType.Layout || (dragIndex < 0 && dropping.Count == 0 && !isGliding)) return;
-
-            var now   = EditorApplication.timeSinceStartup;
-            var delta = Mathf.Clamp((float) (now - glideTime), 0, GlideStepMax);
-            glideTime = now;
-
-            var height    = dragIndex >= 0 ? itemRects[dragIndex].height : 0;
-            var opened    = OpenedGap(count);
-            var isSettled = true;
-            gap       =  Damp(gap, opened, ref gapSpeed, delta);
-            isSettled &= gap == opened;
-            for (var i = 0; i < count; i++) {
-                if (i == dragIndex) continue;
-
-                var target = dragIndex >= 0
-                    ? i > dragIndex && i <= landIndex ? -height : i < dragIndex && i >= landIndex ? height : 0
-                    : i >= landIndex ? opened : 0;
-                var speed = speeds[i];
-                offsets[i] =  Damp(offsets[i], target, ref speed, delta);
-                speeds[i]  =  speed;
-                isSettled  &= offsets[i] == target;
-            }
-
-            isGliding = !isSettled;
-            if (isGliding) RepaintView();
-        }
-
-        private static int CurrentView() {
-            return GUIHelper.CurrentWindow is { } window ? window.GetInstanceID() : 0;
-        }
-
-        // The view the list is in, alone: every view of the editor at each frame of a glide would slow the glide itself.
-        private static void RepaintView() {
-            var window = GUIHelper.CurrentWindow;
-            if (window) window.Repaint();
-            else InternalEditorUtility.RepaintAllViews();
-        }
-
-        // The gap a drop opens once settled: a row, or none on an empty list, whose hint row is the gap.
-        private float OpenedGap(int count) => dropping.Count == 0 || count == 0 ? 0 : RowHeight;
-
-        // Where an item settles for the drop as it is now, down by the gap from where the objects land.
-        // What the pointer is over is read against it, not against the items gliding there: read midway, an item gliding away
-        // would hand the pointer to the gap and back, opening and closing it at every step along their edge.
-        private float DropOffset(int index, int count) => index >= landIndex ? OpenedGap(count) : 0;
-
-        private static float Damp(float from, float to, ref float speed, float delta) {
-            var value = Mathf.SmoothDamp(from, to, ref speed, GlideTime, Mathf.Infinity, delta);
-            if (Mathf.Abs(to - value) >= .5f || Mathf.Abs(speed) >= 10) return value;
-
-            speed = 0;
-            return to;
-        }
-
         // Every item home at once, as when a move or a drop has just landed, so the items take the new order where they stand.
         private void Settle() {
             gap       = 0;
@@ -502,103 +619,8 @@ namespace RiseOn.Utils.Editor {
                 || type is EventType.Repaint && DragAndDrop.objectReferences.Length == 0;
         }
 
-        // A drag from elsewhere over a list that takes drops, and not over an item's content, which is its fields'.
-        // The rects are the last event's, as the list is not laid out yet; an item is where it settles for the drop.
-        private bool IsDragOver(EventType type, int count) {
-            var pointer = Event.current.mousePosition;
-            if (takes == null || type is not (EventType.DragUpdated or EventType.DragPerform) || !listRect.Contains(pointer)) return false;
-
-            for (var i = 0; i < count && i < itemRects.Count; i++) {
-                var item    = itemRects[i];
-                var offset  = DropOffset(i, count);
-                var content = Rect.MinMaxRect(item.xMin + handleColumn, item.yMin + offset + Section.RowPadding, item.xMax - removeColumn, item.yMax + offset - Section.RowPadding);
-                if (content.Contains(pointer)) return false;
-            }
-
-            return true;
-        }
-
-        // Once the items are drawn, so a field or a list inside an item takes the drag first: one that did set the visual mode or used the event,
-        // and this list closes its gap. Otherwise, the objects land after every item whose middle is above the pointer;
-        // let go, they are inserted there and the gap is gone at once, the items taking its place.
-        private void HandleDrop(EventType type, int count, bool isDragOver, DragAndDropVisualMode modeBefore) {
-            if (takes == null) return;
-            if (type is not (EventType.DragUpdated or EventType.DragPerform or EventType.DragExited)) return;
-
-            var current   = Event.current;
-            var isClaimed = current.type is EventType.Used || DragAndDrop.visualMode is not DragAndDropVisualMode.None;
-            var taken     = !isDragOver || isClaimed ? null : DragAndDrop.objectReferences.Where(takes).ToList();
-            if (isDragOver && !isClaimed && taken.Count == 0) DragAndDrop.visualMode = modeBefore;
-            if (!isGliding) glideTime = EditorApplication.timeSinceStartup;
-            if (taken is not { Count: > 0 }) {
-                dropComing = -1;
-                if (dropping.Count == 0) return;
-
-                dropping.Clear();
-                isGliding = true;
-                RepaintView();
-                return;
-            }
-
-            DragAndDrop.visualMode = DragAndDropVisualMode.Copy;
-
-            // Read against where the items settle for the gap as it is, so the pointer in the gap keeps it where it is.
-            var landing = 0;
-            for (var i = 0; i < count; i++) {
-                if (itemRects[i].center.y + DropOffset(i, count) < current.mousePosition.y) landing++;
-            }
-
-            landIndex = landing;
-
-            var isOpen = dropping.Count > 0;
-            var now    = EditorApplication.timeSinceStartup;
-            if (!isOpen && dropComing < 0) dropComing = now;
-            dropping.Clear();
-            if (type is EventType.DragPerform) {
-                DragAndDrop.AcceptDrag();
-                dropComing = -1;
-                Settle();
-                drop(landIndex, taken);
-            } else if (isOpen || now - dropComing >= DropOpenDelay) {
-                dropComing = -1;
-                dropping.AddRange(taken);
-            }
-
-            current.Use();
-            RepaintView();
-        }
-
-        // The gap, outlined as a dragged item is, naming the first object that lands in it and how many more follow; a drop on an empty list takes its one row.
-        private void DrawGap(int count) {
-            if (dropping.Count == 0 || Event.current.type is not EventType.Repaint) return;
-
-            var rect = count == 0 ? listRect : new Rect(listRect.x, landIndex < count ? itemRects[landIndex].yMin : listRect.yMax - gap, listRect.width, gap);
-            if (rect.height < 1) return;
-
-            Section.DrawDragFrame(rect, true);
-            var row = new Rect(rect.x + handleColumn, rect.y + Section.RowPadding, rect.width - handleColumn - removeColumn, EditorGUIUtility.singleLineHeight);
-            if (row.yMax <= rect.yMax + .5f) {
-                var first = new GUIContent(EditorGUIUtility.ObjectContent(dropping[0], dropping[0].GetType()));
-                if (dropping.Count > 1) first.text += $"  +{dropping.Count - 1}";
-                using (new EditorGUIUtility.IconSizeScope(new Vector2(EditorGUIUtility.singleLineHeight - 2, EditorGUIUtility.singleLineHeight - 2))) {
-                    GUI.Label(row, first, SirenixGUIStyles.LeftAlignedGreyMiniLabel);
-                }
-            }
-        }
-
         private void Later(Action action) {
             pending += action;
-            InternalEditorUtility.RepaintAllViews();
-        }
-
-        // On the repaint, once every item is drawn.
-        private void RunPending() {
-            if (pending == null || Event.current.type is not EventType.Repaint) return;
-
-            var run = pending;
-            pending = null;
-            run();
-            RepaintUtils.Request();
             InternalEditorUtility.RepaintAllViews();
         }
 
@@ -623,10 +645,10 @@ namespace RiseOn.Utils.Editor {
                 add(value);
                 if (window) window.Repaint();
             }, search: choices.Count > 12);
-        }
 
-        private static string Article(string word) {
-            return word.Length > 0 && "aeiouAEIOU".IndexOf(word[0]) >= 0 ? "an" : "a";
+            static string Article(string word) {
+                return word.Length > 0 && "aeiouAEIOU".IndexOf(word[0]) >= 0 ? "an" : "a";
+            }
         }
 
         private sealed class Slot {
@@ -670,7 +692,7 @@ namespace RiseOn.Utils.Editor {
                     var handle  = Section.RowHandle(line);
                     var lit     = HoverUtils.Track(handle) && GUI.enabled;
                     var current = Event.current;
-                    if (current.type is EventType.MouseDown && current.button is 0 && handle.Contains(current.mousePosition)) Owner.StartDrag(Index);
+                    if (GUI.enabled && current.type is EventType.MouseDown && current.button is 0 && handle.Contains(current.mousePosition)) StartDrag(Owner, Index);
                     if (current.type is EventType.Repaint) {
                         EditorGUIUtility.AddCursorRect(handle, MouseCursor.Pan);
                         Section.Icon(handle, SdfIconType.List, lit || Owner.dragIndex == Index);
@@ -683,6 +705,16 @@ namespace RiseOn.Utils.Editor {
                 var owner  = Owner;
                 var at     = Index;
                 if (Section.IconButton(button, SdfIconType.X, Owner.removeTooltip)) owner.Later(() => owner.remove(at));
+
+                static void StartDrag(SectionRows context, int index) {
+                    GUIUtility.hotControl = context.listId;
+                    context.dragIndex  = context.landIndex = index;
+                    context.pressY     = Event.current.mousePosition.y;
+                    context.dragOffset = 0;
+                    context.Settle();
+                    context.glideTime  = EditorApplication.timeSinceStartup;
+                    Event.current.Use();
+                }
             }
         }
     }

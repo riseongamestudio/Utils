@@ -39,15 +39,16 @@ namespace RiseOn.Utils.Editor {
                 window.Close();
 
                 var field = new Rect(whole.xMax - width, whole.y, width, EditorGUIUtility.singleLineHeight);
-                GenericTypePicker.Pick(field, Property.ValueEntry.BaseValueType, Attribute, Assign);
+                GenericTypePicker.Pick(field, Property.ValueEntry.BaseValueType, Attribute, (argument0) => Assign(this, argument0));
                 return;
+            }
+
+            // The value changes on the Inspector's next repaint, which is made to happen now.
+            static void Assign(AllowGenericsAttributeDrawer<TAttribute> context, Type type) {
+                context.Property.Tree.DelayActionUntilRepaint(() => context.Property.ValueEntry.WeakSmartValue = type == null ? null : Activator.CreateInstance(type));
+                InternalEditorUtility.RepaintAllViews();
             }
         }
 
-        // The value changes on the Inspector's next repaint, which is made to happen now.
-        private void Assign(Type type) {
-            Property.Tree.DelayActionUntilRepaint(() => Property.ValueEntry.WeakSmartValue = type == null ? null : Activator.CreateInstance(type));
-            InternalEditorUtility.RepaintAllViews();
-        }
     }
 }

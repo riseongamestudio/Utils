@@ -45,6 +45,58 @@ namespace RiseOn.Utils.Editor {
         public static void Enum(Rect rect, Enum current, Action<Enum> onPicked, bool? search = null) {
             if (current.GetType().IsDefined(typeof(FlagsAttribute), false)) Flags(rect, current, onPicked, search);
             else Single(rect, current, onPicked, search);
+
+            static void Single(Rect rect, Enum current, Action<Enum> onPicked, bool? search) {
+                if (!EditorGUI.DropdownButton(rect, new GUIContent(EditorGUI.showMixedValue ? MixedValue : NameOf(current)), FocusType.Keyboard, EditorStyles.popup)) return;
+
+                var values = System.Enum.GetValues(current.GetType()).Cast<Enum>().ToArray();
+                ChoiceSearchWindow.Open(rect, "", values.Select(value => new SearchChoice<Enum>(NameOf(value), value)), (Enum picked) => {
+                    onPicked(picked);
+                    InternalEditorUtility.RepaintAllViews();
+                }, selected: current, search: search ?? values.Length >= SearchFrom);
+            }
+
+            // Toggles: each pick turns a flag on or off and leaves the list open for more. A flag of no bits, such as Nothing, clears them all;
+            // one of several bits, such as Everything, is on while they all are.
+            static void Flags(Rect rect, Enum current, Action<Enum> onPicked, bool? search) {
+                var type   = current.GetType();
+                var values = System.Enum.GetValues(type).Cast<Enum>().ToArray();
+                var bits   = Bits(current);
+                if (!EditorGUI.DropdownButton(rect, new GUIContent(EditorGUI.showMixedValue ? MixedValue : Describe(values, bits)), FocusType.Keyboard, EditorStyles.popup)) return;
+
+                ChoiceSearchWindow.OpenToggles(rect, string.Empty, values.Select(value => new SearchChoice<Enum>(NameOf(value), value)), value => IsOn(value, bits), value => {
+                    var flag = Bits(value);
+                    bits = flag == 0 ? 0 : IsOn(value, bits) ? bits & ~flag : bits | flag;
+                    onPicked((Enum) System.Enum.ToObject(type, bits));
+                    InternalEditorUtility.RepaintAllViews();
+                }, search: search ?? values.Length >= SearchFrom);
+
+                static bool IsOn(Enum value, ulong bits) {
+                    var flag = Bits(value);
+                    return flag == 0 ? bits == 0 : (bits & flag) == flag;
+                }
+
+                static ulong Bits(Enum value) {
+                    return Type.GetTypeCode(System.Enum.GetUnderlyingType(value.GetType())) switch {
+                        TypeCode.SByte => unchecked((ulong)Convert.ToSByte(value)),
+                        TypeCode.Int16 => unchecked((ulong)Convert.ToInt16(value)),
+                        TypeCode.Int32 => unchecked((ulong)Convert.ToInt32(value)),
+                        TypeCode.Int64 => unchecked((ulong)Convert.ToInt64(value)),
+                        _ => Convert.ToUInt64(value)
+                    };
+                }
+
+                // The flags on, by name, as Unity names them: Nothing, Everything when every one is, else the names joined.
+                static string Describe(Enum[] values, ulong bits) {
+                    var on = values.Where(value => Bits(value) != 0 && IsOn(value, bits)).ToArray();
+                    if (on.Length == 0) return "Nothing";
+
+                    var everything = values.Aggregate(0UL, (all, value) => all | Bits(value));
+                    if (bits == everything && on.Length > 1) return "Everything";
+
+                    return string.Join(", ", on.Select(NameOf));
+                }
+            }
         }
 
         /// <summary>An Odin property holding an enum, set back through Odin, which records the pick for Undo.</summary>
@@ -83,46 +135,5 @@ namespace RiseOn.Utils.Editor {
         // What a field shows for objects that hold different values, as Unity's own fields do.
         private const string MixedValue = "\u2014";
 
-        private static void Single(Rect rect, Enum current, Action<Enum> onPicked, bool? search) {
-            if (!EditorGUI.DropdownButton(rect, new GUIContent(EditorGUI.showMixedValue ? MixedValue : NameOf(current)), FocusType.Keyboard, EditorStyles.popup)) return;
-
-            var values = System.Enum.GetValues(current.GetType()).Cast<Enum>().ToArray();
-            ChoiceSearchWindow.Open(rect, "", values.Select(value => new SearchChoice<Enum>(NameOf(value), value)), (Enum picked) => {
-                onPicked(picked);
-                InternalEditorUtility.RepaintAllViews();
-            }, selected: current, search: search ?? values.Length >= SearchFrom);
-        }
-
-        // Toggles: each pick turns a flag on or off and leaves the list open for more. A flag of no bits, such as Nothing, clears them all;
-        // one of several bits, such as Everything, is on while they all are.
-        private static void Flags(Rect rect, Enum current, Action<Enum> onPicked, bool? search) {
-            var type   = current.GetType();
-            var values = System.Enum.GetValues(type).Cast<Enum>().ToArray();
-            var bits   = Convert.ToInt64(current);
-            if (!EditorGUI.DropdownButton(rect, new GUIContent(EditorGUI.showMixedValue ? MixedValue : Describe()), FocusType.Keyboard, EditorStyles.popup)) return;
-
-            ChoiceSearchWindow.OpenToggles(rect, string.Empty, values.Select(value => new SearchChoice<Enum>(NameOf(value), value)), IsOn, value => {
-                var flag = Convert.ToInt64(value);
-                bits = flag == 0 ? 0 : IsOn(value) ? bits & ~flag : bits | flag;
-                onPicked((Enum) System.Enum.ToObject(type, bits));
-                InternalEditorUtility.RepaintAllViews();
-            }, search: search ?? values.Length >= SearchFrom);
-
-            bool IsOn(Enum value) {
-                var flag = Convert.ToInt64(value);
-                return flag == 0 ? bits == 0 : (bits & flag) == flag;
-            }
-
-            // The flags on, by name, as Unity names them: Nothing, Everything when every one is, else the names joined.
-            string Describe() {
-                var on = values.Where(value => Convert.ToInt64(value) != 0 && IsOn(value)).ToArray();
-                if (on.Length == 0) return "Nothing";
-
-                var everything = values.Aggregate(0L, (all, value) => all | Convert.ToInt64(value));
-                if (bits == everything && on.Length > 1) return "Everything";
-
-                return string.Join(", ", on.Select(NameOf));
-            }
-        }
     }
 }

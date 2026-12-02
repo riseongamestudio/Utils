@@ -62,6 +62,15 @@ namespace RiseOn.Utils.Editor {
 
             shapes[window] = new Shape { Handle = made };
             Square(window, Corners.None);
+
+            static HashSet<IntPtr> ThreadWindows() {
+                var found = new HashSet<IntPtr>();
+                EnumThreadWindows(GetCurrentThreadId(), (handle, _) => {
+                    found.Add(handle);
+                    return true;
+                }, IntPtr.Zero);
+                return found;
+            }
         }
 
         /// <summary>
@@ -100,88 +109,79 @@ namespace RiseOn.Utils.Editor {
 
             tracking = true;
             EditorApplication.update += Update;
-        }
 
-        // The screen gives a window its new size a tick after the editor sets it, so the cut is made again whenever the size it has changed.
-        private static void Update() {
-            foreach (var (window, shape) in shapes.ToArray()) {
-                if (window == null || !IsWindow(shape.Handle)) {
-                    shapes.Remove(window);
-                    continue;
+            // The screen gives a window its new size a tick after the editor sets it, so the cut is made again whenever the size it has changed.
+            static void Update() {
+                foreach (var (window, shape) in shapes.ToArray()) {
+                    if (window == null || !IsWindow(shape.Handle)) {
+                        shapes.Remove(window);
+                        continue;
+                    }
+
+                    Apply(shape);
                 }
 
-                Apply(shape);
+                if (shapes.Count > 0) return;
+
+                tracking = false;
+                EditorApplication.update -= Update;
             }
 
-            if (shapes.Count > 0) return;
+            static void Apply(Shape shape) {
+                if (!GetWindowRect(shape.Handle, out var rect)) return;
 
-            tracking = false;
-            EditorApplication.update -= Update;
-        }
+                var size = new Vector2Int(rect.Right - rect.Left, rect.Bottom - rect.Top);
+                if (size == shape.Size) return;
 
-        private static void Apply(Shape shape) {
-            if (!GetWindowRect(shape.Handle, out var rect)) return;
+                shape.Size = size;
+                // The window owns the region from here, and frees it.
+                SetWindowRgn(shape.Handle, shape.Hidden ? CreateRectRgn(0, 0, 0, 0) : Region(shape.Handle, size, shape.Square), true);
 
-            var size = new Vector2Int(rect.Right - rect.Left, rect.Bottom - rect.Top);
-            if (size == shape.Size) return;
+                // The window less the pixels the root's rounded corners cover less than three quarters of. A window keeps or drops a pixel
+                // whole, where smoothing shows a pixel the curve half covers half lit; kept whole, such a pixel squares the corner off, so a
+                // corner cut at the middle of its pixels looks smaller than a smoothed one of the same radius. In pixels at the window's own
+                // scale, as its monitor sets it.
+                static IntPtr Region(IntPtr handle, Vector2Int size, Corners square) {
+                    const float Kept = .75f;
+                    var scale  = GetDpiForWindow(handle) / 96f;
+                    var radius = Section.Radius * (scale > 0 ? scale : 1);
+                    var reach  = Mathf.CeilToInt(radius);
+                    var region = CreateRectRgn(0, 0, size.x, size.y);
+                    for (var i = 0; i < reach; i++) {
+                        for (var j = 0; j < reach; j++) {
+                            if (Covered(radius, i, j) >= Kept) continue;
 
-            shape.Size = size;
-            // The window owns the region from here, and frees it.
-            SetWindowRgn(shape.Handle, shape.Hidden ? CreateRectRgn(0, 0, 0, 0) : Region(shape.Handle, size, shape.Square), true);
-        }
+                            if ((square & Corners.TopLeft) == 0) Cut(region, i, j);
+                            if ((square & Corners.TopRight) == 0) Cut(region, size.x - 1 - i, j);
+                            if ((square & Corners.BottomLeft) == 0) Cut(region, i, size.y - 1 - j);
+                            if ((square & Corners.BottomRight) == 0) Cut(region, size.x - 1 - i, size.y - 1 - j);
+                        }
+                    }
 
-        // The window less the pixels the root's rounded corners cover less than three quarters of. A window keeps or drops a pixel
-        // whole, where smoothing shows a pixel the curve half covers half lit; kept whole, such a pixel squares the corner off, so a
-        // corner cut at the middle of its pixels looks smaller than a smoothed one of the same radius. In pixels at the window's own
-        // scale, as its monitor sets it.
-        private static IntPtr Region(IntPtr handle, Vector2Int size, Corners square) {
-            const float Kept = .75f;
-            var scale  = GetDpiForWindow(handle) / 96f;
-            var radius = Section.Radius * (scale > 0 ? scale : 1);
-            var reach  = Mathf.CeilToInt(radius);
-            var region = CreateRectRgn(0, 0, size.x, size.y);
-            for (var i = 0; i < reach; i++) {
-                for (var j = 0; j < reach; j++) {
-                    if (Covered(radius, i, j) >= Kept) continue;
+                    return region;
 
-                    if ((square & Corners.TopLeft) == 0) Cut(i, j);
-                    if ((square & Corners.TopRight) == 0) Cut(size.x - 1 - i, j);
-                    if ((square & Corners.BottomLeft) == 0) Cut(i, size.y - 1 - j);
-                    if ((square & Corners.BottomRight) == 0) Cut(size.x - 1 - i, size.y - 1 - j);
+                    static void Cut(IntPtr region, int x, int y) {
+                        var pixel = CreateRectRgn(x, y, x + 1, y + 1);
+                        CombineRgn(region, region, pixel, CombineDiff);
+                        DeleteObject(pixel);
+                    }
+
+                    // How much of the corner pixel at (i, j) lies inside a curve of the radius around (radius, radius), from 8 by 8 samples.
+                    static float Covered(float radius, int i, int j) {
+                        const int Samples = 8;
+                        var inside = 0;
+                        for (var a = 0; a < Samples; a++) {
+                            for (var b = 0; b < Samples; b++) {
+                                var dx = radius - (i + (a + .5f) / Samples);
+                                var dy = radius - (j + (b + .5f) / Samples);
+                                if (dx <= 0 || dy <= 0 || dx * dx + dy * dy <= radius * radius) inside++;
+                            }
+                        }
+
+                        return inside / (float) (Samples * Samples);
+                    }
                 }
             }
-
-            return region;
-
-            void Cut(int x, int y) {
-                var pixel = CreateRectRgn(x, y, x + 1, y + 1);
-                CombineRgn(region, region, pixel, CombineDiff);
-                DeleteObject(pixel);
-            }
-        }
-
-        // How much of the corner pixel at (i, j) lies inside a curve of the radius around (radius, radius), from 8 by 8 samples.
-        private static float Covered(float radius, int i, int j) {
-            const int Samples = 8;
-            var inside = 0;
-            for (var a = 0; a < Samples; a++) {
-                for (var b = 0; b < Samples; b++) {
-                    var dx = radius - (i + (a + .5f) / Samples);
-                    var dy = radius - (j + (b + .5f) / Samples);
-                    if (dx <= 0 || dy <= 0 || dx * dx + dy * dy <= radius * radius) inside++;
-                }
-            }
-
-            return inside / (float) (Samples * Samples);
-        }
-
-        private static HashSet<IntPtr> ThreadWindows() {
-            var found = new HashSet<IntPtr>();
-            EnumThreadWindows(GetCurrentThreadId(), (handle, _) => {
-                found.Add(handle);
-                return true;
-            }, IntPtr.Zero);
-            return found;
         }
 
         private const int CombineDiff = 4;

@@ -19,12 +19,6 @@ public class Enemy : MonoBehaviour {
 }
 ```
 
-| Tùy chọn | Ý nghĩa |
-|---|---|
-| `targetNames` (tham số) | Tên member nhận attribute; khai được nhiều tên |
-| `AdditionalAttributes` | Thêm kiểu attribute chỉ wrapper này chuyển |
-| `IncludeProcessorDefaults` | Mặc định `true`: chuyển cả bộ mặc định bên dưới; đặt `false` để chỉ chuyển kiểu tự khai |
-
 ## Bộ mặc định
 
 Chỉ gồm attribute nói về chính giá trị và không gọi tên member nào. Label, group,
@@ -32,26 +26,25 @@ thứ tự ở lại trên field wrapper; attribute có biểu thức gọi memb
 (`ValidateInput`, `ValueDropdown`, `OnValueChanged`, `ShowIf`...) cũng ở lại, vì
 xuống field bên trong thì không còn thấy class đó.
 
-| Nhóm | Attribute |
-|---|---|
-| Object | `Required`, `RequiredIn`, `InlineEditor`, `PreviewField`, `AssetsOnly`, `SceneObjectsOnly`, `ChildGameObjectsOnly`, `AssetSelector`, `DisallowModificationsIn` |
-| Tham chiếu | `HideReferenceObjectPicker`, `AllowGenerics` |
-| Số | `MinValue`, `MaxValue`, `PropertyRange`, `MinMaxSlider`, `Wrap`, `ProgressBar`, `Unit`, `Range`, `Min` |
-| Chuỗi | `Multiline`, `TextArea`, `MultiLineProperty`, `FilePath`, `FolderPath`, `DisplayAsString`, `Delayed`, `DelayedProperty` |
-| Enum, màu | `EnumToggleButtons`, `EnumPaging`, `ColorUsage`, `ColorPalette` |
-| Nhãn phụ | `SuffixLabel` |
-| Danh sách | `ListDrawerSettings`, `TableList`, `TableMatrix`: chỉ chuyển khi chính wrapper bọc một danh sách (vd. `ListSerRef`); field là danh sách các wrapper (`List<SerRef<T>>`) giữ chúng cho mình |
-
 Attribute được chuyển bị gỡ khỏi field wrapper, nên không vẽ hai lần. Với danh
 sách các wrapper, attribute trên field danh sách chuyển xuống từng phần tử.
 
-Project cần thêm kiểu cho mọi wrapper thì thêm vào
-`ForwardAttributeProcessor.ValueAttributes` (hoặc `CollectionAttributes`) trong một
-`[InitializeOnLoadMethod]` của editor, không cần sửa pack:
+Dev cần chuyển thêm attribute thì khai `AdditionalAttributes` trên
+`ForwardAttributesTo` của chính wrapper. Bộ mặc định của processor là chi tiết
+nội bộ; project không sửa một tập attribute dùng chung cho mọi wrapper.
+
+Dev có drawer riêng cho attribute `AssetHintAttribute` trên giá trị object có thể
+cho wrapper chuyển attribute đó bằng cấu hình sau. Attribute tùy biến chỉ nên
+đọc giá trị được bọc, không tra member của đối tượng chứa wrapper.
 
 ```csharp
-[InitializeOnLoadMethod]
-private static void ForwardMyAttributes() => ForwardAttributeProcessor.ValueAttributes.Add(typeof(MyRangeAttribute));
+[Serializable, ForwardAttributesTo(nameof(value), AdditionalAttributes = new[] { typeof(AssetHintAttribute) })]
+public struct AssetRef<T> where T : Object {
+    public T value;
+}
+
+[AttributeUsage(AttributeTargets.Field)]
+public sealed class AssetHintAttribute : Attribute { }
 ```
 
 Cần Odin Inspector; processor nằm ở `Editor/ForwardAttributes`.

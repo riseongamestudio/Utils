@@ -15,18 +15,18 @@ namespace RiseOn.Utils.Editor {
     public class InlineEditorImitator : IDisposable {
         private static readonly PropertyInfo materialForceVisibleProperty = typeof(MaterialEditor).GetProperty(
             "forceVisible", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.FlattenHierarchy);
-        
+
         private static readonly Type animationClipEditorType = typeof(UnityEditor.Editor).Assembly.GetType("UnityEditor.AnimationClipEditor");
         private static readonly Stack<LayoutSettings> layoutSettingsStack = new Stack<LayoutSettings>();
         private static readonly GUIContent hiddenLabel = new GUIContent(" ");
-        
+
         private readonly bool isGameObjectType;
         private readonly Func<object, Object> extractUnderlyingObject;
 
         private UnityEditor.Editor cachedEditor;
         private UnityEditor.Editor previewEditor;
         private Object currentEditorTarget;
-        
+
         private Vector2 scrollPos;
         private bool targetIsOpenForEdit;
         private bool alwaysVisible;
@@ -53,9 +53,9 @@ namespace RiseOn.Utils.Editor {
                     SirenixEditorGUI.EndToolbarBoxHeader();
 
                     GUIHelper.PushHierarchyMode(false);
-                    DrawEditor(property, valueEntry, attr, obj);
+                    DrawEditor(this, property, valueEntry, attr, obj);
                     GUIHelper.PopHierarchyMode();
-                    
+
                     SirenixEditorGUI.EndToolbarBox();
                     break;
 
@@ -70,287 +70,303 @@ namespace RiseOn.Utils.Editor {
                     }
 
                     EditorGUI.indentLevel++;
-                    DrawEditor(property, valueEntry, attr, obj);
+                    DrawEditor(this, property, valueEntry, attr, obj);
                     EditorGUI.indentLevel--;
                     break;
 
                 case InlineEditorObjectFieldModes.Hidden:
                     alwaysVisible = true;
                     if (obj == null) drawBaseFieldAction(EditorGUILayout.GetControlRect(), label);
-                    DrawEditor(property, valueEntry, attr, obj);
+                    DrawEditor(this, property, valueEntry, attr, obj);
                     break;
 
                 case InlineEditorObjectFieldModes.CompletelyHidden:
                     alwaysVisible = true;
-                    DrawEditor(property, valueEntry, attr, obj);
+                    DrawEditor(this, property, valueEntry, attr, obj);
                     break;
-                
-                default: 
+
+                default:
                     Debug.LogError($"Unknown {nameof(InlineEditorObjectFieldModes)}: {attr.ObjectFieldMode.ToString()}");
                     break;
             }
-        }
 
-        private void DrawEditor(InspectorProperty property, IPropertyValueEntry valueEntry, InlineEditorAttribute attr, Object targetObject) {
-            if (valueEntry.ValueState is PropertyValueState.ReferencePathConflict) {
-                SirenixEditorGUI.InfoMessageBox("Reference path conflict detected.");
-                return;
-            }
-
-            if (alwaysVisible || SirenixEditorGUI.BeginFadeGroup(this, property.State.Expanded)) {
-                UpdateEditors(valueEntry, targetObject, attr);
-
-                if (cachedEditor == null) {
-                    if (!alwaysVisible) SirenixEditorGUI.EndFadeGroup();
+            static void DrawEditor(InlineEditorImitator context, InspectorProperty property, IPropertyValueEntry valueEntry, InlineEditorAttribute attr, Object targetObject) {
+                if (valueEntry.ValueState is PropertyValueState.ReferencePathConflict) {
+                    SirenixEditorGUI.InfoMessageBox("Reference path conflict detected.");
                     return;
                 }
 
-                if (attr.MaxHeight > 0f) {
-                    scrollPos = EditorGUILayout.BeginScrollView(scrollPos, GUILayout.MaxHeight(attr.MaxHeight));
-                }
+                if (context.alwaysVisible || SirenixEditorGUI.BeginFadeGroup(context, property.State.Expanded)) {
+                    UpdateEditors(context, valueEntry, targetObject, attr);
 
-                bool showMixedValue = EditorGUI.showMixedValue;
-                EditorGUI.showMixedValue = false;
-                
-                EditorGUI.BeginChangeCheck();
-                DoTheDrawing(attr);
-
-                if (EditorGUI.EndChangeCheck()) {
-                    property.RecordForUndo();
-                    valueEntry.ApplyChanges();
-                    
-                    GUI.changed = true;
-                    property.Tree.DelayActionUntilRepaint(() => {
-                        property.RefreshSetup();
-                        property.Tree.UpdateTree();
-                    });
-                }
-
-                EditorGUI.showMixedValue = showMixedValue;
-                if (attr.MaxHeight > 0f) EditorGUILayout.EndScrollView();
-
-            } else if (cachedEditor != null) {
-                DestroyEditors();
-            }
-
-            if (!alwaysVisible) SirenixEditorGUI.EndFadeGroup();
-        }
-
-        private void DoTheDrawing(InlineEditorAttribute attr) {
-            if (isGameObjectType && !attr.DrawPreview) {
-                SirenixEditorGUI.MessageBox("Odin does not currently have a full GameObject inspector window substitute implemented. Choose an InlineEditorMode that includes a preview.");
-                DrawGameObjectFallbackButtons();
-                return;
-            }
-
-            if (cachedEditor == null) return;
-
-            SaveLayoutSettings();
-
-            try {
-                if (!targetIsOpenForEdit) GUIHelper.PushGUIEnabled(false);
-
-                bool drawHeader = attr.DrawHeader;
-                bool drawGui = !isGameObjectType && attr.DrawGUI;
-                bool drawPreview = attr.DrawPreview || (isGameObjectType && attr.DrawGUI);
-                
-                PreviewAlignment alignment = attr.PreviewAlignment;
-                bool isHorizontal = drawPreview && (alignment is PreviewAlignment.Left || alignment is PreviewAlignment.Right);
-                bool isVertical = drawPreview && (alignment is PreviewAlignment.Top || alignment is PreviewAlignment.Bottom);
-
-                if (!drawGui && isHorizontal) {
-                    isHorizontal = false;
-                    isVertical = true;
-                    alignment = alignment is PreviewAlignment.Left ? PreviewAlignment.Top : PreviewAlignment.Bottom;
-                }
-
-                if (isHorizontal) {
-                    GUILayout.BeginHorizontal();
-                    if (alignment is PreviewAlignment.Left) {
-                        GUILayout.BeginVertical();
-                        DrawPreview(attr, alignment);
-                        GUILayout.EndVertical();
+                    if (context.cachedEditor == null) {
+                        if (!context.alwaysVisible) SirenixEditorGUI.EndFadeGroup();
+                        return;
                     }
-                    GUILayout.BeginVertical(); 
-                } 
-                else if (isVertical && alignment is PreviewAlignment.Top) {
-                    DrawPreview(attr, alignment);
-                }
 
-                DrawHeaderLogic(drawHeader);
-                if (drawGui) DrawGuiLogic(drawHeader);
-
-                if (isHorizontal) {
-                    GUILayout.EndVertical(); 
-                    if (alignment is PreviewAlignment.Right) {
-                        GUILayout.BeginVertical();
-                        DrawPreview(attr, alignment);
-                        GUILayout.EndVertical();
+                    if (attr.MaxHeight > 0f) {
+                        context.scrollPos = EditorGUILayout.BeginScrollView(context.scrollPos, GUILayout.MaxHeight(attr.MaxHeight));
                     }
-                    GUILayout.EndHorizontal();
-                } 
-                else if (isVertical && alignment is PreviewAlignment.Bottom) {
-                    DrawPreview(attr, alignment);
+
+                    bool showMixedValue = EditorGUI.showMixedValue;
+                    EditorGUI.showMixedValue = false;
+
+                    EditorGUI.BeginChangeCheck();
+                    DoTheDrawing(context, attr);
+
+                    if (EditorGUI.EndChangeCheck()) {
+                        property.RecordForUndo();
+                        valueEntry.ApplyChanges();
+
+                        GUI.changed = true;
+                        property.Tree.DelayActionUntilRepaint(() => {
+                            property.RefreshSetup();
+                            property.Tree.UpdateTree();
+                        });
+                    }
+
+                    EditorGUI.showMixedValue = showMixedValue;
+                    if (attr.MaxHeight > 0f) EditorGUILayout.EndScrollView();
+
+                } else if (context.cachedEditor != null) {
+                    context.DestroyEditors();
                 }
-            } 
-            catch (Exception ex) when (ex.IsExitGUIException()) { throw ex.AsExitGUIException(); }
-            catch (Exception ex) { Debug.LogException(ex); }
-            finally {
-                if (!targetIsOpenForEdit) GUIHelper.PopGUIEnabled();
-                RestoreLayout();
-            }
-        }
 
-        private void DrawGameObjectFallbackButtons() {
-            GUILayout.BeginHorizontal();
-            GUIHelper.PushGUIEnabled(currentEditorTarget != null);
-            
-            if (GUILayout.Button(currentEditorTarget != null ? $"Open Inspector window for {currentEditorTarget.name}" : "Open Inspector window (null)")) {
-                GUIHelper.OpenInspectorWindow(currentEditorTarget);
-                GUIHelper.ExitGUI(true);
-            }
-            if (GUILayout.Button(currentEditorTarget != null ? $"Select {currentEditorTarget.name}" : "Select GO (null)")) {
-                Selection.activeObject = currentEditorTarget;
-                GUIHelper.ExitGUI(true);
-            }
-            
-            GUIHelper.PopGUIEnabled();
-            GUILayout.EndHorizontal();
-        }
+                if (!context.alwaysVisible) SirenixEditorGUI.EndFadeGroup();
 
-        private void DrawHeaderLogic(bool drawHeader) {
-            if (drawHeader) {
-                var rawType = Event.current.rawType;
-                EditorGUILayout.BeginFadeGroup(0.9999f);
-                Event.current.type = rawType;
-                GUILayout.Space(0f);
-                cachedEditor.DrawHeader();
-                GUILayout.Space(1f);
-                EditorGUILayout.EndFadeGroup();
-            } else {
-                GUIHelper.BeginDrawToNothing();
-                cachedEditor.DrawHeader();
-                GUIHelper.EndDrawToNothing();
-            }
-        }
+                static void DoTheDrawing(InlineEditorImitator context, InlineEditorAttribute attr) {
+                    if (context.isGameObjectType && !attr.DrawPreview) {
+                        SirenixEditorGUI.MessageBox("Odin does not currently have a full GameObject inspector window substitute implemented. Choose an InlineEditorMode that includes a preview.");
+                        DrawGameObjectFallbackButtons(context);
+                        return;
+                    }
 
-        private void DrawGuiLogic(bool drawHeader) {
-            var config = GlobalConfig<GeneralDrawerConfig>.Instance;
-            bool prevShowScript = config.ShowMonoScriptInEditor;
-            try {
-                config.ShowMonoScriptInEditor = false;
-                EditorGUILayout.BeginVertical();
-                
-                bool inspectorExpanded = InternalEditorUtility.GetIsInspectorExpanded(cachedEditor.target);
-                if (!drawHeader) InternalEditorUtility.SetIsInspectorExpanded(cachedEditor.target, true);
-                
-                cachedEditor.OnInspectorGUI();
-                
-                if (!drawHeader) InternalEditorUtility.SetIsInspectorExpanded(cachedEditor.target, inspectorExpanded);
-                EditorGUILayout.EndVertical();
-            } finally {
-                config.ShowMonoScriptInEditor = prevShowScript;
-            }
-        }
+                    if (context.cachedEditor == null) return;
 
-        private void UpdateEditors(IPropertyValueEntry valueEntry, Object targetObject, InlineEditorAttribute attr) {
-            targetIsOpenForEdit = true;
+                    SaveLayoutSettings();
 
-            if (targetObject == null) {
-                if (cachedEditor != null) DestroyEditors();
-                return;
-            }
+                    try {
+                        if (!context.targetIsOpenForEdit) GUIHelper.PushGUIEnabled(false);
 
-            if (HasConflict(valueEntry)) {
-                SirenixEditorGUI.InfoMessageBox("Cannot perform multi-editing on objects of different types.");
-                return;
-            }
+                        bool drawHeader = attr.DrawHeader;
+                        bool drawGui = !context.isGameObjectType && attr.DrawGUI;
+                        bool drawPreview = attr.DrawPreview || (context.isGameObjectType && attr.DrawGUI);
 
-            if (currentEditorTarget != targetObject || cachedEditor == null) {
-                DestroyEditors();
-                
-                var targets = valueEntry.WeakValues
-                    .Cast<object>()
-                    .Select(extractUnderlyingObject)
-                    .Where(x => x != null)
-                    .ToArray();
+                        PreviewAlignment alignment = attr.PreviewAlignment;
+                        bool isHorizontal = drawPreview && (alignment is PreviewAlignment.Left || alignment is PreviewAlignment.Right);
+                        bool isVertical = drawPreview && (alignment is PreviewAlignment.Top || alignment is PreviewAlignment.Bottom);
 
-                if (targets.Length == 0) return;
+                        if (!drawGui && isHorizontal) {
+                            isHorizontal = false;
+                            isVertical = true;
+                            alignment = alignment is PreviewAlignment.Left ? PreviewAlignment.Top : PreviewAlignment.Bottom;
+                        }
 
-                currentEditorTarget = targetObject;
-                cachedEditor = UnityEditor.Editor.CreateEditor(targets);
-                
-                var comp = targetObject as Component;
-                previewEditor = comp != null ? UnityEditor.Editor.CreateEditor(comp.gameObject) : cachedEditor;
+                        if (isHorizontal) {
+                            GUILayout.BeginHorizontal();
+                            if (alignment is PreviewAlignment.Left) {
+                                GUILayout.BeginVertical();
+                                DrawPreview(context, attr, alignment);
+                                GUILayout.EndVertical();
+                            }
+                            GUILayout.BeginVertical();
+                        }
+                        else if (isVertical && alignment is PreviewAlignment.Top) {
+                            DrawPreview(context, attr, alignment);
+                        }
 
-                if (cachedEditor is MaterialEditor matEditor && materialForceVisibleProperty != null) {
-                    materialForceVisibleProperty.SetValue(matEditor, true, null);
+                        DrawHeaderLogic(context, drawHeader);
+                        if (drawGui) DrawGuiLogic(context, drawHeader);
+
+                        if (isHorizontal) {
+                            GUILayout.EndVertical();
+                            if (alignment is PreviewAlignment.Right) {
+                                GUILayout.BeginVertical();
+                                DrawPreview(context, attr, alignment);
+                                GUILayout.EndVertical();
+                            }
+                            GUILayout.EndHorizontal();
+                        }
+                        else if (isVertical && alignment is PreviewAlignment.Bottom) {
+                            DrawPreview(context, attr, alignment);
+                        }
+                    }
+                    catch (Exception ex) when (ex.IsExitGUIException()) { throw ex.AsExitGUIException(); }
+                    catch (Exception ex) { Debug.LogException(ex); }
+                    finally {
+                        if (!context.targetIsOpenForEdit) GUIHelper.PopGUIEnabled();
+                        RestoreLayout();
+                    }
+
+                    static void DrawGameObjectFallbackButtons(InlineEditorImitator context) {
+                        GUILayout.BeginHorizontal();
+                        GUIHelper.PushGUIEnabled(context.currentEditorTarget != null);
+
+                        if (GUILayout.Button(context.currentEditorTarget != null ? $"Open Inspector window for {context.currentEditorTarget.name}" : "Open Inspector window (null)")) {
+                            GUIHelper.OpenInspectorWindow(context.currentEditorTarget);
+                            GUIHelper.ExitGUI(true);
+                        }
+                        if (GUILayout.Button(context.currentEditorTarget != null ? $"Select {context.currentEditorTarget.name}" : "Select GO (null)")) {
+                            Selection.activeObject = context.currentEditorTarget;
+                            GUIHelper.ExitGUI(true);
+                        }
+
+                        GUIHelper.PopGUIEnabled();
+                        GUILayout.EndHorizontal();
+                    }
+
+                    static void DrawHeaderLogic(InlineEditorImitator context, bool drawHeader) {
+                        if (drawHeader) {
+                            var rawType = Event.current.rawType;
+                            EditorGUILayout.BeginFadeGroup(0.9999f);
+                            Event.current.type = rawType;
+                            GUILayout.Space(0f);
+                            context.cachedEditor.DrawHeader();
+                            GUILayout.Space(1f);
+                            EditorGUILayout.EndFadeGroup();
+                        } else {
+                            GUIHelper.BeginDrawToNothing();
+                            context.cachedEditor.DrawHeader();
+                            GUIHelper.EndDrawToNothing();
+                        }
+                    }
+
+                    static void DrawGuiLogic(InlineEditorImitator context, bool drawHeader) {
+                        var config = GlobalConfig<GeneralDrawerConfig>.Instance;
+                        bool prevShowScript = config.ShowMonoScriptInEditor;
+                        try {
+                            config.ShowMonoScriptInEditor = false;
+                            EditorGUILayout.BeginVertical();
+
+                            bool inspectorExpanded = InternalEditorUtility.GetIsInspectorExpanded(context.cachedEditor.target);
+                            if (!drawHeader) InternalEditorUtility.SetIsInspectorExpanded(context.cachedEditor.target, true);
+
+                            context.cachedEditor.OnInspectorGUI();
+
+                            if (!drawHeader) InternalEditorUtility.SetIsInspectorExpanded(context.cachedEditor.target, inspectorExpanded);
+                            EditorGUILayout.EndVertical();
+                        } finally {
+                            config.ShowMonoScriptInEditor = prevShowScript;
+                        }
+                    }
+
+                    static void DrawPreview(InlineEditorImitator context, InlineEditorAttribute attr, PreviewAlignment alignment) {
+                        bool isHorizontal = alignment is PreviewAlignment.Left || alignment is PreviewAlignment.Right;
+
+                        if (!attr.DrawPreview && !(context.isGameObjectType && attr.DrawGUI)) return;
+                        if (!context.previewEditor.HasPreviewGUI() && !(context.previewEditor.target is GameObject)) return;
+
+                        bool isAnimationClip = context.currentEditorTarget is AnimationClip;
+                        float size = isHorizontal ? attr.PreviewWidth : attr.PreviewHeight;
+
+                        if (isAnimationClip) size = isHorizontal ? Mathf.Max(size, 200f) : Mathf.Max(size, 90f);
+                        else if (size <= 0f) size = 100f;
+
+                        GUILayoutOption[] options = isHorizontal
+                            ? new[] { GUILayout.Width(size), GUILayout.ExpandHeight(true) }
+                            : new[] { GUILayout.Height(size), GUILayout.ExpandWidth(true) };
+
+                        Rect previewRect = EditorGUILayout.GetControlRect(false, size, options);
+
+                        bool enabledState = GUI.enabled;
+                        GUI.enabled = true;
+
+                        if (isAnimationClip && context.previewEditor.GetType() == animationClipEditorType) {
+                            DrawAnimationClipEditorPreview(context, previewRect, attr);
+                        } else {
+                            context.previewEditor.DrawPreview(previewRect);
+                        }
+
+                        GUI.enabled = enabledState;
+
+                        static void DrawAnimationClipEditorPreview(InlineEditorImitator context, Rect rect, InlineEditorAttribute attr) {
+                            if (!attr.DrawGUI) {
+                                GUIHelper.BeginDrawToNothing();
+                                context.previewEditor.OnInspectorGUI();
+                                GUIHelper.EndDrawToNothing();
+                            }
+
+                            var evt = Event.current;
+                            if ((evt.type is EventType.ScrollWheel || evt.type is EventType.DragPerform) && !evt.IsMouseOver(rect)) {
+                                GUI.enabled = false;
+                            }
+
+                            context.previewEditor.DrawPreview(rect);
+                        }
+                    }
+
+                    static void SaveLayoutSettings() {
+                        layoutSettingsStack.Push(new LayoutSettings {
+                            Skin = GUI.skin, Color = GUI.color, ContentColor = GUI.contentColor,
+                            BackgroundColor = GUI.backgroundColor, Enabled = GUI.enabled,
+                            IndentLevel = EditorGUI.indentLevel, FieldWidth = EditorGUIUtility.fieldWidth,
+                            LabelWidth = GUIHelper.ActualLabelWidth, HierarchyMode = EditorGUIUtility.hierarchyMode,
+                            WideMode = EditorGUIUtility.wideMode
+                        });
+                    }
+
+                    static void RestoreLayout() {
+                        if (layoutSettingsStack.Count == 0) return;
+                        var layout = layoutSettingsStack.Pop();
+                        GUI.skin = layout.Skin; GUI.color = layout.Color; GUI.contentColor = layout.ContentColor;
+                        GUI.backgroundColor = layout.BackgroundColor; GUI.enabled = layout.Enabled;
+                        EditorGUI.indentLevel = layout.IndentLevel; EditorGUIUtility.fieldWidth = layout.FieldWidth;
+                        GUIHelper.BetterLabelWidth = layout.LabelWidth; EditorGUIUtility.hierarchyMode = layout.HierarchyMode;
+                        EditorGUIUtility.wideMode = layout.WideMode;
+                    }
+                }
+
+                static void UpdateEditors(InlineEditorImitator context, IPropertyValueEntry valueEntry, Object targetObject, InlineEditorAttribute attr) {
+                    context.targetIsOpenForEdit = true;
+
+                    if (targetObject == null) {
+                        if (context.cachedEditor != null) context.DestroyEditors();
+                        return;
+                    }
+
+                    if (HasConflict(context, valueEntry)) {
+                        context.DestroyEditors();
+                        SirenixEditorGUI.InfoMessageBox("Cannot perform multi-editing on objects of different types.");
+                        return;
+                    }
+
+                    var targets = valueEntry.WeakValues.Cast<object>().Select(context.extractUnderlyingObject).Where(x => x != null).ToArray();
+                    if (context.cachedEditor == null || !context.cachedEditor.targets.SequenceEqual(targets)) {
+                        context.DestroyEditors();
+
+                        if (targets.Length == 0) return;
+
+                        context.currentEditorTarget = targetObject;
+                        context.cachedEditor = UnityEditor.Editor.CreateEditor(targets);
+
+                        var comp = targetObject as Component;
+                        context.previewEditor = comp != null ? UnityEditor.Editor.CreateEditor(targets.Cast<Component>().Select(component => (Object)component.gameObject).ToArray()) : context.cachedEditor;
+
+                        if (context.cachedEditor is MaterialEditor matEditor && materialForceVisibleProperty != null) {
+                            materialForceVisibleProperty.SetValue(matEditor, true, null);
+                        }
+                    }
+
+                    if (attr.DisableGUIForVCSLockedAssets && AssetDatabase.Contains(targetObject)) {
+                        context.targetIsOpenForEdit = AssetDatabase.IsOpenForEdit(targetObject);
+                    }
+
+                    static bool HasConflict(InlineEditorImitator context, IPropertyValueEntry valueEntry) {
+                        if (valueEntry.ValueState is not PropertyValueState.ReferenceValueConflict) return false;
+
+                        var underlyingObjects = valueEntry.WeakValues
+                            .Cast<object>()
+                            .Select(context.extractUnderlyingObject)
+                            .Where(x => x != null)
+                            .ToArray();
+
+                        if (underlyingObjects.Length == 0) return false;
+
+                        Type expectedType = underlyingObjects[0].GetType();
+                        return !underlyingObjects.All(v => v.GetType() == expectedType);
+                    }
                 }
             }
-
-            if (attr.DisableGUIForVCSLockedAssets && AssetDatabase.Contains(targetObject)) {
-                targetIsOpenForEdit = AssetDatabase.IsOpenForEdit(targetObject);
-            }
-        }
-
-        private bool HasConflict(IPropertyValueEntry valueEntry) {
-            if (valueEntry.ValueState is not PropertyValueState.ReferenceValueConflict) return false;
-
-            var underlyingObjects = valueEntry.WeakValues
-                .Cast<object>()
-                .Select(extractUnderlyingObject)
-                .Where(x => x != null)
-                .ToArray();
-
-            if (underlyingObjects.Length == 0) return false;
-
-            Type expectedType = underlyingObjects[0].GetType();
-            return !underlyingObjects.All(v => v.GetType() == expectedType);
-        }
-
-        private void DrawPreview(InlineEditorAttribute attr, PreviewAlignment alignment) {
-            bool isHorizontal = alignment is PreviewAlignment.Left || alignment is PreviewAlignment.Right;
-            
-            if (!attr.DrawPreview && !(isGameObjectType && attr.DrawGUI)) return;
-            if (!previewEditor.HasPreviewGUI() && !(previewEditor.target is GameObject)) return;
-            
-            bool isAnimationClip = currentEditorTarget is AnimationClip;
-            float size = isHorizontal ? attr.PreviewWidth : attr.PreviewHeight;
-            
-            if (isAnimationClip) size = isHorizontal ? Mathf.Max(size, 200f) : Mathf.Max(size, 90f);
-            else if (size <= 0f) size = 100f;
-
-            GUILayoutOption[] options = isHorizontal 
-                ? new[] { GUILayout.Width(size), GUILayout.ExpandHeight(true) } 
-                : new[] { GUILayout.Height(size), GUILayout.ExpandWidth(true) };
-
-            Rect previewRect = EditorGUILayout.GetControlRect(false, size, options);
-            
-            bool enabledState = GUI.enabled;
-            GUI.enabled = true;
-
-            if (isAnimationClip && previewEditor.GetType() == animationClipEditorType) {
-                DrawAnimationClipEditorPreview(previewRect, attr);
-            } else {
-                previewEditor.DrawPreview(previewRect);
-            }
-
-            GUI.enabled = enabledState;
-        }
-
-        private void DrawAnimationClipEditorPreview(Rect rect, InlineEditorAttribute attr) {
-            if (!attr.DrawGUI) {
-                GUIHelper.BeginDrawToNothing();
-                previewEditor.OnInspectorGUI();
-                GUIHelper.EndDrawToNothing();
-            }
-
-            var evt = Event.current;
-            if ((evt.type is EventType.ScrollWheel || evt.type is EventType.DragPerform) && !evt.IsMouseOver(rect)) {
-                GUI.enabled = false;
-            }
-
-            previewEditor.DrawPreview(rect);
         }
 
         private void DestroyEditors() {
@@ -368,26 +384,6 @@ namespace RiseOn.Utils.Editor {
 
         public void Dispose() {
             DestroyEditors();
-        }
-
-        private static void SaveLayoutSettings() {
-            layoutSettingsStack.Push(new LayoutSettings {
-                Skin = GUI.skin, Color = GUI.color, ContentColor = GUI.contentColor,
-                BackgroundColor = GUI.backgroundColor, Enabled = GUI.enabled,
-                IndentLevel = EditorGUI.indentLevel, FieldWidth = EditorGUIUtility.fieldWidth,
-                LabelWidth = GUIHelper.ActualLabelWidth, HierarchyMode = EditorGUIUtility.hierarchyMode,
-                WideMode = EditorGUIUtility.wideMode
-            });
-        }
-
-        private static void RestoreLayout() {
-            if (layoutSettingsStack.Count == 0) return;
-            var layout = layoutSettingsStack.Pop();
-            GUI.skin = layout.Skin; GUI.color = layout.Color; GUI.contentColor = layout.ContentColor;
-            GUI.backgroundColor = layout.BackgroundColor; GUI.enabled = layout.Enabled;
-            EditorGUI.indentLevel = layout.IndentLevel; EditorGUIUtility.fieldWidth = layout.FieldWidth;
-            GUIHelper.BetterLabelWidth = layout.LabelWidth; EditorGUIUtility.hierarchyMode = layout.HierarchyMode;
-            EditorGUIUtility.wideMode = layout.WideMode;
         }
 
         private struct LayoutSettings {

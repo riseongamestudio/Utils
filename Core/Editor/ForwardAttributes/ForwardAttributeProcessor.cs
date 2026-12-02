@@ -12,9 +12,9 @@ namespace RiseOn.Utils.Editor {
     /// Moves the attributes a <see cref="ForwardAttributesToAttribute"/> wrapper's field carries onto the wrapped member.<br/>
     /// Only attributes about the value itself that name no member move by default: a label, group or order stays with the field, and an expression naming the owner's members (ValidateInput, ValueDropdown, OnValueChanged...) would lose its owner.
     /// </summary>
-    public sealed class ForwardAttributeProcessor : OdinAttributeProcessor {
+    internal sealed class ForwardAttributeProcessor : OdinAttributeProcessor {
         /// <summary>Moved from a wrapper's field, and from a list of wrappers onto each one.</summary>
-        public static readonly HashSet<Type> ValueAttributes = new() {
+        private static readonly HashSet<Type> valueAttributes = new() {
             // Objects
             typeof(RequiredAttribute), typeof(RequiredInAttribute), typeof(InlineEditorAttribute), typeof(PreviewFieldAttribute),
             typeof(AssetsOnlyAttribute), typeof(SceneObjectsOnlyAttribute), typeof(ChildGameObjectsOnlyAttribute),
@@ -34,7 +34,7 @@ namespace RiseOn.Utils.Editor {
         };
 
         /// <summary>Moved only from a field whose wrapper itself wraps a list: a list of wrappers keeps them for itself.</summary>
-        public static readonly HashSet<Type> CollectionAttributes = new() {
+        private static readonly HashSet<Type> collectionAttributes = new() {
             typeof(ListDrawerSettingsAttribute), typeof(TableListAttribute), typeof(TableMatrixAttribute)
         };
 
@@ -73,8 +73,8 @@ namespace RiseOn.Utils.Editor {
         private static HashSet<Type> Moved(ForwardAttributesToAttribute info, bool ofElements) {
             var moved = new HashSet<Type>();
             if (info.IncludeProcessorDefaults) {
-                moved.UnionWith(ValueAttributes);
-                if (!ofElements) moved.UnionWith(CollectionAttributes);
+                moved.UnionWith(valueAttributes);
+                if (!ofElements) moved.UnionWith(collectionAttributes);
             }
 
             if (info.AdditionalAttributes != null) moved.UnionWith(info.AdditionalAttributes);

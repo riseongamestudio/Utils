@@ -174,6 +174,38 @@ namespace RiseOn.Utils {
             DrawLine(from - along, to + along, color, width);
             DrawLine(from - across, from + across, color, width);
             DrawLine(to - across, to + across, color, width);
+
+            // One closed polyline, around the `to` end and back around the `from` end, so the sides join the arcs without a
+            // seam.
+            static Vector3[] RentCapsule(Vector3 from, Vector3 to, float radius, out int count) {
+                const int ArcSegments = 24;
+
+                var direction = ((Vector2)(to - from)).normalized;
+
+                if (direction == Vector2.zero) return RentCircle(from, radius, out count);
+
+                var normal = Vector2.Perpendicular(direction);
+
+                count = (ArcSegments + 1) * 2 + 1;
+
+                var buffer = ArrayPool<Vector3>.Shared.Rent(count);
+
+                AddArc(buffer, 0, to, normal, direction, radius);
+                AddArc(buffer, ArcSegments + 1, from, -normal, -direction, radius);
+
+                buffer[count - 1] = buffer[0];
+
+                return buffer;
+
+                // Half a circle around `center`, from `start` through `apex` to `-start`.
+                static void AddArc(Vector3[] buffer, int offset, Vector3 center, Vector2 start, Vector2 apex, float radius) {
+                    for (var i = 0; i <= ArcSegments; ++i) {
+                        var angle = i * (Mathf.PI / ArcSegments);
+
+                        buffer[offset + i] = center + (Vector3)((start * Mathf.Cos(angle) + apex * Mathf.Sin(angle)) * radius);
+                    }
+                }
+            }
             #endif
         }
 
@@ -283,38 +315,6 @@ namespace RiseOn.Utils {
             buffer[Segments] = buffer[0];
 
             return buffer;
-        }
-
-        // One closed polyline, around the `to` end and back around the `from` end, so the sides join the arcs without a
-        // seam.
-        private static Vector3[] RentCapsule(Vector3 from, Vector3 to, float radius, out int count) {
-            const int ArcSegments = 24;
-
-            var direction = ((Vector2)(to - from)).normalized;
-
-            if (direction == Vector2.zero) return RentCircle(from, radius, out count);
-
-            var normal = Vector2.Perpendicular(direction);
-
-            count = (ArcSegments + 1) * 2 + 1;
-
-            var buffer = ArrayPool<Vector3>.Shared.Rent(count);
-
-            AddArc(buffer, 0, to, normal, direction, radius);
-            AddArc(buffer, ArcSegments + 1, from, -normal, -direction, radius);
-
-            buffer[count - 1] = buffer[0];
-
-            return buffer;
-
-            // Half a circle around `center`, from `start` through `apex` to `-start`.
-            static void AddArc(Vector3[] buffer, int offset, Vector3 center, Vector2 start, Vector2 apex, float radius) {
-                for (var i = 0; i <= ArcSegments; ++i) {
-                    var angle = i * (Mathf.PI / ArcSegments);
-
-                    buffer[offset + i] = center + (Vector3)((start * Mathf.Cos(angle) + apex * Mathf.Sin(angle)) * radius);
-                }
-            }
         }
 
         private static void Draw(Vector3[] points, int count, Color color, float width) {

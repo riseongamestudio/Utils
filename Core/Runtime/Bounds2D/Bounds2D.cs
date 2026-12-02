@@ -86,16 +86,16 @@ namespace RiseOn.Utils {
         public void Expand(Vector2 amount) {
             extents += amount * .5f;
         }
-        
+
         public bool Intersects_X(Bounds2D bounds) {
-            return 
-                min.x <= bounds.max.x 
+            return
+                min.x <= bounds.max.x
              && max.x >= bounds.min.x;
         }
 
         public bool Intersects_Y(Bounds2D bounds) {
-            return 
-                min.y <= bounds.max.y 
+            return
+                min.y <= bounds.max.y
              && max.y >= bounds.min.y;
         }
 
@@ -186,7 +186,7 @@ namespace RiseOn.Utils {
         public static implicit operator Bounds2D(Bounds bounds) {
             return new Bounds2D(bounds);
         }
-        
+
         public static implicit operator Bounds(Bounds2D bounds2D) {
             return new Bounds(bounds2D.center, bounds2D.size);
         }
@@ -197,7 +197,7 @@ namespace RiseOn.Utils {
               , extents = Vector2.Lerp(a.extents, b.extents, t)
             };
         }
-        
+
         public static Bounds2D LerpUnclamped(Bounds2D a, Bounds2D b, float t) {
             return new Bounds2D {
                 center  = Vector2.LerpUnclamped(a.center, b.center, t)

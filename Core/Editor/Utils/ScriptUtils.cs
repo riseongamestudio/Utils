@@ -21,6 +21,24 @@ namespace RiseOn.Utils.Editor {
             var found = Search(type);
             scripts[type] = found;
             return found;
+
+            static MonoScript Search(Type type) {
+                MonoScript declaring = null;
+                foreach (var guid in AssetDatabase.FindAssets("t:MonoScript")) {
+                    var script = AssetDatabase.LoadAssetAtPath<MonoScript>(AssetDatabase.GUIDToAssetPath(guid));
+                    if (!script) continue;
+                    if (script.GetClass() == type) return script;
+                    if (declaring == null && Declares(script, type)) declaring = script;
+                }
+
+                return declaring;
+
+                // A file of a partial class declares it without being named after it, so MonoScript.GetClass misses it.
+                static bool Declares(MonoScript script, Type type) {
+                    var text = script.text;
+                    return text.Contains($"class {type.Name}") && (string.IsNullOrEmpty(type.Namespace) || text.Contains(type.Namespace));
+                }
+            }
         }
 
         /// <summary>
@@ -57,22 +75,5 @@ namespace RiseOn.Utils.Editor {
             Field(EditorGUILayout.GetControlRect(), label, type);
         }
 
-        private static MonoScript Search(Type type) {
-            MonoScript declaring = null;
-            foreach (var guid in AssetDatabase.FindAssets("t:MonoScript")) {
-                var script = AssetDatabase.LoadAssetAtPath<MonoScript>(AssetDatabase.GUIDToAssetPath(guid));
-                if (!script) continue;
-                if (script.GetClass() == type) return script;
-                if (declaring == null && Declares(script, type)) declaring = script;
-            }
-
-            return declaring;
-        }
-
-        // A file of a partial class declares it without being named after it, so MonoScript.GetClass misses it.
-        private static bool Declares(MonoScript script, Type type) {
-            var text = script.text;
-            return text.Contains($"class {type.Name}") && (string.IsNullOrEmpty(type.Namespace) || text.Contains(type.Namespace));
-        }
     }
 }

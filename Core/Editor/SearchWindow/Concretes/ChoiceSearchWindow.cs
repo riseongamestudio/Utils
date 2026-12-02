@@ -75,8 +75,9 @@ namespace RiseOn.Utils.Editor.SearchWindow {
 
         /// <summary>
         /// Opens a window that puts some of the choices in an order: the ones on first, ticked, in their order, each with a handle at its end, then the ones off.<br/>
-        /// Picking a choice turns it off, or on after the ones on; dragging a row that is on moves it among them, the rows it passes making way. After each change
-        /// <paramref name="onChanged"/> gets the values on in their new order, and every row slides to its place. The window stays open, closing as any drop-down does.<br/>
+        /// Picking a choice turns it off, or on after the ones on; dragging a row that is on moves it among them, the rows it passes making way.<br/>
+        /// After each change, <paramref name="onChanged"/> gets the values on in their new order, and every row slides to its place.<br/>
+        /// The window stays open, closing as any drop-down does.<br/>
         /// <paramref name="order"/> gives the values on, in their order: asked again after each change and each undo or redo, so the rows follow the value they show.
         /// </summary>
         public static ChoiceSearchWindow OpenOrder<T>(
@@ -89,13 +90,12 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             var window = CreateInstance<ChoiceSearchWindow>();
             var all    = choices.ToList();
             window.isOn = node => node.Data is T value && order().Contains(value);
-            window.Prepare(title, all.OrderBy(choice => Place(choice.Value)));
+            window.Prepare(title, all.OrderBy(choice => Place(choice.Value, order, all)));
             window.AllowReorder(window.isOn, moved => {
                 onChanged(moved.Select(node => (T) node.Data).ToList());
-                Arrange();
+                Arrange(window, order, all);
             });
 
-            Undo.undoRedoPerformed += Undone;
             window.Show(btnRect, title, node => {
                 if (node.Data is not T value) return;
 
@@ -103,32 +103,36 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                 if (!on.Remove(value)) on.Add(value);
                 onChanged(on);
                 window.KeepOpen();
-                Arrange();
+                Arrange(window, order, all);
                 window.MoveRows();
             }, defaultSize, mode: mode, search: false);
+            if (window) {
+                window.onUndo = () => Undone(window, order, all);
+                Undo.undoRedoPerformed += window.onUndo;
+            }
             return window;
 
             // On first, in their order, then off as the choices came.
-            int Place(T value) {
+            static int Place(T value, Func<IReadOnlyList<T>> order, List<SearchChoice<T>> all) {
                 var at = order().ToList().IndexOf(value);
                 return at >= 0 ? at : order().Count + all.FindIndex(choice => EqualityComparer<T>.Default.Equals(choice.Value, value));
             }
 
             // The rows in the order of the value now, ticked as it says.
-            void Arrange() {
+            static void Arrange(ChoiceSearchWindow window, Func<IReadOnlyList<T>> order, List<SearchChoice<T>> all) {
                 if (window.tree?.Children == null) return;
 
-                window.tree.OrderChildren(node => node.Data is T value ? Place(value) : int.MaxValue);
+                window.tree.OrderChildren(node => node.Data is T value ? Place(value, order, all) : int.MaxValue);
                 window.Tick(window.tree);
             }
 
-            void Undone() {
+            static void Undone(ChoiceSearchWindow window, Func<IReadOnlyList<T>> order, List<SearchChoice<T>> all) {
                 if (!window) {
-                    Undo.undoRedoPerformed -= Undone;
+                    Undo.undoRedoPerformed -= window.onUndo;
                     return;
                 }
 
-                Arrange();
+                Arrange(window, order, all);
                 window.MoveRows();
             }
         }
@@ -139,6 +143,14 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         public void Present<T>(string title, IEnumerable<SearchChoice<T>> choices, Action<T> onSelected) {
             Prepare(title, choices);
             ShowNext(title, ToCallback(onSelected));
+        }
+
+        private Undo.UndoRedoCallback onUndo;
+
+        protected override void OnDestroy() {
+            if (onUndo != null) Undo.undoRedoPerformed -= onUndo;
+            onUndo = null;
+            base.OnDestroy();
         }
 
         protected override void RegisterSections() {
@@ -153,6 +165,31 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                 Tick(tree);
                 return tree;
             };
+
+            static SearchNode BuildTree<TValue>(string title, IEnumerable<SearchChoice<TValue>> choices) {
+                var root    = new SearchNode { Label = title };
+                var iconned = new HashSet<SearchNode>();
+                foreach (var choice in choices) {
+                    var slash = choice.Path.LastIndexOf('/');
+                    var name  = choice.Path[(slash + 1)..];
+                    var node  = choice.IsNone || choice.Value == null
+                        ? ConstructNoneNode(name)
+                        : new SearchNode { Label = name, LabelSearch = choice.LabelSearch, Data = choice.Value, IconLoader = choice.Icon };
+                    node.DisabledReason = choice.DisabledReason;
+                    node.HasNextStep    = choice.HasNextStep;
+                    node.ActionLabel    = choice.ActionLabel;
+                    node.Action         = choice.Action;
+
+                    var folder = root.AddInFolder(slash < 0 ? string.Empty : choice.Path[..slash], node);
+                    if (choice.FolderIcon == null || folder == root || !iconned.Add(folder)) continue;
+
+                    // Loaded when the folder's row first shows, as the choices' own icons are.
+                    folder.Icon       = null;
+                    folder.IconLoader = choice.FolderIcon;
+                }
+
+                return root;
+            }
         }
 
         // Every choice ticked or not, as it is now on or off; nothing in a window that picks one.
@@ -169,33 +206,33 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                 child.Icon        = isOn(child) ? CheckIcon() : null;
                 child.IconLoader ??= NoIcon;
             }
-        }
 
-        private static Texture2D NoIcon() {
-            return null;
-        }
+            static Texture2D NoIcon() {
+                return null;
+            }
 
-        // A tick drawn once, in the same gray as the None row's cross.
-        private static Texture2D CheckIcon() {
-            if (checkIcon != null) return checkIcon;
+            // A tick drawn once, in the same gray as the None row's cross.
+            static Texture2D CheckIcon() {
+                if (checkIcon != null) return checkIcon;
 
-            checkIcon = new Texture2D(16, 16) { hideFlags = HideFlags.HideAndDontSave };
-            var pixels = new Color32[16 * 16];
-            var ink = new Color32(200, 200, 200, 255);
-            foreach (var (x, y) in Stroke(3, 8, 6, 5)) pixels[y * 16 + x] = ink;
-            foreach (var (x, y) in Stroke(6, 5, 12, 11)) pixels[y * 16 + x] = ink;
-            checkIcon.SetPixels32(pixels);
-            checkIcon.Apply();
-            return checkIcon;
+                checkIcon = new Texture2D(16, 16) { hideFlags = HideFlags.HideAndDontSave };
+                var pixels = new Color32[16 * 16];
+                var ink = new Color32(200, 200, 200, 255);
+                foreach (var (x, y) in Stroke(3, 8, 6, 5)) pixels[y * 16 + x] = ink;
+                foreach (var (x, y) in Stroke(6, 5, 12, 11)) pixels[y * 16 + x] = ink;
+                checkIcon.SetPixels32(pixels);
+                checkIcon.Apply();
+                return checkIcon;
 
-            // A diagonal two pixels thick from one point to the other, in texture rows counted from the bottom.
-            static IEnumerable<(int, int)> Stroke(int x0, int y0, int x1, int y1) {
-                var steps = Math.Max(Math.Abs(x1 - x0), Math.Abs(y1 - y0));
-                for (var i = 0; i <= steps; i++) {
-                    var x = x0 + (x1 - x0) * i / steps;
-                    var y = y0 + (y1 - y0) * i / steps;
-                    yield return (x, y);
-                    yield return (x, y + 1);
+                // A diagonal two pixels thick from one point to the other, in texture rows counted from the bottom.
+                static IEnumerable<(int, int)> Stroke(int x0, int y0, int x1, int y1) {
+                    var steps = Math.Max(Math.Abs(x1 - x0), Math.Abs(y1 - y0));
+                    for (var i = 0; i <= steps; i++) {
+                        var x = x0 + (x1 - x0) * i / steps;
+                        var y = y0 + (y1 - y0) * i / steps;
+                        yield return (x, y);
+                        yield return (x, y + 1);
+                    }
                 }
             }
         }
@@ -205,29 +242,5 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             return node => onSelected?.Invoke(node.Data is T value ? value : default);
         }
 
-        private static SearchNode BuildTree<T>(string title, IEnumerable<SearchChoice<T>> choices) {
-            var root    = new SearchNode { Label = title };
-            var iconned = new HashSet<SearchNode>();
-            foreach (var choice in choices) {
-                var slash = choice.Path.LastIndexOf('/');
-                var name  = choice.Path[(slash + 1)..];
-                var node  = choice.IsNone || choice.Value == null
-                    ? ConstructNoneNode(name)
-                    : new SearchNode { Label = name, LabelSearch = choice.LabelSearch, Data = choice.Value, IconLoader = choice.Icon };
-                node.DisabledReason = choice.DisabledReason;
-                node.HasNextStep    = choice.HasNextStep;
-                node.ActionLabel    = choice.ActionLabel;
-                node.Action         = choice.Action;
-
-                var folder = root.AddInFolder(slash < 0 ? string.Empty : choice.Path[..slash], node);
-                if (choice.FolderIcon == null || folder == root || !iconned.Add(folder)) continue;
-
-                // Loaded when the folder's row first shows, as the choices' own icons are.
-                folder.Icon       = null;
-                folder.IconLoader = choice.FolderIcon;
-            }
-
-            return root;
-        }
     }
 }

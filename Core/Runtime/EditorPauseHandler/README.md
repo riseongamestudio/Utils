@@ -52,6 +52,10 @@ Analyzer báo lỗi compile khi:
 
 | Mã | Khi nào |
 |---|---|
-| `RISEONUTILS001` | Lớp cài `IEditorPauseHandler` mà pack không tạo được: abstract, generic, lồng trong lớp khác, hay không có constructor không tham số (không `private`) |
-| `RISEONUTILS002` | Có hơn một lớp cài `IEditorPauseHandler`, kể cả lớp kế thừa lớp của game |
+| `RISEONUTILS001` | Lớp cài `IEditorPauseHandler` mà pack không tạo được: abstract, generic, lồng trong lớp khác, hay không có constructor không tham số truy cập được từ lớp cùng assembly: `public`, `internal` hoặc `protected internal` |
+| `RISEONUTILS002` | Có hơn một lớp cài `IEditorPauseHandler`, trong cùng assembly hoặc assembly được tham chiếu |
 | `RISEONUTILS003` | Một interface kế thừa `IEditorPauseHandler` |
+
+Dev có handler trong các assembly độc lập phải giữ đúng một handler cho project.
+Nếu hai callback đăng ký cùng lượt Play, `Register` ném lỗi `RISEONUTILS002` trước
+khi ghi đè factory. Dev sửa các lớp trùng; pack không chọn một lớp thay dev.

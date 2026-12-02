@@ -30,13 +30,14 @@ namespace RiseOn.Utils.Editor {
                 serialized.ApplyModifiedProperties();
             });
             EditorGUI.showMixedValue = false;
+
+            // The field's own type, or what its array or list holds.
+            static Type ElementType(Type type) {
+                if (type.IsArray) return type.GetElementType();
+                if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(List<>)) return type.GetGenericArguments()[0];
+                return type;
+            }
         }
 
-        // The field's own type, or what its array or list holds.
-        private static Type ElementType(Type type) {
-            if (type.IsArray) return type.GetElementType();
-            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(List<>)) return type.GetGenericArguments()[0];
-            return type;
-        }
     }
 }

@@ -45,17 +45,18 @@ namespace RiseOn.Utils.Editor {
                 property.Tree.DelayActionUntilRepaint(() => Pick(property, field));
                 InternalEditorUtility.RepaintAllViews();
             });
+
+            static void Pick(InspectorProperty property, Rect at) {
+                var rule = property.GetAttribute<AllowGenericsAttribute>();
+                var targets = property.Tree.WeakTargets.OfType<Object>().ToArray();
+                var path = property.UnityPropertyPath;
+
+                GenericTypePicker.Pick(at, property.ValueEntry.BaseValueType, rule, type => {
+                    ReplaceTypeTool.Replace(targets, path, type);
+                    InternalEditorUtility.RepaintAllViews();
+                });
+            }
         }
 
-        private static void Pick(InspectorProperty property, Rect at) {
-            var rule = property.GetAttribute<AllowGenericsAttribute>();
-            var targets = property.Tree.WeakTargets.OfType<Object>().ToArray();
-            var path = property.UnityPropertyPath;
-
-            GenericTypePicker.Pick(at, property.ValueEntry.BaseValueType, rule, type => {
-                ReplaceTypeTool.Replace(targets, path, type);
-                InternalEditorUtility.RepaintAllViews();
-            });
-        }
     }
 }

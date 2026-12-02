@@ -75,7 +75,7 @@ namespace RiseOn.Utils {
 
         public static void SetParentUndo(this Transform child, Transform par) {
             #if UNITY_EDITOR
-            UnityEditor.Undo.SetTransformParent(child, par, $"{child.name} set parent to {par.name}");
+            UnityEditor.Undo.SetTransformParent(child, par, $"{child.name} set parent to {(par != null ? par.name : "Scene Root")}");
             return;
             #endif
 

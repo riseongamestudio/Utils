@@ -23,14 +23,6 @@ if (GUI.Button(buttonRect, "Pick")) {
 }
 ```
 
-| Hàm | Tham số chính |
-|---|---|
-| `ComponentSearchWindow.Open(rect, onSelected, searchText, mode)` | `onSelected` nhận `Type` được chọn. Chỉ liệt kê thứ Add Component cho gắn: component native có trong menu Component (không có lớp cha như `Collider`, không có `Transform`, không có component của module đang tắt), script có file cùng tên lớp. Thư mục của component native lấy từ menu Component, của script lấy từ `AddComponentMenu` hoặc namespace |
-| `ObjectSearchWindow.Open(rect, title, onSelected, filterType, rootPrefab, allowSceneObjects, current, mode)` | `onSelected` nhận `SearchNode`, object nằm trong `node.Data`. `filterType` có thể là interface hay generic definition. `rootPrefab`: tìm trong prefab đang mở thay vì scene. `current`: giá trị field đang giữ, cửa sổ mở ra là tô sẵn nó |
-| `ChoiceSearchWindow.Open<T>(rect, title, choices, onSelected, onCanceled, mode, selected, search)` | `choices`: các `SearchChoice<T>(path, value, disabledReason, icon)`; dấu `/` trong `path` tạo thư mục, như `Transform/localScale`; `value` null là dòng None; `icon` nạp khi dòng hiện ra. Thư mục và lựa chọn giữ đúng thứ tự đưa vào. Danh sách chỉ được duyệt khi cửa sổ đã hiện. `onSelected` nhận giá trị của lựa chọn; `onCanceled` chạy khi cửa sổ đóng mà chưa chọn gì (Esc, bấm ra ngoài). Chọn nhiều bước: gọi `Present<T>(title, choices, onSelected)` của cửa sổ trả về, từ trong `onSelected` của bước trước; cửa sổ giữ nguyên chỗ và sang bước sau; lựa chọn dẫn tới bước sau đặt `hasNextStep: true` để hiện mũi tên như thư mục. `selected`: giá trị đang giữ, được làm nổi, mở sẵn thư mục chứa nó và cuộn tới. `search: false` bỏ ô tìm, cho danh sách ngắn nhìn là thấy hết |
-| `ChoiceSearchWindow.OpenToggles<T>(rect, title, choices, isOn, onToggled, mode, search)` | Chọn nhiều: mỗi lần chọn gọi `onToggled` với lựa chọn đó rồi cửa sổ vẫn mở; lựa chọn có dấu tích khi `isOn` trả về true, hỏi lại sau mỗi lần bật tắt. Dùng cho enum `[Flags]` |
-| `ChoiceSearchWindow.OpenOrder<T>(rect, title, choices, order, onChanged, mode)` | Chọn nhiều có thứ tự, như danh sách mediation của một format: các lựa chọn đang bật lên đầu, có dấu tích, theo thứ tự `order` trả về, cuối dòng có tay cầm; các lựa chọn tắt ở dưới, theo thứ tự đưa vào. Bấm một dòng thì tắt nó, hoặc bật và xếp cuối nhóm bật; kéo một dòng đang bật lên xuống thì các dòng nó đi qua dạt ra nhường chỗ, thả ra thì nó vào chỗ mới. Sau mỗi thay đổi `onChanged` nhận các giá trị bật theo thứ tự mới, rồi mọi dòng trượt tới chỗ của nó. `order` được hỏi lại sau mỗi thay đổi và mỗi lần undo, redo, nên các dòng theo giá trị đang có. Không có ô tìm; cửa sổ mở tới khi đóng như mọi drop-down |
-
 `rect` là vùng của nút bấm, tính trong `OnGUI` như `GUILayoutUtility.GetLastRect()`.
 Cửa sổ mở ngay dưới nút, hoặc phía trên khi bên dưới không đủ chỗ, theo một trong hai
 kiểu (`SearchWindowMode`):
@@ -115,16 +107,6 @@ cách khác (như một lần chọn đưa dòng xuống cuối) thì gọi `Mov
 `PreselectOnOpen(data)` trước `Show` để tô sẵn mục có `Data` bằng `data`; ghi đè
 `StateKey` để nhớ tab riêng theo từng trường hợp. Giao diện nằm trong
 `SearchWindow.uss` cạnh script.
-
-| Trường của `SearchNode` | Ý nghĩa |
-|---|---|
-| `Label` | Chữ của dòng, nhận rich text |
-| `LabelSearch` | Chữ của dòng khi đang tìm, nếu cần nói rõ hơn `Label` |
-| `SearchName` | Phần được xếp hạng trước khi tìm, thường là tên và kiểu. Khớp ở phần còn lại của nhãn (đường dẫn, namespace) xếp dưới. Mặc định là `Label` bỏ rich text |
-| `Icon` | Icon của dòng |
-| `IconLoader` | Hàm trả về icon, chỉ gọi khi dòng hiện ra lần đầu. Dùng thay `Icon` khi icon tốn công nạp |
-| `Data` | Thứ được trả về khi chọn. Mục có `Data` mới được đếm trên tab |
-| `AddChild`, `AddRangeChildren` | Thêm mục con; mục có con là thư mục |
 
 Tên lấy từ object có thể chứa dấu `<` bị hiểu nhầm là thẻ rich text. Bọc đoạn đó
 trong `<noparse>...</noparse>` để hiện đúng như gốc.

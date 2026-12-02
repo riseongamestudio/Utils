@@ -50,6 +50,20 @@ namespace RiseOn.Utils.Editor {
             SettingsFocus.asset = null;
             path                = null;
             window              = null;
+
+            // A press and release at the field's right end, past any label, as the user's own click: Unity gives the field the keyboard on the press.
+            static void Click(EditorWindow target, Vector2 screen) {
+                // A field with no label but its value, such as a toggle alone in a list's row: reaching it is all.
+                if (float.IsNaN(screen.x)) return;
+
+                var local = screen - target.position.position;
+                EditorApplication.delayCall += () => {
+                    if (!target) return;
+
+                    target.SendEvent(new Event { type = EventType.MouseDown, mousePosition = local, button = 0, clickCount = 1 });
+                    target.SendEvent(new Event { type = EventType.MouseUp, mousePosition = local, button = 0, clickCount = 1 });
+                };
+            }
         }
 
         // Before the tree draws: the folds above the field open in time for this draw.
@@ -74,18 +88,5 @@ namespace RiseOn.Utils.Editor {
             else Reach(target, path, row, new Vector2(float.NaN, float.NaN));
         }
 
-        // A press and release at the field's right end, past any label, as the user's own click: Unity gives the field the keyboard on the press.
-        private static void Click(EditorWindow target, Vector2 screen) {
-            // A field with no label but its value, such as a toggle alone in a list's row: reaching it is all.
-            if (float.IsNaN(screen.x)) return;
-
-            var local = screen - target.position.position;
-            EditorApplication.delayCall += () => {
-                if (!target) return;
-
-                target.SendEvent(new Event { type = EventType.MouseDown, mousePosition = local, button = 0, clickCount = 1 });
-                target.SendEvent(new Event { type = EventType.MouseUp, mousePosition = local, button = 0, clickCount = 1 });
-            };
-        }
     }
 }

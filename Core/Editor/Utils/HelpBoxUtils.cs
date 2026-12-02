@@ -6,8 +6,8 @@ using UnityEngine;
 namespace RiseOn.Utils.Editor {
     /// <summary>
     /// A help box in the size of the page's labels, rather than the smaller text of Unity's, with its icon one line of that text tall, so a one-line message takes one line rather than the height of Unity's large icon.<br/>
-    /// A fix rides inside the box as a button at its right end, centered in the box's height, and the text wraps short of it; several fixes sit side by side there.
-    /// Where the box would be shorter with the buttons under the text, as in a narrow window, they go there, at the box's right end, and the text takes the box's width.
+    /// Buttons sit beside the text or below it, choosing the shorter layout when they fit in one row.<br/>
+    /// When the width requires multiple rows, buttons wrap below the text in input order, starting at the left.
     /// </summary>
     /// <example><code>
     /// HelpBoxUtils.Draw("No config file yet.", MessageType.Warning);
@@ -15,7 +15,10 @@ namespace RiseOn.Utils.Editor {
     /// switch (HelpBoxUtils.Draw("Unsaved keys.", MessageType.Warning, (new GUIContent("Apply"), true), (new GUIContent("Revert"), canRevert))) { ... }
     /// </code></example>
     public static class HelpBoxUtils {
-        /// <summary>The least width of the box's button; one whose label needs more is as wide as its label.</summary>
+        /// <summary>
+        /// The preferred button width used with label widths to calculate the layout.<br/>
+        /// Buttons below the text share the available width and can be narrower.
+        /// </summary>
         public const float ButtonWidth = 110;
 
         private const int IconGap = 2;
@@ -42,7 +45,8 @@ namespace RiseOn.Utils.Editor {
         }
 
         /// <summary>
-        /// Draws the box with its buttons side by side at its right end, the first leftmost; the index of the one clicked, or -1.<br/>
+        /// Draws the box, wrapping buttons into rows below the text when the width requires it.<br/>
+        /// Returns the clicked button's index in input order, or -1.<br/>
         /// A button that is not enabled draws off, and its tooltip should say why.
         /// </summary>
         public static int Draw(string message, MessageType type, params (GUIContent Content, bool Enabled)[] buttons) {
@@ -61,8 +65,13 @@ namespace RiseOn.Utils.Editor {
             for (var i = 0; i < count; i++) widths[i] = Mathf.Max(ButtonWidth, Mathf.Ceil(GUI.skin.button.CalcSize(buttons[i].Content).x));
             var view    = EditorGUIUtility.currentViewWidth;
             var key     = count == 0 ? 0 : Key(message, buttons);
-            var under   = count > 0 && lastWidths.TryGetValue(key, out var last) && IsShorterUnder(content, widths, height, last.Box + view - last.View);
-            var style   = count == 0 ? plain : under ? OverButtons(height) : WithButtons(widths);
+            var available = lastWidths.TryGetValue(key, out var last) ? last.Box + view - last.View : view - 40;
+            var inner = Mathf.Max(1, available - box.padding.horizontal);
+            var columns = count == 0 ? 1 : Mathf.Max(1, Mathf.FloorToInt((inner + ButtonGap) / (MaxWidth(widths) + ButtonGap)));
+            var rows = count == 0 ? 0 : Mathf.CeilToInt((float)count / columns);
+            var under = count > 0 && (rows > 1 || IsShorterUnder(content, widths, height, available));
+            var buttonsHeight = under ? rows * height + (rows - 1) * ButtonGap : height;
+            var style = count == 0 ? plain : under ? OverButtons(buttonsHeight) : WithButtons(widths);
 
             // With buttons, a group holds the box at least as tall as a button with the box's own padding above and below;
             // a height on the box itself would replace the height its wrapped text needs.
@@ -71,7 +80,7 @@ namespace RiseOn.Utils.Editor {
             if (count > 0) GUILayout.EndVertical();
 
             // The text's part of the box: all of it, or above the buttons when they go under it.
-            var text = under ? Rect.MinMaxRect(rect.x, rect.y, rect.xMax, rect.yMax - height - box.padding.bottom) : rect;
+            var text = under ? Rect.MinMaxRect(rect.x, rect.y, rect.xMax, rect.yMax - buttonsHeight - box.padding.bottom) : rect;
             if (Event.current.type is EventType.Repaint) {
                 style.Draw(rect, content, false, false, false, false);
                 // Unity's small console icon, a line of the text tall, centered in the box as the text is.
@@ -82,7 +91,7 @@ namespace RiseOn.Utils.Editor {
                 if (count > 0) {
                     if (lastWidths.Count > 256) lastWidths.Clear();
                     lastWidths[key] = (rect.width, view);
-                    if (IsShorterUnder(content, widths, height, rect.width) != under) RepaintUtils.Request();
+                    if (Mathf.Abs(rect.width - available) > .5f) RepaintUtils.Request();
                 }
             }
 
@@ -93,7 +102,13 @@ namespace RiseOn.Utils.Editor {
             var middle  = under ? rect.yMax - box.padding.bottom - height / 2 : rect.center.y;
             EditorGUIUtility.SetIconSize(new Vector2(Section.IconSize, Section.IconSize));
             for (var i = count - 1; i >= 0; i--) {
-                var place = new Rect(right - widths[i], middle - height / 2, widths[i], height);
+                Rect place;
+                if (under) {
+                    var row = i / columns;
+                    var column = i % columns;
+                    var cellWidth = Mathf.Max(0, (rect.width - box.padding.horizontal - (columns - 1) * ButtonGap) / columns);
+                    place = new Rect(rect.x + box.padding.left + column * (cellWidth + ButtonGap), rect.yMax - box.padding.bottom - buttonsHeight + row * (height + ButtonGap), cellWidth, height);
+                } else place = new Rect(right - widths[i], middle - height / 2, widths[i], height);
                 using (new EditorGUI.DisabledScope(!buttons[i].Enabled)) {
                     if (GUI.Button(PixelUtils.Snap(place), buttons[i].Content)) clicked = i;
                 }
@@ -103,56 +118,63 @@ namespace RiseOn.Utils.Editor {
 
             EditorGUIUtility.SetIconSize(Vector2.zero);
             return clicked;
+
+            static float MaxWidth(float[] widths) {
+                var max = 0f;
+                foreach (var width in widths) max = Mathf.Max(max, width);
+                return max;
+            }
+
+            // Whether the box of this width is shorter with its buttons under its text than beside it.
+            static bool IsShorterUnder(GUIContent content, float[] widths, float height, float width) {
+                var beside = Mathf.Max(WithButtons(widths).CalcHeight(content, width), height + EditorStyles.helpBox.padding.vertical);
+                return OverButtons(height).CalcHeight(content, width) < beside;
+            }
+
+            static int Key(string message, (GUIContent Content, bool Enabled)[] buttons) {
+                var key = message?.GetHashCode() ?? 0;
+                foreach (var button in buttons) key = key * 31 + (button.Content?.text?.GetHashCode() ?? 0);
+                return key;
+            }
+
+            static Texture Icon(MessageType type) {
+                return type switch {
+                    MessageType.Info    => EditorGUIUtility.IconContent("console.infoicon.sml").image
+                  , MessageType.Warning => EditorGUIUtility.IconContent("console.warnicon.sml").image
+                  , MessageType.Error   => EditorGUIUtility.IconContent("console.erroricon.sml").image
+                  , _                   => null
+                };
+            }
+
+            // The text across the box, with a line for the buttons under it.
+            static GUIStyle OverButtons(float height) {
+                var line = (int) height;
+                if (overButtons.TryGetValue(line, out var style)) return style;
+
+                var box = EditorStyles.helpBox;
+                style = new GUIStyle(plain) { padding = new RectOffset(plain.padding.left, box.padding.right, box.padding.top, box.padding.bottom * 2 + line), margin = new RectOffset() };
+                overButtons[line] = style;
+                return style;
+            }
+
+            // The text wraps short of every button; one style for each width the buttons take together.
+            static GUIStyle WithButtons(float[] widths) {
+                var buttons = Total(widths);
+                if (withButtons.TryGetValue(buttons, out var style)) return style;
+
+                var box = EditorStyles.helpBox;
+                style = new GUIStyle(plain) { padding = new RectOffset(plain.padding.left, box.padding.right * 2 + buttons, box.padding.top, box.padding.bottom), margin = new RectOffset() };
+                withButtons[buttons] = style;
+                return style;
+
+                // The buttons side by side, with their gaps.
+                static int Total(float[] widths) {
+                    var buttons = ButtonGap * (widths.Length - 1);
+                    foreach (var width in widths) buttons += (int) width;
+                    return buttons;
+                }
+            }
         }
 
-        // The buttons side by side, with their gaps.
-        private static int Total(float[] widths) {
-            var buttons = ButtonGap * (widths.Length - 1);
-            foreach (var width in widths) buttons += (int) width;
-            return buttons;
-        }
-
-        // Whether the box of this width is shorter with its buttons under its text than beside it.
-        private static bool IsShorterUnder(GUIContent content, float[] widths, float height, float width) {
-            var beside = Mathf.Max(WithButtons(widths).CalcHeight(content, width), height + EditorStyles.helpBox.padding.vertical);
-            return OverButtons(height).CalcHeight(content, width) < beside;
-        }
-
-        private static int Key(string message, (GUIContent Content, bool Enabled)[] buttons) {
-            var key = message?.GetHashCode() ?? 0;
-            foreach (var button in buttons) key = key * 31 + (button.Content?.text?.GetHashCode() ?? 0);
-            return key;
-        }
-
-        // The text across the box, with a line for the buttons under it.
-        private static GUIStyle OverButtons(float height) {
-            var line = (int) height;
-            if (overButtons.TryGetValue(line, out var style)) return style;
-
-            var box = EditorStyles.helpBox;
-            style = new GUIStyle(plain) { padding = new RectOffset(plain.padding.left, box.padding.right, box.padding.top, box.padding.bottom * 2 + line), margin = new RectOffset() };
-            overButtons[line] = style;
-            return style;
-        }
-
-        // The text wraps short of every button; one style for each width the buttons take together.
-        private static GUIStyle WithButtons(float[] widths) {
-            var buttons = Total(widths);
-            if (withButtons.TryGetValue(buttons, out var style)) return style;
-
-            var box = EditorStyles.helpBox;
-            style = new GUIStyle(plain) { padding = new RectOffset(plain.padding.left, box.padding.right * 2 + buttons, box.padding.top, box.padding.bottom), margin = new RectOffset() };
-            withButtons[buttons] = style;
-            return style;
-        }
-
-        private static Texture Icon(MessageType type) {
-            return type switch {
-                MessageType.Info    => EditorGUIUtility.IconContent("console.infoicon.sml").image
-              , MessageType.Warning => EditorGUIUtility.IconContent("console.warnicon.sml").image
-              , MessageType.Error   => EditorGUIUtility.IconContent("console.erroricon.sml").image
-              , _                   => null
-            };
-        }
     }
 }

@@ -25,7 +25,12 @@ namespace RiseOn.Utils.Editor {
             SirenixEditorGUI.BeginHorizontalPropertyLayout(label);
             GUIHelper.PushIndentLevel(0);
 
-            direction.Draw(null);
+            var mixed = EditorGUI.showMixedValue;
+            EditorGUI.showMixedValue = direction.ValueEntry.ValueState is PropertyValueState.PrimitiveValueConflict;
+            ChoiceFieldUtils.Enum(EditorGUILayout.GetControlRect(false), ValueEntry.SmartValue.direction, picked => Property.Tree.DelayActionUntilRepaint(() => {
+                for (var i = 0; i < ValueEntry.Values.Count; i++) ValueEntry.Values[i] = Pick(ValueEntry.Values[i], (Direction)picked);
+            }));
+            EditorGUI.showMixedValue = mixed;
             if (ValueEntry.SmartValue.IsCustom) {
                 // Sized by a constant, since the layout pass reserves the space before any rect is known.
                 var size = EditorGUIUtility.singleLineHeight;
@@ -45,13 +50,25 @@ namespace RiseOn.Utils.Editor {
             GUIHelper.PopIndentLevel();
             SirenixEditorGUI.EndHorizontalPropertyLayout();
 
+            static DirectionExt Pick(DirectionExt value, Direction picked) {
+                if (picked is Direction.Custom && value.direction is not Direction.Custom) {
+                    value.customAngle = value.direction switch {
+                        Direction.Left => 180f,
+                        Direction.Up => 90f,
+                        Direction.Down => 270f,
+                        _ => 0f
+                    };
+                }
+                value.direction = picked;
+                return value;
+            }
+
             // An arrow across a disc the height of a field; pressing or dragging on it points the arrow at the mouse.
             static void DrawArrow(InspectorProperty customAngle, Rect rect) {
                 // Snapped to whole pixels as tall as the field; the arrow takes the parity of that height so it sits on the exact middle.
                 var ppp = EditorGUIUtility.pixelsPerPoint;
                 var top = Mathf.Round(rect.y * ppp);
                 var height = Mathf.Round(rect.height * ppp);
-                var thickness = (height % 2f is 0f ? 2f : 3f) / ppp;
                 var left = Mathf.Round(rect.x * ppp);
                 rect = new Rect(left / ppp, top / ppp, height / ppp, height / ppp);
 
@@ -60,8 +77,9 @@ namespace RiseOn.Utils.Editor {
                 var radius = rect.height * .5f;
                 var current = Event.current;
 
+                if (!GUI.enabled && GUIUtility.hotControl == id) GUIUtility.hotControl = 0;
                 switch (current.GetTypeForControl(id)) {
-                    case EventType.MouseDown when current.button is 0 && rect.Contains(current.mousePosition):
+                    case EventType.MouseDown when GUI.enabled && current.button is 0 && rect.Contains(current.mousePosition):
                         GUIUtility.hotControl = id;
                         customAngle.ValueEntry.WeakSmartValue = AngleTo(center, current.mousePosition);
                         current.Use();
@@ -91,11 +109,24 @@ namespace RiseOn.Utils.Editor {
                         GUI.DrawTexture(rect, white, ScaleMode.StretchToFill, true, 0f, pro ? new Color(.13f, .13f, .13f) : new Color(.6f, .6f, .6f), Vector4.one * pixel, corners);
                         GUI.DrawTexture(rect, white, ScaleMode.StretchToFill, true, 0f, pro ? new Color(.05f, .05f, .05f) : new Color(.45f, .45f, .45f), new Vector4(0f, pixel, 0f, 0f), corners);
 
-                        Handles.color = GUI.enabled ? Color.white : Color.gray;
-                        Handles.DrawAAPolyLine(thickness, center - pointing * arrow, tip);
-                        Handles.DrawAAPolyLine(thickness, back + side, tip, back - side);
+                        var saved = Handles.color;
+                        try {
+                            Handles.color = GUI.enabled ? Color.white : Color.gray;
+                            Stroke(center - pointing * arrow, tip, pixel);
+                            Stroke(back + side, tip, pixel);
+                            Stroke(tip, back - side, pixel);
+                        } finally {
+                            Handles.color = saved;
+                        }
                         break;
                 }
+            }
+
+            // AA polygons give a 1px core with half a pixel of coverage at each edge.
+            static void Stroke(Vector2 from, Vector2 to, float pixel) {
+                var delta = (to - from).normalized;
+                var edge = new Vector2(-delta.y, delta.x) * pixel;
+                Handles.DrawAAConvexPolygon(from - edge, from + edge, to + edge, to - edge);
             }
 
             // GUI space grows downward, so y is flipped to keep angles counterclockwise.

@@ -77,7 +77,7 @@ namespace RiseOn.Utils.Editor {
             var stacked = StackOf(pair, pair.Width >= 0 && !Fits(pair.Width, extra));
             var line    = EditorGUIUtility.singleLineHeight;
             var below   = line + EditorGUIUtility.standardVerticalSpacing;
-            var row     = EditorGUILayout.GetControlRect(label != null, line + stacked * below);
+            var row     = EditorGUILayout.GetControlRect(label != null, Mathf.Ceil(line + stacked * below));
             var first   = new Rect(row.x, row.y, row.width, line);
             var value   = label == null ? first : EditorGUI.PrefixLabel(first, label);
             if (Event.current.type is EventType.Repaint) {
@@ -133,6 +133,11 @@ namespace RiseOn.Utils.Editor {
             static Rect Lerp(Rect from, Rect to, float t) {
                 return Rect.MinMaxRect(Mathf.Lerp(from.xMin, to.xMin, t), Mathf.Lerp(from.yMin, to.yMin, t), Mathf.Lerp(from.xMax, to.xMax, t), Mathf.Lerp(from.yMax, to.yMax, t));
             }
+
+            static bool Fits(float width, float extra) {
+                Split(new Rect(0, 0, width, 0), out var left, out _);
+                return left.width - MarkWidth(android) - extra >= FieldMinWidth;
+            }
         }
 
         /// <summary>The pair in one row of <paramref name="value"/>, whatever its width: for a row laid out by hand, such as a section's bar.</summary>
@@ -158,11 +163,6 @@ namespace RiseOn.Utils.Editor {
         // Between the Android field and the iOS mark: Unity's space between the fields of one row, as in Vector2Field
         // (EditorGUI.kSpacingSubLabel).
         private const float Gap = 4;
-
-        private static bool Fits(float width, float extra) {
-            Split(new Rect(0, 0, width, 0), out var left, out _);
-            return left.width - MarkWidth(android) - extra >= FieldMinWidth;
-        }
 
         // A toggle after a field: a button joined to the field's right edge, as one control.
         private static float ToggleWidth(GUIContent toggle) {

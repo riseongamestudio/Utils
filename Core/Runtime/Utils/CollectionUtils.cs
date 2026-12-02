@@ -136,7 +136,7 @@ namespace RiseOn.Utils {
         public static ref T ElementAt<T>(this T[,] list, Vector2Int id) {
             return ref list[id.x, id.y];
         }
-        
+
         /// <summary>
         /// True when there are no items.<br/>
         /// One overload for every kind of collection, since ICollection&lt;T&gt; does not derive from IReadOnlyCollection&lt;T&gt; and an overload for each would be ambiguous on List.<br/>

@@ -21,12 +21,6 @@ public class GameManager : Singleton<GameManager> {
 GameManager.Ins.StartLevel();
 ```
 
-| Thuộc tính | Ý nghĩa |
-|---|---|
-| `T.Ins` | Bản đang sống. Chưa có bản nào đăng ký thì tìm trong scene, kể cả object đang tắt; không thấy thì trả `null` |
-| `T.HasIns` | Đã có bản đăng ký và còn sống. Không tìm trong scene |
-| `T.ExistIns` | `Ins != null`, có tìm trong scene |
-
 ## Dùng qua interface
 
 Cho interface kế thừa `ISingleton<I>`, rồi lấy chính interface làm `T`. Nơi dùng
@@ -43,15 +37,6 @@ public class AudioManager : Singleton<IAudio>, IAudio {
 
 IAudio.Ins.Play("click");
 ```
-
-## Cấu hình trong Inspector
-
-Mục *Singleton*, gập sẵn:
-
-| Trường | Ý nghĩa |
-|---|---|
-| *Is Persistent* | Mặc định bật: gọi `DontDestroyOnLoad`. Chỉ có tác dụng với GameObject gốc, Inspector cảnh báo khi object có cha |
-| *Duplicate Action* | Bản trùng xuất hiện sau tự hủy cả `GameObject` (*Destroy Game Object*) hay chỉ component (*Destroy Component*) |
 
 ## Lưu ý
 

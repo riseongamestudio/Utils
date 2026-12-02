@@ -65,6 +65,22 @@ namespace RiseOn.Utils.Editor {
             if (Attribute.TitleField != null) titleField = Property.Parent.Children[Attribute.TitleField];
             if (Attribute.BarField != null) barField = Property.Parent.Children[Attribute.BarField];
             if (Attribute.Foldable || titleField != null) Section.Restore(Property, !Attribute.Closed);
+
+            // As Unity's own list takes an object: one of the type, or a game object's first component of it.
+            static TElement TakeObject(Object obj) {
+                var type = typeof(TElement);
+                if (type.IsInstanceOfType(obj)) return (TElement) (object) obj;
+
+                return obj is GameObject gameObject && typeof(Component).IsAssignableFrom(type) && gameObject.TryGetComponent(type, out var component) ? (TElement) (object) component : default;
+            }
+
+            // A wrapper of one type, such as SerRef<IWipeTarget>, by what it wraps; an interface without its I: "wipe target".
+            static string ItemName(Type type) {
+                if (type.IsGenericType && type.GetGenericArguments().Length == 1) type = type.GetGenericArguments()[0];
+                var name = type.IsGenericType ? type.Name[..type.Name.IndexOf('`')] : type.Name;
+                if (type.IsInterface && name.Length > 1 && name[0] == 'I' && char.IsUpper(name[1])) name = name[1..];
+                return ObjectNames.NicifyVariableName(name).ToLowerInvariant();
+            }
         }
 
         protected override void DrawPropertyLayout(GUIContent label) {
@@ -73,13 +89,17 @@ namespace RiseOn.Utils.Editor {
             if (newItem != null) ValueResolver.DrawErrors(newItem);
             if (dropped != null) ValueResolver.DrawErrors(dropped);
             if (pickType != null) ValueResolver.DrawErrors(pickType);
-            foreach (var value in picked) Add(() => value);
+            if (!GUI.enabled) {
+                picked.Clear();
+                pickedObjects.Clear();
+            }
+            foreach (var value in picked) Add(this, () => value);
             picked.Clear();
             if (pickedObjects.Count > 0) {
                 var index = ValueEntry.SmartValue?.Count ?? 0;
                 foreach (var (obj, isNone) in pickedObjects) {
                     if (isNone) resolver.QueueInsertAt(index++, Enumerable.Range(0, ValueEntry.ValueCount).Select(_ => (object) (newItem == null ? New() : newItem.GetValue())).ToArray());
-                    else if (Takes(obj)) resolver.QueueInsertAt(index++, Enumerable.Range(0, ValueEntry.ValueCount).Select(target => (object) take(obj, target)).ToArray());
+                    else if (Takes(this, obj)) resolver.QueueInsertAt(index++, Enumerable.Range(0, ValueEntry.ValueCount).Select(target => (object) take(obj, target)).ToArray());
                 }
 
                 pickedObjects.Clear();
@@ -92,166 +112,165 @@ namespace RiseOn.Utils.Editor {
                        ? Section.Foldout(Property, label.text, label.tooltip, buttons: 1, padded: false, barValue: barField != null, titleField: titleField)
                        : new Section(label.text, label.tooltip, buttons: 1, padded: false, barValue: barField != null)) {
                 bar = section.Bar;
-                if (barField != null) DrawBarField(section.BarValue);
-                DrawSection(section);
+                if (barField != null) DrawBarField(this, section.BarValue);
+                DrawSection(this, section);
             }
 
-            HandleBarDrop(type, bar);
-        }
+            HandleBarDrop(this, type, bar);
 
-        // The member's own drawer, in an area of the value column's size, so it lays out as on a row of its own.
-        // An area keeps the rect of the layout pass, which has no rect for the bar yet: so the area sits at the origin of a group on the bar,
-        // and only its size is the last repaint's. A bar that moves, as while a section above unfolds, takes the field along in the same
-        // frame; a new size repaints again.
-        private void DrawBarField(Rect rect) {
-            var type = Event.current.type;
-            var size = type is EventType.Layout ? barFieldSize : rect.size;
-            if (type is EventType.Repaint && size != barFieldSize) {
-                barFieldSize = size;
-                RepaintUtils.Request();
+            // The member's own drawer, in an area of the value column's size, so it lays out as on a row of its own.
+            // An area keeps the rect of the layout pass, which has no rect for the bar yet: so the area sits at the origin of a group on the bar,
+            // and only its size is the last repaint's. A bar that moves, as while a section above unfolds, takes the field along in the same
+            // frame; a new size repaints again.
+            static void DrawBarField(SectionListAttributeDrawer<TList, TElement> context, Rect rect) {
+                var type = Event.current.type;
+                var size = type is EventType.Layout ? context.barFieldSize : rect.size;
+                if (type is EventType.Repaint && size != context.barFieldSize) {
+                    context.barFieldSize = size;
+                    RepaintUtils.Request();
+                }
+
+                // With its label, whose column is as wide as the label's text, so the value keeps the room.
+                var label      = context.barField.Label;
+                var indent     = EditorGUI.indentLevel;
+                var labelWidth = EditorGUIUtility.labelWidth;
+                EditorGUI.indentLevel        = 0;
+                EditorGUIUtility.labelWidth = EditorStyles.label.CalcSize(label).x + Section.Inset;
+                GUI.BeginGroup(rect);
+                GUILayout.BeginArea(new Rect(Vector2.zero, size));
+                context.barField.Draw(label);
+                GUILayout.EndArea();
+                GUI.EndGroup();
+                EditorGUIUtility.labelWidth = labelWidth;
+                EditorGUI.indentLevel        = indent;
             }
 
-            // With its label, whose column is as wide as the label's text, so the value keeps the room.
-            var label      = barField.Label;
-            var indent     = EditorGUI.indentLevel;
-            var labelWidth = EditorGUIUtility.labelWidth;
-            EditorGUI.indentLevel        = 0;
-            EditorGUIUtility.labelWidth = EditorStyles.label.CalcSize(label).x + Section.Inset;
-            GUI.BeginGroup(rect);
-            GUILayout.BeginArea(new Rect(Vector2.zero, size));
-            barField.Draw(label);
-            GUILayout.EndArea();
-            GUI.EndGroup();
-            EditorGUIUtility.labelWidth = labelWidth;
-            EditorGUI.indentLevel        = indent;
-        }
+            static void DrawSection(SectionListAttributeDrawer<TList, TElement> context, Section section) {
+                var list = context.ValueEntry.SmartValue;
+                var choices = context.set
+                    ? ((TElement[]) Enum.GetValues(typeof(TElement))).Where(value => list == null || !list.Contains(value)).Select(value => new SearchChoice<TElement>(ChoiceFieldUtils.NameOf((Enum) (object) value), value)).ToList()
+                    : null;
+                var pickAs = PickType(context);
+                SectionRows.AddButton(section, 0, context.item, choices, value => {
+                    if (pickAs != null) Pick(context, section.ButtonRect(0), pickAs);
+                    else if (context.set) context.picked.Add(value);
+                    else Add(context, context.newItem == null ? New : () => context.newItem.GetValue());
+                    if ((context.Attribute.Foldable || context.titleField != null) && pickAs == null) context.Property.State.Expanded = true;
+                });
+                if (!section.Open) return;
 
-        private void DrawSection(Section section) {
-            var list = ValueEntry.SmartValue;
-            var choices = set
-                ? ((TElement[]) Enum.GetValues(typeof(TElement))).Where(value => list == null || !list.Contains(value)).Select(value => new SearchChoice<TElement>(ChoiceFieldUtils.NameOf((Enum) (object) value), value)).ToList()
-                : null;
-            var pickAs = PickType();
-            SectionRows.AddButton(section, 0, item, choices, value => {
-                if (pickAs != null) Pick(section.ButtonRect(0), pickAs);
-                else if (set) picked.Add(value);
-                else Add(newItem == null ? New : () => newItem.GetValue());
-                if ((Attribute.Foldable || titleField != null) && pickAs == null) Property.State.Expanded = true;
-            });
-            if (!section.Open) return;
+                var count = context.Property.Children.Count;
+                if (context.set) context.rows.Draw(count, i => EditorGUILayout.LabelField(ChoiceFieldUtils.NameOf((Enum) (object) list[i])), "None", remove: context.resolver.QueueRemoveAt, removeTooltip: $"Remove the {context.item}");
+                else if (context.take == null || context.dropped is { HasError: true }) context.rows.Draw(count, i => context.Property.Children[i].Draw(null), "None", (argument0, argument1) => Move(context, argument0, argument1), context.resolver.QueueRemoveAt, $"Remove the {context.item}");
+                else context.rows.Draw(count, i => context.Property.Children[i].Draw(null), "None", (argument0, argument1) => Move(context, argument0, argument1), context.resolver.QueueRemoveAt, $"Remove the {context.item}", takes: (argument0) => Takes(context, argument0), drop: (argument0, argument1) => Drop(context, argument0, argument1));
 
-            var count = Property.Children.Count;
-            if (set) rows.Draw(count, i => EditorGUILayout.LabelField(ChoiceFieldUtils.NameOf((Enum) (object) list[i])), "None", remove: resolver.QueueRemoveAt, removeTooltip: $"Remove the {item}");
-            else if (take == null || dropped is { HasError: true }) rows.Draw(count, i => Property.Children[i].Draw(null), "None", Move, resolver.QueueRemoveAt, $"Remove the {item}");
-            else rows.Draw(count, i => Property.Children[i].Draw(null), "None", Move, resolver.QueueRemoveAt, $"Remove the {item}", takes: Takes, drop: Drop);
-        }
+                static Type PickType(SectionListAttributeDrawer<TList, TElement> context) {
+                    return context.take == null || context.dropped is { HasError: true } ? null : context.pickType is { HasError: false } ? context.pickType.GetValue() : context.ownPickType;
+                }
 
-        // As Odin's and Unity's lists take objects let go on their title: at the end, the whole list lit meanwhile.
-        // After the section, so a drop over the rows is theirs and the light goes over the content.
-        private void HandleBarDrop(EventType type, Rect bar) {
-            if (take == null || dropped is { HasError: true }) return;
+                // The object picker a SerObject field opens; the pick is added at the next draw, where Odin records it for undo.
+                static void Pick(SectionListAttributeDrawer<TList, TElement> context, Rect button, Type type) {
+                    var window = GUIHelper.CurrentWindow;
+                    ObjectSearchWindow.Open(button, ObjectNames.NicifyVariableName(type.Name), node => {
+                        if (node.Data is Object obj) {
+                            if (!obj) return;
 
-            var current = Event.current;
-            var wasLit  = isBarLit;
-            if (type is EventType.DragExited || SectionRows.HasDragEnded(type)) isBarLit = false;
-            else if (type is EventType.DragUpdated or EventType.DragPerform) {
-                var taken = current.type is EventType.Used || !bar.Contains(current.mousePosition) ? null : DragAndDrop.objectReferences.Where(Takes).ToList();
-                isBarLit = taken is { Count: > 0 };
-                if (isBarLit) {
-                    DragAndDrop.visualMode = DragAndDropVisualMode.Copy;
-                    if (type is EventType.DragPerform) {
-                        DragAndDrop.AcceptDrag();
-                        isBarLit = false;
-                        Drop(ValueEntry.SmartValue?.Count ?? 0, taken);
-                    }
+                            context.pickedObjects.Add((obj, false));
+                        } else context.pickedObjects.Add((null, true));
 
-                    current.Use();
+                        if (context.Attribute.Foldable || context.titleField != null) context.Property.State.Expanded = true;
+                        if (window) window.Repaint();
+                    }, type, context.rootPrefab, context.allowSceneObjects);
+                }
+
+                // Odin's resolver has no move, so the item leaves its place and comes back at the other, in every object edited.
+                static void Move(SectionListAttributeDrawer<TList, TElement> context, int from, int to) {
+                    var values = Enumerable.Range(0, context.ValueEntry.ValueCount).Select(target => (object) context.ValueEntry.Values[target][from]).ToArray();
+                    context.resolver.QueueRemoveAt(from);
+                    context.resolver.QueueInsertAt(to, values);
                 }
             }
 
-            if (isBarLit) Section.DrawDropLight(GUILayoutUtility.GetLastRect());
-            if (isBarLit != wasLit) RepaintUtils.Request();
-        }
+            // As Odin's and Unity's lists take objects let go on their title: at the end, the whole list lit meanwhile.
+            // After the section, so a drop over the rows is theirs and the light goes over the content.
+            static void HandleBarDrop(SectionListAttributeDrawer<TList, TElement> context, EventType type, Rect bar) {
+                if (!GUI.enabled || context.take == null || context.dropped is { HasError: true }) {
+                    if (context.isBarLit) {
+                        context.isBarLit = false;
+                        RepaintUtils.Request();
+                    }
+                    return;
+                }
 
-        private bool Takes(Object obj) => obj && (allowSceneObjects || EditorUtility.IsPersistent(obj)) && !IsNone(take(obj, 0));
+                var current = Event.current;
+                var wasLit  = context.isBarLit;
+                if (type is EventType.DragExited || SectionRows.HasDragEnded(type)) context.isBarLit = false;
+                else if (type is EventType.DragUpdated or EventType.DragPerform) {
+                    var taken = current.type is EventType.Used || !bar.Contains(current.mousePosition) ? null : DragAndDrop.objectReferences.Where((argument0) => Takes(context, argument0)).ToList();
+                    context.isBarLit = taken is { Count: > 0 };
+                    if (context.isBarLit) {
+                        DragAndDrop.visualMode = DragAndDropVisualMode.Copy;
+                        if (type is EventType.DragPerform) {
+                            DragAndDrop.AcceptDrag();
+                            context.isBarLit = false;
+                            Drop(                            context, context.ValueEntry.SmartValue?.Count ?? 0, taken);
+                        }
 
-        private Type PickType() => take == null || dropped is { HasError: true } ? null : pickType is { HasError: false } ? pickType.GetValue() : ownPickType;
+                        current.Use();
+                    }
+                }
 
-        // The object picker a SerObject field opens; the pick is added at the next draw, where Odin records it for undo.
-        private void Pick(Rect button, Type type) {
-            var window = GUIHelper.CurrentWindow;
-            ObjectSearchWindow.Open(button, ObjectNames.NicifyVariableName(type.Name), node => {
-                if (node.Data is Object obj) {
-                    if (!obj) return;
-
-                    pickedObjects.Add((obj, false));
-                } else pickedObjects.Add((null, true));
-
-                if (Attribute.Foldable || titleField != null) Property.State.Expanded = true;
-                if (window) window.Repaint();
-            }, type, rootPrefab, allowSceneObjects);
-        }
-
-        // Each object one item, in the order dragged, from where they landed; one item each object edited, as + adds.
-        private void Drop(int index, IReadOnlyList<Object> objects) {
-            for (var i = 0; i < objects.Count; i++) {
-                var obj = objects[i];
-                resolver.QueueInsertAt(index + i, Enumerable.Range(0, ValueEntry.ValueCount).Select(target => (object) take(obj, target)).ToArray());
+                if (context.isBarLit) Section.DrawDropLight(GUILayoutUtility.GetLastRect());
+                if (context.isBarLit != wasLit) RepaintUtils.Request();
             }
 
-            RepaintUtils.Request();
-        }
+            static bool Takes(SectionListAttributeDrawer<TList, TElement> context, Object obj) {
+                return obj && (context.allowSceneObjects || EditorUtility.IsPersistent(obj)) && !IsNone(context.take(obj, 0));
 
-        private static bool IsNone(TElement value) {
-            return EqualityComparer<TElement>.Default.Equals(value, default);
-        }
-
-        // As Unity's own list takes an object: one of the type, or a game object's first component of it.
-        private static TElement TakeObject(Object obj) {
-            var type = typeof(TElement);
-            if (type.IsInstanceOfType(obj)) return (TElement) (object) obj;
-
-            return obj is GameObject gameObject && typeof(Component).IsAssignableFrom(type) && gameObject.TryGetComponent(type, out var component) ? (TElement) (object) component : default;
-        }
-
-        // A set's value goes where the enum orders it; any other item at the end.
-        private void Add(Func<TElement> make) {
-            var list  = ValueEntry.SmartValue;
-            var index = list?.Count ?? 0;
-            if (set) {
-                var value = make();
-                if (list != null && list.Contains(value)) return;
-
-                index = list?.Count(other => Comparer<TElement>.Default.Compare(other, value) < 0) ?? 0;
+                static bool IsNone(TElement value) {
+                    return EqualityComparer<TElement>.Default.Equals(value, default);
+                }
             }
 
-            // One each object edited, so no two share a new instance.
-            resolver.QueueInsertAt(index, Enumerable.Range(0, ValueEntry.ValueCount).Select(_ => (object) make()).ToArray());
-            RepaintUtils.Request();
+            // Each object one item, in the order dragged, from where they landed; one item each object edited, as + adds.
+            static void Drop(SectionListAttributeDrawer<TList, TElement> context, int index, IReadOnlyList<Object> objects) {
+                if (!GUI.enabled) return;
+
+                for (var i = 0; i < objects.Count; i++) {
+                    var obj = objects[i];
+                    context.resolver.QueueInsertAt(index + i, Enumerable.Range(0, context.ValueEntry.ValueCount).Select(target => (object) context.take(obj, target)).ToArray());
+                }
+
+                RepaintUtils.Request();
+            }
+
+            // A set's value goes where the enum orders it; any other item at the end.
+            static void Add(SectionListAttributeDrawer<TList, TElement> context, Func<TElement> make) {
+                if (!GUI.enabled) return;
+
+                var list  = context.ValueEntry.SmartValue;
+                var index = list?.Count ?? 0;
+                if (context.set) {
+                    var value = make();
+                    if (list != null && list.Contains(value)) return;
+
+                    index = list?.Count(other => Comparer<TElement>.Default.Compare(other, value) < 0) ?? 0;
+                }
+
+                // One each object edited, so no two share a new instance.
+                context.resolver.QueueInsertAt(index, Enumerable.Range(0, context.ValueEntry.ValueCount).Select(_ => (object) make()).ToArray());
+                RepaintUtils.Request();
+            }
+
+            // What Odin's own list adds: an empty string, a new instance of a class that has a parameterless constructor, else the default.
+            static TElement New() {
+                var type = typeof(TElement);
+                if (type == typeof(string)) return (TElement) (object) string.Empty;
+                if (type.IsValueType || typeof(UnityEngine.Object).IsAssignableFrom(type) || type.IsAbstract || type.GetConstructor(Type.EmptyTypes) == null) return default;
+
+                return (TElement) Activator.CreateInstance(type);
+            }
         }
 
-        // Odin's resolver has no move, so the item leaves its place and comes back at the other, in every object edited.
-        private void Move(int from, int to) {
-            var values = Enumerable.Range(0, ValueEntry.ValueCount).Select(target => (object) ValueEntry.Values[target][from]).ToArray();
-            resolver.QueueRemoveAt(from);
-            resolver.QueueInsertAt(to, values);
-        }
-
-        // A wrapper of one type, such as SerRef<IWipeTarget>, by what it wraps; an interface without its I: "wipe target".
-        private static string ItemName(Type type) {
-            if (type.IsGenericType && type.GetGenericArguments().Length == 1) type = type.GetGenericArguments()[0];
-            var name = type.IsGenericType ? type.Name[..type.Name.IndexOf('`')] : type.Name;
-            if (type.IsInterface && name.Length > 1 && name[0] == 'I' && char.IsUpper(name[1])) name = name[1..];
-            return ObjectNames.NicifyVariableName(name).ToLowerInvariant();
-        }
-
-        // What Odin's own list adds: an empty string, a new instance of a class that has a parameterless constructor, else the default.
-        private static TElement New() {
-            var type = typeof(TElement);
-            if (type == typeof(string)) return (TElement) (object) string.Empty;
-            if (type.IsValueType || typeof(UnityEngine.Object).IsAssignableFrom(type) || type.IsAbstract || type.GetConstructor(Type.EmptyTypes) == null) return default;
-
-            return (TElement) Activator.CreateInstance(type);
-        }
     }
 }

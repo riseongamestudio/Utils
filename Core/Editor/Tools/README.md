@@ -4,11 +4,10 @@
 
 ## Capture Game View
 
-Chụp Game view ra file PNG, đúng độ phân giải đang đặt cho Game view. Chỉ có
-trên Windows.
+Chụp Game view ra file PNG, đúng độ phân giải đang đặt cho Game view trong Unity Editor.
 
 1. Mở Game view.
-2. Bấm `Alt+Shift+C`, hoặc chọn *Tools → RiseOn → Capture Game View*.
+2. Bấm `Alt+Shift+C`, hoặc chọn *RiseOn → Utils → Capture Game View*.
 3. Chọn nơi lưu (mặc định thư mục Downloads).
 
 ## Find References In Scene BETTER
