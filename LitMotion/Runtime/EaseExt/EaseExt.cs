@@ -17,8 +17,7 @@ namespace RiseOn.Utils.LitMotion {
         internal bool IsCustom => ease is Ease.CustomAnimationCurve;
 
         /// <summary>
-        /// The ease, with an <see cref="AnimationCurve.EaseInOut"/> curve from (0, 0) to (1, 1) used when the ease is
-        /// <see cref="Ease.CustomAnimationCurve"/>.
+        /// The ease, with an <see cref="AnimationCurve.EaseInOut"/> curve from (0, 0) to (1, 1) used when the ease is <see cref="Ease.CustomAnimationCurve"/>.
         /// </summary>
         public EaseExt(Ease ease) : this(ease, AnimationCurve.EaseInOut(0f, 0f, 1f, 1f)) { }
 

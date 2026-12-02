@@ -4,13 +4,15 @@ Tiện ích cho [LitMotion](https://github.com/annulusgames/LitMotion): một ea
 trong Inspector, hoặc một curve tự vẽ.
 
 Package `com.riseon.utils.litmotion`, namespace `RiseOn.Utils.LitMotion`. Xây trên
-[RiseOn.Utils](../Core/README.md).
+[RiseOn.Utils](https://github.com/riseongamestudio/Utils/blob/main/Core/README.md).
 
 ## Mục lục
 
 - [Yêu cầu](#yêu-cầu)
 - [Cài đặt](#cài-đặt)
-- [EaseExt](#easeext)
+- [Tổng quan](#tổng-quan)
+- [Hướng dẫn nhanh](#hướng-dẫn-nhanh)
+- [Thành phần](#thành-phần)
 - [Lịch sử thay đổi](#lịch-sử-thay-đổi)
 - [Giấy phép](#giấy-phép)
 
@@ -20,7 +22,7 @@ Package `com.riseon.utils.litmotion`, namespace `RiseOn.Utils.LitMotion`. Xây t
 |---|---|---|
 | Unity 6000.3 | | Bản đang dùng để phát triển |
 | [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Drawer |
-| [`com.riseon.utils`](../Core/README.md) 2.0.0 | Tự cài theo `package.json` | `RectFieldUtils` và `Section.CutLabel` cho drawer |
+| [`com.riseon.utils`](https://github.com/riseongamestudio/Utils/blob/main/Core/README.md) 2.0.0 | Tự cài theo `package.json` | `RectFieldUtils` và `Section.CutLabel` cho drawer |
 | [`com.annulusgames.lit-motion`](https://github.com/annulusgames/LitMotion) 2.0.2 | Tự cài theo `package.json`, từ OpenUPM | `Ease`, `EaseUtility` |
 
 "Tự cài" là Package Manager tự lấy theo version từ Unity Registry và các registry khai
@@ -34,6 +36,7 @@ project trước. Thiếu Odin thì project báo một lỗi từ
 registry OpenUPM với scope `com.annulusgames` vào `Packages/manifest.json`, rồi thêm
 package. `com.riseon.utils` và LitMotion được kéo về tự động:
 
+<!-- riseon:self-install -->
 ```json
 {
   "scopedRegistries": [
@@ -53,6 +56,7 @@ package. `com.riseon.utils` và LitMotion được kéo về tự động:
   }
 }
 ```
+<!-- /riseon:self-install -->
 
 **Git URL**: phụ thuộc vẫn lấy theo version từ registry, nên manifest cần OpenUPM như ví
 dụ trên; `com.riseon.utils` lấy từ registry RiseOn, hoặc cài bằng git URL trước. Rồi
@@ -64,7 +68,11 @@ https://github.com/riseongamestudio/Utils.git?path=/LitMotion
 
 **Thư mục local**: `"com.riseon.utils.litmotion": "file:D:/path/to/Utils/LitMotion"`.
 
-## EaseExt
+## Tổng quan
+
+Dev serialize EaseExt trong dữ liệu cần chọn easing bằng Inspector; curve tùy chỉnh đi cùng dữ liệu của field.
+
+## Hướng dẫn nhanh
 
 Một `Ease` của LitMotion, kèm `AnimationCurve` khi chọn `CustomAnimationCurve`.
 
@@ -87,6 +95,12 @@ Trong Inspector (Odin), cả field nằm trên một dòng; ô curve chỉ hiệ
 cột giá trị, khi chọn `CustomAnimationCurve`. Ô ease mở drop-down có ô tìm, cuộn tới
 ease đang chọn. `new EaseExt(ease)` gán curve `EaseInOut` từ (0, 0) tới (1, 1);
 `new EaseExt(ease, curve)` dùng curve truyền vào, `null` thì ném `ArgumentNullException`.
+
+## Thành phần
+
+| Thành phần | Chọn khi nào |
+|---|---|
+| [EaseExt](Runtime/EaseExt/EaseExt.cs) | Dev cần lưu easing hoặc curve trong cùng một field |
 
 ## Lịch sử thay đổi
 
