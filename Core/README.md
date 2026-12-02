@@ -52,7 +52,7 @@ Ví dụ registry bên dưới bám phiên bản manifest của source.
     }
   ],
   "dependencies": {
-    "com.riseon.utils": "2.2.0"
+    "com.riseon.utils": "3.0.0"
   }
 }
 ```

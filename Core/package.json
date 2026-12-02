@@ -1,21 +1,21 @@
 {
-    "name": "com.riseon.utils",
-    "version": "2.2.0",
-    "displayName": "RiseOn Utils",
-    "description": "Extensions and utilities shared by RiseOn packages: Singleton, Bounds2D, DirectionExt, undo and math utils, EnumLabel, ForwardAttributesTo, AllowGenerics, editor tools and search windows",
-    "unity": "6000.3",
-    "documentationUrl": "https://github.com/riseongamestudio/Utils/blob/com.riseon.utils/2.2.0/Core/README.md",
-    "author": {
-        "name": "RiseOn"
-    },
-    "dependencies": {
-        "com.unity.modules.uielements": "1.0.0",
-        "com.unity.modules.physics2d": "1.0.0",
-        "com.unity.modules.audio": "1.0.0"
-    },
-    "repository": {
-        "type": "git",
-        "url": "https://github.com/riseongamestudio/Utils.git",
-        "directory": "Core"
-    }
+  "name": "com.riseon.utils",
+  "version": "3.0.0",
+  "displayName": "RiseOn Utils",
+  "description": "Extensions and utilities shared by RiseOn packages: Singleton, Bounds2D, DirectionExt, undo and math utils, EnumLabel, ForwardAttributesTo, AllowGenerics, editor tools and search windows",
+  "unity": "6000.3",
+  "documentationUrl": "https://github.com/riseongamestudio/Utils/blob/com.riseon.utils/3.0.0/Core/README.md",
+  "author": {
+    "name": "RiseOn"
+  },
+  "dependencies": {
+    "com.unity.modules.uielements": "1.0.0",
+    "com.unity.modules.physics2d": "1.0.0",
+    "com.unity.modules.audio": "1.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/riseongamestudio/Utils.git",
+    "directory": "Core"
+  }
 }
