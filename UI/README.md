@@ -54,7 +54,7 @@ registry OpenUPM với scope `com.cysharp` vào `Packages/manifest.json`, rồi 
     }
   ],
   "dependencies": {
-    "com.riseon.utils.ui": "1.0.6"
+    "com.riseon.utils.ui": "1.1.0"
   }
 }
 ```
