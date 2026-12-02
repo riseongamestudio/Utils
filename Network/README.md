@@ -10,6 +10,7 @@ Odin, không phụ thuộc package nào khác, chỉ dùng module có sẵn củ
 
 - [Yêu cầu](#yêu-cầu)
 - [Cài đặt](#cài-đặt)
+- [Tổng quan](#tổng-quan)
 - [Hướng dẫn nhanh](#hướng-dẫn-nhanh)
 - [Thành phần](#thành-phần)
 - [Lịch sử thay đổi](#lịch-sử-thay-đổi)
@@ -38,6 +39,7 @@ sẵn; nếu không, đặt *Internet Access* = *Require* trong Player Settings.
 **Registry RiseOn** (khuyên dùng): thêm registry RiseOn với scope `com.riseon` vào
 `Packages/manifest.json`, rồi thêm package:
 
+<!-- riseon:self-install -->
 ```json
 {
   "scopedRegistries": [
@@ -52,6 +54,7 @@ sẵn; nếu không, đặt *Internet Access* = *Require* trong Player Settings.
   }
 }
 ```
+<!-- /riseon:self-install -->
 
 **Git URL**: *Package Manager → + → Add package from git URL*:
 
@@ -60,6 +63,10 @@ https://github.com/riseongamestudio/Utils.git?path=/Network
 ```
 
 **Thư mục local**: `"com.riseon.utils.network": "file:D:/path/to/Utils/Network"`.
+
+## Tổng quan
+
+Caller chọn kiểm kết nối khi cần biết request có thể ra internet, hoặc lấy giờ mạng khi không thể tin đồng hồ thiết bị.
 
 ## Hướng dẫn nhanh
 

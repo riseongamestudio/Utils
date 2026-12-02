@@ -42,7 +42,7 @@ namespace RiseOn.Utils.Network {
         /// Whether the internet really answers: probes a few endpoints in parallel and returns true as soon as one does, false when none does within <paramref name="timeoutSeconds"/>.<br/>
         /// Outside WebGL an answer only counts when it is 204, which also catches a captive portal (wifi that wants a login first).<br/>
         /// On WebGL the probes go through the browser to endpoints that allow it, and any answer counts; call it from the main thread there.<br/>
-        /// Only a canceled <paramref name="cancellationToken"/> throws.
+        /// Probe failures return false; a canceled token throws OperationCanceledException, and an invalid timeout throws ArgumentOutOfRangeException.
         /// </summary>
         public static Task<bool> HasNetworkAsync(
             float timeoutSeconds = DefaultTimeoutSeconds

@@ -4,6 +4,26 @@ Mọi thay đổi đáng kể của `com.riseon.utils.network` được ghi ở 
 theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo
 [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [Unreleased]
+
+### Đồng bộ chung
+
+- Người bảo trì dùng launcher, checklist và workflow lint/release cùng revision UPM có kiểm SHA/digest. Dev chạy `python tools/riseon.py check` theo CONTRIBUTING; repo nguồn giữ tooling ngoài archive package.
+
+- Người dùng tra repository nguồn từ metadata package và cài đúng version của manifest trong ví dụ README. Người bảo trì kiểm bytes C# trong worktree, Git blob và archive trước khi phát hành; version giữ nguyên tới bước phát hành.
+
+### Bảo trì
+
+- Người bảo trì xuất tarball từ thư mục con vẫn giữ định dạng source nhờ attributes của từng package; link tài liệu giữa các package dùng URL độc lập.
+
+- Người bảo trì nhận metadata repository đúng thư mục và source C# có BOM, CRLF, không newline cuối; tài liệu cài đặt dùng phiên bản trong manifest.
+
+### Sửa
+
+- Caller hủy NetworkTime trong DNS/socket sẽ nhận OperationCanceledException; socket đang chờ được đóng.
+- Caller chỉ nhận giờ NTP từ stratum 1–15; lỗi attempt giữ nguyên stratum bị từ chối.
+- Caller được hướng dẫn đúng exception khi timeout Connectivity không hợp lệ.
+
 ## [2.0.1] - 2026-11-20
 
 ### Đổi

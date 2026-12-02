@@ -82,7 +82,10 @@ namespace RiseOn.Utils.Network {
 
                             ++attempt;
                             try {
-                                return await GetNtpTime(ntpServer, stopwatch, timeoutSeconds).ConfigureAwait(false);
+                                return await GetNtpTime(ntpServer, stopwatch, timeoutSeconds, cancellationToken).ConfigureAwait(false);
+                            } catch (Exception) when (cancellationToken.IsCancellationRequested) {
+                                cancellationToken.ThrowIfCancellationRequested();
+                                throw;
                             } catch (Exception ex) {
                                 failures.Add(new Exception($"Attempt {attempt} via NTP '{ntpServer}' failed: {ex.Message}", ex));
                             }
@@ -113,6 +116,7 @@ namespace RiseOn.Utils.Network {
                     if (retryDelayMilliseconds > 0) await Task.Delay(retryDelayMilliseconds, cancellationToken).ConfigureAwait(false);
                 }
 
+                cancellationToken.ThrowIfCancellationRequested();
                 throw new TimeoutException(
                     $"{nameof(NetworkTime)} failed to get network time after {timeoutSeconds:0.###} seconds "
                   + $"and {attempt} attempts. Failures: {BuildFailureSummary(failures)}",
@@ -122,34 +126,36 @@ namespace RiseOn.Utils.Network {
             static async Task<DateTime> GetNtpTime(
                 string ntpServer
               , Stopwatch stopwatch
-              , float timeoutSeconds) {
+              , float timeoutSeconds
+              , CancellationToken cancellationToken) {
                 var attemptStopwatch = Stopwatch.StartNew();
                 var ntpData          = new byte[NtpPacketSize];
                 ntpData[0] = 0x23; // LI 0, version 4, mode 3 (client)
 
-                var ipEndPoint = await GetNtpEndPoint(ntpServer, stopwatch, attemptStopwatch, timeoutSeconds).ConfigureAwait(false);
+                var ipEndPoint = await GetNtpEndPoint(ntpServer, stopwatch, attemptStopwatch, timeoutSeconds, cancellationToken).ConfigureAwait(false);
 
-                using (var socket = new Socket(ipEndPoint.AddressFamily, SocketType.Dgram, ProtocolType.Udp)) {
+                using (var socket = new Socket(ipEndPoint.AddressFamily, SocketType.Dgram, ProtocolType.Udp))
+                using (cancellationToken.Register(socket.Dispose)) {
                     var timeoutMilliseconds = GetRemainingAttemptTimeoutMilliseconds(
                         stopwatch, attemptStopwatch, timeoutSeconds, NtpAttemptTimeoutMilliseconds);
                     await WithTimeout(
                         socket.ConnectAsync(ipEndPoint),
                         timeoutMilliseconds,
-                        $"Connection to NTP server '{ntpServer}' timed out after {timeoutMilliseconds}ms.").ConfigureAwait(false);
+                        $"Connection to NTP server '{ntpServer}' timed out after {timeoutMilliseconds}ms.", cancellationToken).ConfigureAwait(false);
 
                     timeoutMilliseconds = GetRemainingAttemptTimeoutMilliseconds(
                         stopwatch, attemptStopwatch, timeoutSeconds, NtpAttemptTimeoutMilliseconds);
                     await WithTimeout(
                         socket.SendAsync(new ArraySegment<byte>(ntpData), SocketFlags.None),
                         timeoutMilliseconds,
-                        $"Sending request to NTP server '{ntpServer}' timed out after {timeoutMilliseconds}ms.").ConfigureAwait(false);
+                        $"Sending request to NTP server '{ntpServer}' timed out after {timeoutMilliseconds}ms.", cancellationToken).ConfigureAwait(false);
 
                     timeoutMilliseconds = GetRemainingAttemptTimeoutMilliseconds(
                         stopwatch, attemptStopwatch, timeoutSeconds, NtpAttemptTimeoutMilliseconds);
                     var receivedBytes = await ResultWithTimeout(
                         socket.ReceiveAsync(new ArraySegment<byte>(ntpData), SocketFlags.None),
                         timeoutMilliseconds,
-                        $"Receiving response from NTP server '{ntpServer}' timed out after {timeoutMilliseconds}ms.").ConfigureAwait(false);
+                        $"Receiving response from NTP server '{ntpServer}' timed out after {timeoutMilliseconds}ms.", cancellationToken).ConfigureAwait(false);
 
                     if (receivedBytes < NtpPacketSize) {
                         throw new InvalidOperationException(
@@ -169,8 +175,8 @@ namespace RiseOn.Utils.Network {
                     throw new InvalidOperationException($"NTP server '{ntpServer}' clock is unsynchronized.");
                 }
 
-                if (stratum == 0) {
-                    throw new InvalidOperationException($"NTP server '{ntpServer}' returned a kiss-of-death response.");
+                if (stratum is < 1 or > 15) {
+                    throw new InvalidOperationException($"NTP server '{ntpServer}' returned invalid stratum: {stratum} (expected 1-15).");
                 }
 
                 const int transmitTimestampOffset = 40;
@@ -186,6 +192,7 @@ namespace RiseOn.Utils.Network {
                 if ((ntpSeconds & 0x80000000L) == 0) ntpSeconds += 1L << 32;
 
                 var unixMilliseconds = (ntpSeconds - NtpUnixEpochOffsetSeconds) * 1000L + (ntpFraction * 1000L >> 32);
+                cancellationToken.ThrowIfCancellationRequested();
                 return DateTimeOffset.FromUnixTimeMilliseconds(unixMilliseconds).UtcDateTime;
             }
 
@@ -200,7 +207,9 @@ namespace RiseOn.Utils.Network {
                 string ntpServer
               , Stopwatch stopwatch
               , Stopwatch attemptStopwatch
-              , float timeoutSeconds) {
+              , float timeoutSeconds
+              , CancellationToken cancellationToken) {
+                cancellationToken.ThrowIfCancellationRequested();
                 lock (ntpEndPointLock) {
                     if (cachedNtpEndPoints.TryGetValue(ntpServer, out var cachedNtpEndPoint)) return cachedNtpEndPoint;
                 }
@@ -210,7 +219,7 @@ namespace RiseOn.Utils.Network {
                 var addresses = await ResultWithTimeout(
                     Dns.GetHostAddressesAsync(ntpServer),
                     timeoutMilliseconds,
-                    $"DNS resolve for NTP server '{ntpServer}' timed out after {timeoutMilliseconds}ms.").ConfigureAwait(false);
+                    $"DNS resolve for NTP server '{ntpServer}' timed out after {timeoutMilliseconds}ms.", cancellationToken).ConfigureAwait(false);
 
                 foreach (var address in addresses) {
                     if (address.AddressFamily is not (AddressFamily.InterNetwork or AddressFamily.InterNetworkV6)) continue;
@@ -301,28 +310,35 @@ namespace RiseOn.Utils.Network {
                 return Math.Max(0, Math.Min(totalRemainingMilliseconds, attemptRemainingMilliseconds));
             }
 
-            static async Task WithTimeout(Task task, int timeoutMilliseconds, string timeoutMessage) {
+            static async Task WithTimeout(Task task, int timeoutMilliseconds, string timeoutMessage, CancellationToken cancellationToken) {
                 if (timeoutMilliseconds <= 0) throw new TimeoutException(timeoutMessage);
 
-                var completedTask = await Task.WhenAny(task, Task.Delay(timeoutMilliseconds)).ConfigureAwait(false);
+                var completedTask = await Task.WhenAny(task, Task.Delay(timeoutMilliseconds, cancellationToken)).ConfigureAwait(false);
                 if (completedTask != task) {
                     ObserveLateFault(task);
+                    cancellationToken.ThrowIfCancellationRequested();
                     throw new TimeoutException(timeoutMessage);
                 }
 
+                cancellationToken.ThrowIfCancellationRequested();
                 await task.ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
             }
 
-            static async Task<T> ResultWithTimeout<T>(Task<T> task, int timeoutMilliseconds, string timeoutMessage) {
+            static async Task<T> ResultWithTimeout<T>(Task<T> task, int timeoutMilliseconds, string timeoutMessage, CancellationToken cancellationToken) {
                 if (timeoutMilliseconds <= 0) throw new TimeoutException(timeoutMessage);
 
-                var completedTask = await Task.WhenAny(task, Task.Delay(timeoutMilliseconds)).ConfigureAwait(false);
+                var completedTask = await Task.WhenAny(task, Task.Delay(timeoutMilliseconds, cancellationToken)).ConfigureAwait(false);
                 if (completedTask != task) {
                     ObserveLateFault(task);
+                    cancellationToken.ThrowIfCancellationRequested();
                     throw new TimeoutException(timeoutMessage);
                 }
 
-                return await task.ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
+                var result = await task.ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
+                return result;
             }
 
             // A socket call left behind by a timeout fails once the socket is disposed.
