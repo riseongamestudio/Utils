@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace RiseOn.Utils.UI {
     [RequireComponent(typeof(RectTransform))]
     public class RebuildLayoutFixer : MonoBehaviour {
-        private void Update() {
+        protected virtual void Update() {
             Fix();
             enabled = false;
         }

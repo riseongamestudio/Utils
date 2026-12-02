@@ -59,16 +59,13 @@ namespace RiseOn.Utils.UI {
         protected override void Start() {
             base.Start();
 
-            SetDirtyNextFrame().Forget();
-        }
+            SetDirtyNextFrame(this).Forget();
 
-        /// <summary>
-        /// The parent layout is not settled on the first frame, so the size is worked out once more on the next one.<br/>
-        /// Canceled when the object is destroyed first; a canceled UniTaskVoid logs nothing.
-        /// </summary>
-        private async UniTaskVoid SetDirtyNextFrame() {
-            await UniTask.DelayFrame(1, cancellationToken: destroyCancellationToken);
-            SetDirty();
+            // The first layout settles on the following frame.
+            static async UniTaskVoid SetDirtyNextFrame(AspectRatioFitterElement owner) {
+                await UniTask.DelayFrame(1, cancellationToken: owner.destroyCancellationToken);
+                owner.SetDirty();
+            }
         }
 
         #if UNITY_EDITOR

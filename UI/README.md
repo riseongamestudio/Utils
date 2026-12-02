@@ -4,12 +4,13 @@ Tiện ích cho UGUI: giữ tỉ lệ khung trong layout group, ép layout lồn
 lại cho đúng, và extension cho `Image`.
 
 Package `com.riseon.utils.ui`, namespace `RiseOn.Utils.UI`. Xây trên
-[RiseOn.Utils](../Core/README.md).
+[RiseOn.Utils](https://github.com/riseongamestudio/Utils/blob/main/Core/README.md).
 
 ## Mục lục
 
 - [Yêu cầu](#yêu-cầu)
 - [Cài đặt](#cài-đặt)
+- [Tổng quan](#tổng-quan)
 - [Hướng dẫn nhanh](#hướng-dẫn-nhanh)
 - [Thành phần](#thành-phần)
 - [Lịch sử thay đổi](#lịch-sử-thay-đổi)
@@ -21,7 +22,7 @@ Package `com.riseon.utils.ui`, namespace `RiseOn.Utils.UI`. Xây trên
 |---|---|---|
 | Unity 6000.3 | | Bản đang dùng để phát triển |
 | [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Attribute Inspector của các component |
-| [`com.riseon.utils`](../Core/README.md) 1.0.18 | Tự cài theo `package.json` | Undo, extension |
+| [`com.riseon.utils`](https://github.com/riseongamestudio/Utils/blob/main/Core/README.md) 1.0.18 | Tự cài theo `package.json` | Undo, extension |
 | `com.unity.ugui` 2.0.0 | Tự cài theo `package.json` | UGUI |
 | [`com.cysharp.unitask`](https://github.com/Cysharp/UniTask) 2.5.11 | Tự cài theo `package.json`, từ OpenUPM | Chờ frame trong `AspectRatioFitterElement` |
 
@@ -37,6 +38,7 @@ cài vào project trước. Thiếu Odin thì project báo một lỗi từ
 registry OpenUPM với scope `com.cysharp` vào `Packages/manifest.json`, rồi thêm package.
 `com.riseon.utils` và UniTask được kéo về tự động:
 
+<!-- riseon:self-install -->
 ```json
 {
   "scopedRegistries": [
@@ -56,6 +58,7 @@ registry OpenUPM với scope `com.cysharp` vào `Packages/manifest.json`, rồi 
   }
 }
 ```
+<!-- /riseon:self-install -->
 
 **Git URL**: phụ thuộc vẫn lấy theo version từ registry, nên manifest cần OpenUPM như ví
 dụ trên; `com.riseon.utils` lấy từ registry RiseOn, hoặc cài bằng git URL trước. Rồi
@@ -66,6 +69,10 @@ https://github.com/riseongamestudio/Utils.git?path=/UI
 ```
 
 **Thư mục local**: `"com.riseon.utils.ui": "file:D:/path/to/Utils/UI"`.
+
+## Tổng quan
+
+Dev dùng các component UI cho layout lồng nhau, vùng chặn raycast không cần hình và tiện ích RectTransform.
 
 ## Hướng dẫn nhanh
 

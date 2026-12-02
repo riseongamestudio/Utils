@@ -19,11 +19,6 @@ báo cho layout group kích thước tối thiểu tính theo tỉ lệ, để c
 3. Ở layout group cha, bật *Control Child Size* cho trục bị điều khiển: Height
    với *Width Controls Height*, Width với *Height Controls Width*.
 
-| Trường | Ý nghĩa |
-|---|---|
-| *Aspect Mode* | `WidthControlsHeight`: cao = rộng / tỉ lệ. `HeightControlsWidth`: rộng = cao × tỉ lệ |
-| *Aspect Ratio* | Rộng / cao, nhỏ nhất `0.0001` |
-
 Trục bị điều khiển được khóa trong Inspector của RectTransform (driven), như các
 component layout có sẵn.
 
