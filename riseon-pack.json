@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "repository": "riseongamestudio/Utils",
+  "packages": [
+    {
+      "name": "com.riseon.utils",
+      "path": "Core",
+      "namespace": "RiseOn.Utils"
+    },
+    {
+      "name": "com.riseon.utils.ui",
+      "path": "UI",
+      "namespace": "RiseOn.Utils.UI"
+    },
+    {
+      "name": "com.riseon.utils.renderers",
+      "path": "Renderers",
+      "namespace": "RiseOn.Utils.Renderers"
+    },
+    {
+      "name": "com.riseon.utils.network",
+      "path": "Network",
+      "namespace": "RiseOn.Utils.Network"
+    },
+    {
+      "name": "com.riseon.utils.litmotion",
+      "path": "LitMotion",
+      "namespace": "RiseOn.Utils.LitMotion"
+    }
+  ]
+}

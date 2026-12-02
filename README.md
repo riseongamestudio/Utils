@@ -15,14 +15,14 @@ UPM riêng, cài và đánh version độc lập.
 
 | Package | Tự cài theo `package.json` | Phải cài tay (không có trên UPM) |
 |---|---|---|
-| `com.riseon.utils` | `com.unity.modules.uielements` | [Odin Inspector](https://odininspector.com) |
+| `com.riseon.utils` | `com.unity.modules.uielements`, `com.unity.modules.physics2d`, `com.unity.modules.audio` | [Odin Inspector](https://odininspector.com) |
 | `com.riseon.utils.ui` | `com.riseon.utils`, `com.unity.ugui`, `com.cysharp.unitask` | Odin Inspector |
-| `com.riseon.utils.renderers` | `com.riseon.utils` | Odin Inspector |
-| `com.riseon.utils.network` | `com.unity.modules.unitywebrequest` | |
+| `com.riseon.utils.renderers` | `com.riseon.utils`, `com.unity.ugui`, `com.unity.modules.physics2d` | Odin Inspector |
+| `com.riseon.utils.network` | `com.unity.modules.unitywebrequest` | Odin Inspector |
 | `com.riseon.utils.litmotion` | `com.riseon.utils`, `com.annulusgames.lit-motion` | Odin Inspector |
 
 Odin là gói Asset Store nên không khai được trong `package.json`; cài nó vào project
-trước khi cài các package cần nó. UniTask (`com.cysharp.unitask`) và LitMotion
+trước khi cài mọi package trong repo. UniTask (`com.cysharp.unitask`) và LitMotion
 (`com.annulusgames.lit-motion`) có trên OpenUPM: thêm registry OpenUPM với scope `com.cysharp`,
 `com.annulusgames` thì chúng được kéo về cùng `com.riseon.utils.ui` và `com.riseon.utils.litmotion`.
 
