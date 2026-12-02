@@ -15,26 +15,42 @@ namespace RiseOn.Utils.Renderers {
 
         #endregion
 
-        [SerializeField, OnValueChanged(nameof(UpdateRdrPosFromPivot)), OnValueChanged(nameof(NormalizeRdrLocScale))]
+        [SerializeField, HideInInspector]
         private bool flipX, flipY;
 
+        [ShowInInspector]
         public override bool FlipX {
             get => flipX;
             set {
-                SetThisPropThenUpdate(ref flipX, value);
-                NormalizeRdrLocScale();
+                if (flipX == value) return;
+                TryApplyRdrLocScaleToThis();
+                this.RecordForUndo();
+                flipX = value;
+                ApplyFlip();
             }
         }
 
+        [ShowInInspector]
         public override bool FlipY {
             get => flipY;
             set {
-                SetThisPropThenUpdate(ref flipY, value);
-                NormalizeRdrLocScale();
+                if (flipY == value) return;
+                TryApplyRdrLocScaleToThis();
+                this.RecordForUndo();
+                flipY = value;
+                ApplyFlip();
             }
         }
-        
-        private void NormalizeRdrLocScale() => Rdr.transform.localScale = RdrNomLocScale;
+
+        private void ApplyFlip() {
+            this.MarkDirty();
+            if (Rdr == null) return;
+
+            Rdr.transform.RecordForUndo();
+            Rdr.transform.localScale = RdrNomLocScale;
+            UpdateRdrPosFromPivot();
+            UndoUtils.MarkDirty(this, Rdr.transform);
+        }
 
         protected override Vector3 RdrNomLocScale => new(
             FlipX ? -1 : 1

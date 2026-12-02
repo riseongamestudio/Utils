@@ -11,12 +11,12 @@ namespace RiseOn.Utils.Renderers {
 
         [SerializeField]
         private bool disableOnFirstEnable = true;
-        
+
         private bool executedDisableOnFirstEnable;
 
         [SerializeField, OnValueChanged(nameof(UpdatePosFromAnchor)), Required]
         private TRenderer target;
-        
+
         public TRenderer Target { get => target; set => SetPropThenUpdate(ref target, value); }
 
         [SerializeField, OnValueChanged(nameof(UpdatePosFromAnchor))]
@@ -27,9 +27,9 @@ namespace RiseOn.Utils.Renderers {
         [HideLabel, Indent, ShowIf(nameof(Anchor), SpriteAlignment.Custom)]
         [SerializeField, OnValueChanged(nameof(UpdatePosFromAnchor))]
         private Vector2 customAnchor = new(0.5f, 0.5f);
-        
+
         public Vector2 CustomAnchor { get => customAnchor; set => SetPropThenUpdate(ref customAnchor, value); }
-        
+
         private void SetPropThenUpdate<T>(ref T orgVal, T newVal) {
             if (EqualityComparer<T>.Default.Equals(orgVal, newVal)) return;
 
@@ -64,23 +64,23 @@ namespace RiseOn.Utils.Renderers {
             return false;
         }
 
-        private void UpdateRdrTrackingProps() {
-            prevTargetL2WMatrix = GetTargetL2WMatrix();
-            prevTargetSize      = GetTargetSize();
-            
-            transform.hasChanged = false;
-        }
-
-        private void LateUpdate() {
+        protected virtual void LateUpdate() {
             if (IsNeedUpdateRdrTrackingProps()) {
                 UpdatePosFromAnchor();
-                UpdateRdrTrackingProps();
+                UpdateRdrTrackingProps(this);
+            }
+
+            static void UpdateRdrTrackingProps(RendererAnchorer<TRenderer> context) {
+                context.prevTargetL2WMatrix = context.GetTargetL2WMatrix();
+                context.prevTargetSize      = context.GetTargetSize();
+
+                context.transform.hasChanged = false;
             }
         }
 
         #endregion
 
-        private void OnEnable() {
+        protected virtual void OnEnable() {
             if (this.IsPlaying()) {
                 UpdatePosFromAnchor();
 
@@ -112,7 +112,7 @@ namespace RiseOn.Utils.Renderers {
             });
 
             if (transform.position == newPos) return;
-            
+
             transform.RecordForUndo();
             transform.position = newPos;
             transform.MarkDirty();

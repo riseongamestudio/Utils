@@ -19,12 +19,6 @@ Hai bản cụ thể: `SpriteRendererAnchorer` (bám `SpriteRenderer`, tính c�
 Component chạy cả trong Edit mode, nên object bám theo ngay khi chỉnh trong
 Scene view.
 
-| Trường | Ý nghĩa |
-|---|---|
-| *Disable On First Enable* | Mặc định bật: lúc Play, căn vị trí một lần khi bật lần đầu rồi tự tắt để khỏi kiểm tra mỗi frame. Tắt đi nếu renderer đích di chuyển lúc chạy |
-| *Target* | Renderer đích |
-| *Anchor* / *Custom Anchor* | Điểm neo |
-
 Nút *Update Pos From Anchor* căn lại ngay. Từ code:
 
 ```csharp
@@ -40,3 +34,5 @@ anchorer.UpdatePosFromAnchor();               // căn lại khi cần
 - Tự làm bản cho renderer khác: kế thừa `RendererAnchorer<TRenderer>`, cài
   `GetTargetL2WMatrix()` (ma trận từ góc dưới trái khung ra world) và
   `GetTargetSize()`.
+
+Dev kế thừa và ghi đè `OnEnable` hoặc `LateUpdate` phải gọi hàm base để giữ cập nhật điểm neo.

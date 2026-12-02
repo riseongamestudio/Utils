@@ -5,12 +5,13 @@ renderer khác, đổi pivot sprite ngay trên object, raycaster cho EventSystem
 sắp theo thứ tự vẽ thật, và hàm đổi từng kênh màu của `SpriteRenderer`.
 
 Package `com.riseon.utils.renderers`, namespace `RiseOn.Utils.Renderers`. Xây
-trên [RiseOn.Utils](../Core/README.md).
+trên [RiseOn.Utils](https://github.com/riseongamestudio/Utils/blob/main/Core/README.md).
 
 ## Mục lục
 
 - [Yêu cầu](#yêu-cầu)
 - [Cài đặt](#cài-đặt)
+- [Tổng quan](#tổng-quan)
 - [Hướng dẫn nhanh](#hướng-dẫn-nhanh)
 - [Thành phần](#thành-phần)
 - [Lịch sử thay đổi](#lịch-sử-thay-đổi)
@@ -22,7 +23,9 @@ trên [RiseOn.Utils](../Core/README.md).
 |---|---|---|
 | Unity 6000.3 | | Bản đang dùng để phát triển |
 | [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Attribute và Inspector của các component |
-| [`com.riseon.utils`](../Core/README.md) 1.0.18 | Tự cài theo `package.json` | Undo, extension |
+| [`com.riseon.utils`](https://github.com/riseongamestudio/Utils/blob/main/Core/README.md) 1.0.18 | Tự cài theo `package.json` | Undo, extension |
+| `com.unity.ugui` 2.0.0 | Tự cài theo `package.json` | EventSystem và BaseRaycaster |
+| `com.unity.modules.physics2d` 1.0.0 | Tự cài theo `package.json` | Truy vấn Collider2D |
 
 "Tự cài" là Package Manager tự lấy theo version từ Unity Registry và các registry khai
 trong manifest, cả khi cài pack bằng git URL. Odin không có trên UPM nên phải cài vào
@@ -35,6 +38,7 @@ project trước. Thiếu Odin thì project báo một lỗi từ
 `Packages/manifest.json`, rồi thêm package. `com.riseon.utils` được kéo về tự
 động:
 
+<!-- riseon:self-install -->
 ```json
 {
   "scopedRegistries": [
@@ -49,6 +53,7 @@ project trước. Thiếu Odin thì project báo một lỗi từ
   }
 }
 ```
+<!-- /riseon:self-install -->
 
 **Git URL**: phụ thuộc vẫn lấy theo version từ registry: `com.riseon.utils` lấy từ
 registry RiseOn như ví dụ trên, hoặc cài bằng git URL trước. Rồi *Package Manager → + →
@@ -59,6 +64,10 @@ https://github.com/riseongamestudio/Utils.git?path=/Renderers
 ```
 
 **Thư mục local**: `"com.riseon.utils.renderers": "file:D:/path/to/Utils/Renderers"`.
+
+## Tổng quan
+
+Dev dùng renderer controller khi cần đổi pivot ở object cha; dev dùng anchorer để gắn object khác vào sprite và raycaster để nhận click theo thứ tự vẽ.
 
 ## Hướng dẫn nhanh
 

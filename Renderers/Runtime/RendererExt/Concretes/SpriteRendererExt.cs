@@ -29,8 +29,16 @@ namespace RiseOn.Utils.Renderers {
         }
 
         private Vector2 GetSize() => Rdr.size;
-        private void SetSize(Vector2 value) => Rdr.size = value;
-        public Vector2 Size { get => GetSize(); set => SetRdrPropThenUpdate(GetSize, SetSize, value); }
+        public Vector2 Size {
+            get => GetSize();
+            set {
+                SetRdrPropThenUpdate(GetSize, value => SetSize(this, value), value);
+
+                static void SetSize(SpriteRendererExt context, Vector2 value) {
+                    context.Rdr.size = value;
+                }
+            }
+        }
 
         #endregion
     }

@@ -7,10 +7,6 @@ namespace RiseOn.Utils.Renderers {
 
             return
                 Target.transform.localToWorldMatrix
-              * Matrix4x4.Scale(new(
-                    Target.flipX ? -1f : 1f,
-                    Target.flipY ? -1f : 1f,
-                    1f))
               * Matrix4x4.Translate(Target.localBounds.min.With(2, 0));
         }
 

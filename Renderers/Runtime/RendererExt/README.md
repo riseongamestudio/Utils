@@ -16,12 +16,6 @@ Hai bản cụ thể: `SpriteRendererExt` và `SpriteMaskExt`.
    Inspector của renderer con (sprite, màu, sorting...).
 3. Chọn *Pivot*.
 
-| *Pivot* | Ý nghĩa |
-|---|---|
-| `Unchanged` | Giữ pivot gốc của sprite |
-| `Center`, `TopLeft`, `Top`, `TopRight`, `Left`, `Right`, `BottomLeft`, `Bottom`, `BottomRight` | Điểm đó của sprite nằm đúng gốc tọa độ của object cha |
-| `Custom` | Nhập *Custom Pivot* theo tỉ lệ 0–1 của sprite |
-
 Pivot tính cả khi sprite bị lật. Trong Editor, đổi sprite, pivot gốc hay
 pixels-per-unit của sprite thì vị trí tự cập nhật. Lúc chạy, đổi qua property của
 component (`Sprite`, `FlipX`...) để vị trí được căn lại theo.
@@ -37,14 +31,6 @@ ext.Size   = new Vector2(2, 1);       // SpriteRendererExt: kích thước khi D
 ext.Rdr.color = Color.red;            // renderer con
 ```
 
-| Thành viên | Ý nghĩa |
-|---|---|
-| `Rdr` | Renderer con |
-| `Sprite`, `FlipX`, `FlipY` | Đổi trên renderer con rồi căn lại |
-| `DrawMode`, `Size` | Chỉ có ở `SpriteRendererExt` |
-| `Pivot`, `CustomPivot` | Pivot ghi đè |
-| `UpdateRdrPosFromPivot()` | Căn lại ngay (cũng là nút trong Inspector) |
-
 ## Lưu ý
 
 - Transform của object con bị khóa trong Inspector: rotation luôn 0, scale đổi
@@ -54,3 +40,8 @@ ext.Rdr.color = Color.red;            // renderer con
   bằng scale âm của object con.
 - Inspector báo lỗi khi thiếu renderer con (kèm nút tạo) và cảnh báo khi renderer
   không phải con trực tiếp (kèm nút sửa).
+
+Dev kế thừa `RendererExt` và ghi đè `Reset`, `OnEnable`, `LateUpdate`, `OnDisable`
+phải gọi hàm base để giữ căn vị trí và thu hồi trạng thái Inspector. Dev có thể
+viết cùng subclass cho Editor và Player; xử lý theo dõi và Inspector trong base
+chỉ chạy ở Editor.

@@ -40,15 +40,15 @@ namespace RiseOn.Utils.Renderers {
         protected void TryApplyRdrLocScaleToThis() {
             if (IsNeedApplyRdrLocScaleToThis()) {
                 UndoUtils.RecordForUndo(transform, Rdr.transform);
-                
+
                 transform.localScale     = Vector3.Scale(transform.localScale, Rdr.transform.localScale.Div(RdrNomLocScale));
                 Rdr.transform.localScale = RdrNomLocScale;
-                
+
                 UndoUtils.MarkDirty(transform, Rdr.transform);
             }
         }
 
-        private void Reset() {
+        protected virtual void Reset() {
             if (null == Rdr
              && null == (Rdr = transform.Find(nameof(Renderer))?.GetComponent<TRenderer>())) {
                 CreateRenderer();
@@ -126,50 +126,65 @@ namespace RiseOn.Utils.Renderers {
         private Vector2 prevPivotEditor;
         private float prevPpuEditor;
 
-        private bool IsNeedUpdateRdrTrackingProps() {
-            if (Rdr == null) return false;
-
-            if (Rdr.transform.hasChanged) return true;
-            if (Rdr.transform.localRotation != Quaternion.identity) return true;
-            if (IsNeedApplyRdrLocScaleToThis()) return true;
-
-            if (Sprite == null) return false;
-
-            if (Sprite.pivot != prevPivotEditor) return true;
-            if (!Mathf.Approximately(Sprite.pixelsPerUnit, prevPpuEditor)) return true;
-
-            return false;
-        }
-
-        private void UpdateRdrTrackingProps() {
-            if (Sprite != null) {
-                prevPivotEditor = Sprite.pivot;
-                prevPpuEditor   = Sprite.pixelsPerUnit;
-            }
-            
-            Rdr.transform.hasChanged = false;
-        }
-
-        private void LateUpdate() {
-            if (IsNeedUpdateRdrTrackingProps()) {
-                UpdateRdrPosFromPivot();
-                UpdateRdrTrackingProps();
-            }
-        }
-
         #endif
+
+        protected virtual void LateUpdate() {
+            #if UNITY_EDITOR
+
+            if (IsNeedUpdateRdrTrackingProps(this)) {
+                UpdateRdrPosFromPivot();
+                UpdateRdrTrackingProps(this);
+            }
+
+            static bool IsNeedUpdateRdrTrackingProps(RendererExt<TRenderer> context) {
+                if (context.Rdr == null) return false;
+
+                if (context.Rdr.transform.hasChanged) return true;
+                if (context.Rdr.transform.localRotation != Quaternion.identity) return true;
+                if (context.IsNeedApplyRdrLocScaleToThis()) return true;
+
+                if (context.Sprite == null) return false;
+
+                if (context.Sprite.pivot != context.prevPivotEditor) return true;
+                if (!Mathf.Approximately(context.Sprite.pixelsPerUnit, context.prevPpuEditor)) return true;
+
+                return false;
+            }
+
+            static void UpdateRdrTrackingProps(RendererExt<TRenderer> context) {
+                if (context.Sprite != null) {
+                    context.prevPivotEditor = context.Sprite.pivot;
+                    context.prevPpuEditor   = context.Sprite.pixelsPerUnit;
+                }
+
+                context.Rdr.transform.hasChanged = false;
+            }
+            #endif
+        }
 
         #endregion
 
-        private void OnEnable() {
+        protected virtual void OnEnable() {
             if (this.IsPlaying()) UpdateRdrPosFromPivot();
             else TryBlockRdrTransEditor();
+        }
+
+        protected virtual void OnDisable() {
+            #if UNITY_EDITOR
+
+            RestoreRdrFlags();
+            if (rdrEditor != null) {
+                DestroyImmediate(rdrEditor);
+                rdrEditor = null;
+            }
+
+            #endif
         }
 
         [Button]
         public void UpdateRdrPosFromPivot() {
             if (Rdr == null) return;
-            
+
             if (Rdr.transform.localRotation != Quaternion.identity) {
                 Rdr.transform.RecordForUndo();
                 Rdr.transform.localRotation = Quaternion.identity;
@@ -181,7 +196,7 @@ namespace RiseOn.Utils.Renderers {
             if (Sprite == null) return;
 
             if (Pivot is PivotOverrideMode.Unchanged) {
-                SetRdrLocPos(Vector3.zero);
+                SetRdrLocPos(Rdr, Vector3.zero);
                 return;
             }
 
@@ -199,18 +214,18 @@ namespace RiseOn.Utils.Renderers {
 
               , _ => throw new ArgumentOutOfRangeException()
             });
-            
+
             if (FlipX) locPos.x = -locPos.x;
             if (FlipY) locPos.y = -locPos.y;
 
-            SetRdrLocPos(locPos);
+            SetRdrLocPos(Rdr, locPos);
 
-            void SetRdrLocPos(Vector3 rdrLocPos) {
-                if (Rdr.transform.localPosition == rdrLocPos) return;
+            static void SetRdrLocPos(TRenderer renderer, Vector3 rdrLocPos) {
+                if (renderer.transform.localPosition == rdrLocPos) return;
 
-                Rdr.transform.RecordForUndo();
-                Rdr.transform.localPosition = rdrLocPos;
-                Rdr.transform.MarkDirty();
+                renderer.transform.RecordForUndo();
+                renderer.transform.localPosition = rdrLocPos;
+                renderer.transform.MarkDirty();
             }
         }
 
@@ -218,9 +233,18 @@ namespace RiseOn.Utils.Renderers {
         private void TryBlockRdrTransEditor() {
             #if UNITY_EDITOR
 
-            if (Rdr != null) {
-                Rdr.transform.hideFlags |= HideFlags.NotEditable;
-                Rdr.hideFlags           |= HideFlags.HideInInspector;
+            if (!isActiveAndEnabled || Application.isPlaying) {
+                RestoreRdrFlags();
+                return;
+            }
+
+            if (blockedRenderer != Rdr) RestoreRdrFlags();
+            if (Rdr != null && blockedRenderer == null) {
+                blockedRenderer = Rdr;
+                addedTransformFlags = HideFlags.NotEditable & ~Rdr.transform.hideFlags;
+                addedRendererFlags = HideFlags.HideInInspector & ~Rdr.hideFlags;
+                Rdr.transform.hideFlags |= addedTransformFlags;
+                Rdr.hideFlags |= addedRendererFlags;
             }
 
             #endif

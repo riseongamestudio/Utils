@@ -14,6 +14,7 @@ namespace RiseOn.Utils.Renderers {
         [SerializeField]
         private LayerMask eventMask = -1;
 
+        private readonly List<RaycastHit2D> rayHits = new();
         private readonly List<Collider2D> hits    = new();
         private readonly List<Entry>      entries = new();
 
@@ -44,13 +45,11 @@ namespace RiseOn.Utils.Renderers {
 
             if (cam == null || !cam.pixelRect.Contains(eventData.position)) return;
 
-            var point = (Vector2)cam.ScreenToWorldPoint(eventData.position);
-
-            // Match OverlapPointAll's default behavior: respect Physics2D.queriesHitTriggers.
-            var filter = new ContactFilter2D { useTriggers = Physics2D.queriesHitTriggers };
-            filter.SetLayerMask(eventMask);
-
-            var hitCount = Physics2D.OverlapPoint(point, filter, hits);
+            var ray = cam.ScreenPointToRay(eventData.position);
+            var distance = (cam.farClipPlane - cam.nearClipPlane) / Vector3.Dot(ray.direction, cam.transform.forward);
+            var hitCount = Physics2D.GetRayIntersection(ray, distance, rayHits, eventMask & cam.cullingMask);
+            hits.Clear();
+            for (var i = 0; i < hitCount; i++) hits.Add(rayHits[i].collider);
             if (hitCount == 0) return;
 
             if (hitCount > 1) {
@@ -70,7 +69,7 @@ namespace RiseOn.Utils.Renderers {
                     });
                 }
 
-                SortEntries();
+                SortEntries(entries);
 
                 for (var i = 0; i < hitCount; ++i) hits[i] = entries[i].Col;
             }
@@ -83,26 +82,33 @@ namespace RiseOn.Utils.Renderers {
                 resultAppendList.Add(new() {
                     gameObject     = hits[i].gameObject
                   , module         = this
-                  , worldPosition  = point
+                  , worldPosition  = PositionOf(hits[i], ray, rayHits)
                   , screenPosition = eventData.position
                   , displayIndex   = display
                   , index          = resultAppendList.Count
                 });
             }
-        }
 
-        // A few hits per query: insertion sort avoids List.Sort's Comparison wrapper allocation.
-        private void SortEntries() {
-            for (var i = 1; i < entries.Count; ++i) {
-                var cur = entries[i];
-                var j   = i - 1;
-
-                while (j >= 0 && Compare(entries[j].TF, entries[j].Start, entries[j].Count, cur.TF, cur.Start, cur.Count) > 0) {
-                    entries[j + 1] = entries[j];
-                    --j;
+            static Vector3 PositionOf(Collider2D collider, Ray ray, IReadOnlyList<RaycastHit2D> rayHits) {
+                for (var j = 0; j < rayHits.Count; j++) {
+                    if (rayHits[j].collider == collider) return ray.GetPoint(rayHits[j].distance);
                 }
+                throw new System.InvalidOperationException("Ray hit lost during sorting.");
+            }
 
-                entries[j + 1] = cur;
+            // A few hits per query: insertion sort avoids List.Sort's Comparison wrapper allocation.
+            static void SortEntries(List<Entry> entries) {
+                for (var i = 1; i < entries.Count; ++i) {
+                    var cur = entries[i];
+                    var j   = i - 1;
+
+                    while (j >= 0 && Compare(entries[j].TF, entries[j].Start, entries[j].Count, cur.TF, cur.Start, cur.Count) > 0) {
+                        entries[j + 1] = entries[j];
+                        --j;
+                    }
+
+                    entries[j + 1] = cur;
+                }
             }
         }
 
@@ -163,23 +169,23 @@ namespace RiseOn.Utils.Renderers {
                 // Full tie with no containment: the engine declares this order undefined — don't guess.
                 return 0;
             }
-        }
 
-        // A GO without a SpriteRenderer counts as having a virtual one (Default, order 0);
-        // a real renderer only beats a virtual one when every key ties.
-        private static void GetKey(SortingGroup group, Transform target, out int layerValue, out int order, out float z) {
-            if (group != null) {
-                layerValue = SortingLayer.GetLayerValueFromID(group.sortingLayerID);
-                order      = group.sortingOrder;
-                z          = group.transform.position.z;
-            } else if (target.TryGetComponent<SpriteRenderer>(out var renderer)) {
-                layerValue = SortingLayer.GetLayerValueFromID(renderer.sortingLayerID);
-                order      = renderer.sortingOrder;
-                z          = renderer.transform.position.z;
-            } else {
-                layerValue = 0;
-                order      = 0;
-                z          = target.position.z;
+            // A GO without a SpriteRenderer counts as having a virtual one (Default, order 0);
+            // a real renderer only beats a virtual one when every key ties.
+            static void GetKey(SortingGroup group, Transform target, out int layerValue, out int order, out float z) {
+                if (group != null) {
+                    layerValue = SortingLayer.GetLayerValueFromID(group.sortingLayerID);
+                    order      = group.sortingOrder;
+                    z          = group.transform.position.z;
+                } else if (target.TryGetComponent<SpriteRenderer>(out var renderer)) {
+                    layerValue = SortingLayer.GetLayerValueFromID(renderer.sortingLayerID);
+                    order      = renderer.sortingOrder;
+                    z          = renderer.transform.position.z;
+                } else {
+                    layerValue = 0;
+                    order      = 0;
+                    z          = target.position.z;
+                }
             }
         }
 

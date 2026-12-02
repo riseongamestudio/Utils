@@ -11,6 +11,18 @@ using Object = UnityEngine.Object;
 namespace RiseOn.Utils.Renderers {
     public partial class RendererExt<TRenderer> where TRenderer : Renderer {
         private UnityEditor.Editor rdrEditor;
+        private TRenderer blockedRenderer;
+        private HideFlags addedTransformFlags;
+        private HideFlags addedRendererFlags;
+
+        private void RestoreRdrFlags() {
+            if (blockedRenderer != null) {
+                blockedRenderer.transform.hideFlags &= ~addedTransformFlags;
+                blockedRenderer.hideFlags &= ~addedRendererFlags;
+            }
+            blockedRenderer = null;
+            addedTransformFlags = addedRendererFlags = HideFlags.None;
+        }
         private Object[] rdrTargets = new Object[1];
 
         private static readonly List<RendererExt<TRenderer>> validTargets = new(1);
@@ -78,13 +90,6 @@ namespace RiseOn.Utils.Renderers {
                     rdrEditor.serializedObject.ApplyModifiedProperties();
                     UpdateRdrPosFromPivot();
                 }
-            }
-        }
-
-        private void OnDisable() {
-            if (rdrEditor != null) {
-                DestroyImmediate(rdrEditor);
-                rdrEditor = null;
             }
         }
     }
