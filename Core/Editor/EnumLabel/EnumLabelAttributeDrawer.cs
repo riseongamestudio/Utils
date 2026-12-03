@@ -11,7 +11,7 @@ using UnityEngine;
 using Object = UnityEngine.Object;
 
 namespace RiseOn.Utils.Editor {
-    public sealed class EnumLabelAttributeDrawer : OdinAttributeDrawer<EnumLabelAttribute> {
+    internal sealed class EnumLabelAttributeDrawer : OdinAttributeDrawer<EnumLabelAttribute> {
         private const string ClearEnumTypeUndoName   = "Clear Enum Type";
         private const string ChangeEnumTypeUndoName  = "Change Enum Type";
         private const string ContextKeyPrefix        = "RiseOn.Utils.EnumLabel";

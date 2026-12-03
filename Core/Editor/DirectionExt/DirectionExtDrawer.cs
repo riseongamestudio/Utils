@@ -8,7 +8,7 @@ namespace RiseOn.Utils.Editor {
     /// Draws a <see cref="DirectionExt"/> on one row after its label: the direction, then, for a custom one, its angle.<br/>
     /// While the direction is <see cref="Direction.Custom"/>, an arrow sets the angle by dragging around it, next to a field for exact degrees.
     /// </summary>
-    public sealed class DirectionExtDrawer : OdinValueDrawer<DirectionExt> {
+    internal sealed class DirectionExtDrawer : OdinValueDrawer<DirectionExt> {
         // Each field keeps a 3px margin on its own side, so the space ahead of the arrow makes up for it.
         private const float ArrowGap = 6f;
         private const float FieldMargin = 3f;

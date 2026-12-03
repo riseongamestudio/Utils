@@ -15,7 +15,7 @@ namespace RiseOn.Utils.Editor {
     /// It draws nothing itself.
     /// </summary>
     [DrawerPriority(0, 0, 3001)]
-    public sealed class ReplaceTypeMenuDrawer<T> : OdinValueDrawer<T>, IDefinesGenericMenuItems where T : class {
+    internal sealed class ReplaceTypeMenuDrawer<T> : OdinValueDrawer<T>, IDefinesGenericMenuItems where T : class {
         // The field's value part on its first line, where its picker button is, taken while the field draws: the picker opens under it, as wide as it.
         private Rect field;
 

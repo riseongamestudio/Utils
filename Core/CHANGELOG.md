@@ -6,6 +6,21 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
+### Thêm
+
+- Dev tạo hướng Custom bằng `new DirectionExt(customAngle)` với góc tính bằng độ, ngược chiều kim đồng hồ từ phía phải; constructor public này được đưa vào cùng bản Core major tiếp theo.
+
+### Sửa
+
+- Dev thêm enum bằng SectionList khi multi-edit sẽ thêm vào từng target còn thiếu, giữ thứ tự enum và không tạo giá trị trùng; menu chọn các giá trị còn thiếu ở ít nhất một target, gộp alias cùng giá trị.
+- Dev dùng SectionList.New nhận factory theo từng owner khi bấm + hoặc chọn None; mỗi target nhận instance riêng và cùng một thao tác Undo/Redo.
+- Người cài Utils dùng hướng dẫn registry, Git hoặc local hiện hành; README bỏ trạng thái chờ phát hành 2.2.0 đã cũ.
+
+### Thay đổi API và nâng cấp
+
+- Dev nâng lên Core major tiếp theo không tham chiếu các implementation Editor đã chuyển thành internal: AllowGenericsAttributeDrawer/Processor, ChoiceEnumDrawer/PropertyDrawer, ValueDropdownChoiceDrawer, DirectionExtDrawer, EnumLabelAttributeDrawer, RecursiveFoldoutDrawer, ScriptFieldAttributeDrawer, ReplaceTypeMenuDrawer, SectionGroupAttributeDrawer, SectionListAttributeDrawer và SectionReferenceAttributeDrawer.
+- Dev tiếp tục dùng attribute trên dữ liệu để Odin/Unity chọn drawer; dùng menu Find References In Scene BETTER và Replace Component thay cho gọi FindReferencesTool/ReplaceComponentTool trực tiếp. Các base, hook và utility công khai khác giữ hợp đồng hiện tại.
+
 ## [3.0.0] - 2026-12-02
 
 ### Đồng bộ chung

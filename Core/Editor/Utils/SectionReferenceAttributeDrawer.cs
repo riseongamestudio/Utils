@@ -7,7 +7,7 @@ namespace RiseOn.Utils.Editor {
     // Generic, as Odin matches a drawer to the value's own class; above Odin's drawer for a [SerializeReference] value,
     // which would put a type picker on the bar.
     [DrawerPriority(DrawerPriorityLevel.SuperPriority)]
-    public sealed class SectionReferenceAttributeDrawer<T> : OdinAttributeDrawer<SectionReferenceAttribute, T> where T : class {
+    internal sealed class SectionReferenceAttributeDrawer<T> : OdinAttributeDrawer<SectionReferenceAttribute, T> where T : class {
         protected override void Initialize() {
             Section.Restore(Property);
         }

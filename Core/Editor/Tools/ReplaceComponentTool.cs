@@ -8,7 +8,7 @@ using UnityEditor;
 using Object = UnityEngine.Object;
 
 namespace RiseOn.Utils.Editor {
-    public static class ReplaceComponentTool {
+    internal static class ReplaceComponentTool {
         private static bool isHandlingCommand;
         private static int totalCommandAmount;
 
@@ -27,7 +27,7 @@ namespace RiseOn.Utils.Editor {
         /// Caution: References to the old component are only replaced within the currently active scene.
         /// </summary>
         [MenuItem("CONTEXT/Component/Replace Component")]
-        public static void ReplaceComponent(MenuCommand command) {
+        private static void ReplaceComponent(MenuCommand command) {
             if (!isHandlingCommand) {
                 isHandlingCommand  = true;
                 totalCommandAmount = Selection.gameObjects.Length;

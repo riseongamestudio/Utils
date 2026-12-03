@@ -7,7 +7,7 @@ namespace RiseOn.Utils.Editor {
     /// Odin's own foldouts, lists and custom drawers alike work so, with nothing to write in them.
     /// </summary>
     [DrawerPriority(DrawerPriorityLevel.SuperPriority)]
-    public sealed class RecursiveFoldoutDrawer : OdinDrawer {
+    internal sealed class RecursiveFoldoutDrawer : OdinDrawer {
         protected override void DrawPropertyLayout(GUIContent label) {
             var wasExpanded = Property.State.Expanded;
             CallNextDrawer(label);

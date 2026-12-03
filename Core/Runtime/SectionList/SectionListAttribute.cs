@@ -6,7 +6,7 @@ namespace RiseOn.Utils {
     /// Draws a list or array as a section of a settings page, the same bar, border and fold as <see cref="SectionGroupAttribute"/>'s, in place of Odin's list: + on the bar adds, x on a row removes, and a row's grip drags it to another place.<br/>
     /// Objects dragged onto the list from elsewhere, such as assets from the Project window, land between two items where they are let go: over a row's handle or x, the edge between two rows, or past the last; over a row's content they go to its fields, as an object field takes them.<br/>
     /// See <see cref="Drop"/>.<br/>
-    /// A list of an enum is a set: + offers only the values it lacks, a row keeps its value and shows its name, and the values keep the enum's order.<br/>
+    /// A list of an enum is a set: + offers each distinct value missing from at least one selected target and adds it only where missing, in enum order; a row keeps its value and shows its name.<br/>
     /// The bar takes the member's label and tooltip.
     /// </summary>
     [Conditional("UNITY_EDITOR")]

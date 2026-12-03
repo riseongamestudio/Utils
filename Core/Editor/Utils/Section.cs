@@ -596,7 +596,7 @@ namespace RiseOn.Utils.Editor {
     }
 
     /// <summary>Draws <see cref="SectionGroupAttribute"/> as a <see cref="Section"/>.</summary>
-    public sealed class SectionGroupAttributeDrawer : OdinGroupDrawer<SectionGroupAttribute> {
+    internal sealed class SectionGroupAttributeDrawer : OdinGroupDrawer<SectionGroupAttribute> {
         // The group's member drawn on the bar rather than in it.
         private InspectorProperty toggle;
 

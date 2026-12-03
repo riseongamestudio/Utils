@@ -13,7 +13,7 @@ namespace RiseOn.Utils.Editor {
     /// Odin's Change Type menu item opens its selector outside the field's drawing, so it keeps Odin's own selector.
     /// </summary>
     [DrawerPriority(0, 0, 3000)]
-    public sealed class AllowGenericsAttributeDrawer<TAttribute> : OdinAttributeDrawer<TAttribute> where TAttribute : AllowGenericsAttribute {
+    internal sealed class AllowGenericsAttributeDrawer<TAttribute> : OdinAttributeDrawer<TAttribute> where TAttribute : AllowGenericsAttribute {
         protected override bool CanDrawAttributeProperty(InspectorProperty property) {
             var type = property.ValueEntry?.BaseValueType;
             return type != null && !type.IsValueType && !typeof(Object).IsAssignableFrom(type);

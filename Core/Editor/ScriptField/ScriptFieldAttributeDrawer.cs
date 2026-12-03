@@ -11,7 +11,7 @@ namespace RiseOn.Utils.Editor {
     /// Ranked just above that TypeDrawer, which would otherwise draw the type picker in its place.
     /// </summary>
     [DrawerPriority(0, 0, 2002)]
-    public sealed class ScriptFieldAttributeDrawer<T> : OdinAttributeDrawer<ScriptFieldAttribute, T> where T : Type {
+    internal sealed class ScriptFieldAttributeDrawer<T> : OdinAttributeDrawer<ScriptFieldAttribute, T> where T : Type {
         protected override void DrawPropertyLayout(GUIContent label) {
             ScriptUtils.Field(EditorGUILayout.GetControlRect(label != null), label, ValueEntry.SmartValue);
         }

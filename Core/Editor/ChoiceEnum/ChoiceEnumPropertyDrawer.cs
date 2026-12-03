@@ -8,7 +8,7 @@ namespace RiseOn.Utils.Editor {
     /// Every enum field Unity draws, in an Inspector without Odin or by <see cref="EditorGUILayout.PropertyField(SerializedProperty)"/>, opens the pick window of <see cref="ChoiceFieldUtils"/> rather than the system menu, [Flags] ones as toggles.
     /// </summary>
     [CustomPropertyDrawer(typeof(Enum), true)]
-    public sealed class ChoiceEnumPropertyDrawer : PropertyDrawer {
+    internal sealed class ChoiceEnumPropertyDrawer : PropertyDrawer {
         public override void OnGUI(Rect position, SerializedProperty property, GUIContent label) {
             using var scope = new EditorGUI.PropertyScope(position, label, property);
             var rect = EditorGUI.PrefixLabel(position, scope.content);

@@ -5,14 +5,14 @@ using UnityEditor;
 using UnityEngine;
 
 namespace RiseOn.Utils.Editor {
-    public static class FindReferencesTool {
+    internal static class FindReferencesTool {
         [MenuItem("CONTEXT/Component/Find References In Scene BETTER")]
-        public static void FindReferences(MenuCommand command) {
+        private static void FindReferences(MenuCommand command) {
             FindAndSelectReferences(command.context as Component);
         }
 
         [MenuItem("GameObject/Find References In Scene BETTER")]
-        public static void FindReferencesGameObject(MenuCommand command) {
+        private static void FindReferencesGameObject(MenuCommand command) {
             FindAndSelectReferences(Selection.activeGameObject);
         }
 

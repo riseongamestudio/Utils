@@ -11,7 +11,7 @@ using Object = UnityEngine.Object;
 
 namespace RiseOn.Utils.Editor {
     /// <summary>Draws <see cref="SectionListAttribute"/>: a <see cref="Section"/> with the items as <see cref="SectionRows"/> rows.</summary>
-    public sealed class SectionListAttributeDrawer<TList, TElement> : OdinAttributeDrawer<SectionListAttribute, TList> where TList : IList<TElement> {
+    internal sealed class SectionListAttributeDrawer<TList, TElement> : OdinAttributeDrawer<SectionListAttribute, TList> where TList : IList<TElement> {
         private readonly SectionRows rows = new();
         private IOrderedCollectionResolver resolver;
         private bool set;
@@ -93,13 +93,12 @@ namespace RiseOn.Utils.Editor {
                 picked.Clear();
                 pickedObjects.Clear();
             }
-            foreach (var value in picked) Add(this, () => value);
+            foreach (var value in picked) Add(this, _ => value);
             picked.Clear();
             if (pickedObjects.Count > 0) {
-                var index = ValueEntry.SmartValue?.Count ?? 0;
                 foreach (var (obj, isNone) in pickedObjects) {
-                    if (isNone) resolver.QueueInsertAt(index++, Enumerable.Range(0, ValueEntry.ValueCount).Select(_ => (object) (newItem == null ? New() : newItem.GetValue())).ToArray());
-                    else if (Takes(this, obj)) resolver.QueueInsertAt(index++, Enumerable.Range(0, ValueEntry.ValueCount).Select(target => (object) take(obj, target)).ToArray());
+                    if (isNone) Add(this, target => newItem == null ? New() : newItem.GetValue(target));
+                    else if (Takes(this, obj)) Add(this, target => take(obj, target));
                 }
 
                 pickedObjects.Clear();
@@ -148,13 +147,13 @@ namespace RiseOn.Utils.Editor {
             static void DrawSection(SectionListAttributeDrawer<TList, TElement> context, Section section) {
                 var list = context.ValueEntry.SmartValue;
                 var choices = context.set
-                    ? ((TElement[]) Enum.GetValues(typeof(TElement))).Where(value => list == null || !list.Contains(value)).Select(value => new SearchChoice<TElement>(ChoiceFieldUtils.NameOf((Enum) (object) value), value)).ToList()
+                    ? ((TElement[]) Enum.GetValues(typeof(TElement))).Distinct().Where(value => context.ValueEntry.Values.Any(target => target == null || !target.Contains(value))).Select(value => new SearchChoice<TElement>(ChoiceFieldUtils.NameOf((Enum) (object) value), value)).ToList()
                     : null;
                 var pickAs = PickType(context);
                 SectionRows.AddButton(section, 0, context.item, choices, value => {
                     if (pickAs != null) Pick(context, section.ButtonRect(0), pickAs);
                     else if (context.set) context.picked.Add(value);
-                    else Add(context, context.newItem == null ? New : () => context.newItem.GetValue());
+                    else Add(context, target => context.newItem == null ? New() : context.newItem.GetValue(target));
                     if ((context.Attribute.Foldable || context.titleField != null) && pickAs == null) context.Property.State.Expanded = true;
                 });
                 if (!section.Open) return;
@@ -245,20 +244,24 @@ namespace RiseOn.Utils.Editor {
             }
 
             // A set's value goes where the enum orders it; any other item at the end.
-            static void Add(SectionListAttributeDrawer<TList, TElement> context, Func<TElement> make) {
+            static void Add(SectionListAttributeDrawer<TList, TElement> context, Func<int, TElement> make) {
                 if (!GUI.enabled) return;
 
-                var list  = context.ValueEntry.SmartValue;
-                var index = list?.Count ?? 0;
-                if (context.set) {
-                    var value = make();
-                    if (list != null && list.Contains(value)) return;
+                // Resolve and queue separately; Odin records all targets in the same Undo operation.
+                for (var target = 0; target < context.ValueEntry.ValueCount; target++) {
+                    var value = make(target);
+                    if (!context.set) {
+                        context.resolver.QueueAdd(value, target);
+                        continue;
+                    }
 
-                    index = list?.Count(other => Comparer<TElement>.Default.Compare(other, value) < 0) ?? 0;
+                    var list = context.ValueEntry.Values[target];
+                    if (list != null && list.Contains(value)) continue;
+
+                    var index = list?.Count(other => Comparer<TElement>.Default.Compare(other, value) < 0) ?? 0;
+                    context.resolver.QueueInsertAt(index, value, target);
                 }
 
-                // One each object edited, so no two share a new instance.
-                context.resolver.QueueInsertAt(index, Enumerable.Range(0, context.ValueEntry.ValueCount).Select(_ => (object) make()).ToArray());
                 RepaintUtils.Request();
             }
 

@@ -12,7 +12,7 @@ namespace RiseOn.Utils.Editor {
     /// Just above Odin's own drawer (2002); a list carrying it is still Odin's, which also adds its items.
     /// </summary>
     [DrawerPriority(0, 0, 2003)]
-    public sealed class ValueDropdownChoiceDrawer<T> : OdinAttributeDrawer<ValueDropdownAttribute, T> {
+    internal sealed class ValueDropdownChoiceDrawer<T> : OdinAttributeDrawer<ValueDropdownAttribute, T> {
         private ValueResolver<object> values;
 
         protected override bool CanDrawAttributeValueProperty(InspectorProperty property) {

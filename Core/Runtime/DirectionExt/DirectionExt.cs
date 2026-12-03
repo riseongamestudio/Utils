@@ -26,6 +26,15 @@ namespace RiseOn.Utils {
         }
 
         /// <summary>
+        /// Creates a custom direction from an angle in degrees counterclockwise from the right.
+        /// </summary>
+        /// <param name="customAngle">The angle in degrees counterclockwise from the right.</param>
+        public DirectionExt(float customAngle) {
+            direction = Direction.Custom;
+            this.customAngle = customAngle;
+        }
+
+        /// <summary>
         /// The direction as a vector of length 1.
         /// </summary>
         public Vector2 ToVector2() {

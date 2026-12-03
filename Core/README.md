@@ -35,9 +35,6 @@ lỗi từ `RiseOn.Utils.Requirements`.
 
 ## Cài đặt
 
-Bản 2.2.0 trong source đang chờ phát hành; dev thử source bằng thư mục local.
-Ví dụ registry bên dưới bám phiên bản manifest của source.
-
 **Registry RiseOn**: thêm registry RiseOn với scope `com.riseon` vào
 `Packages/manifest.json`, rồi thêm package:
 

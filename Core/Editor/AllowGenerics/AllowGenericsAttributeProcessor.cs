@@ -7,7 +7,7 @@ namespace RiseOn.Utils.Editor {
     /// <summary>
     /// Gives a field the <see cref="AllowGenericsAttribute"/> of the type it is declared as, unless the field has one of its own.
     /// </summary>
-    public sealed class AllowGenericsAttributeProcessor : OdinAttributeProcessor {
+    internal sealed class AllowGenericsAttributeProcessor : OdinAttributeProcessor {
         public override bool CanProcessSelfAttributes(InspectorProperty property) {
             return GetTypeAttribute(property.Info.TypeOfValue) != null;
         }
