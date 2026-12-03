@@ -49,7 +49,7 @@ lỗi từ `RiseOn.Utils.Requirements`.
     }
   ],
   "dependencies": {
-    "com.riseon.utils": "3.0.0"
+    "com.riseon.utils": "4.0.0"
   }
 }
 ```

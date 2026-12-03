@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-03
+
 ### Thêm
 
 - Dev tạo hướng Custom bằng `new DirectionExt(customAngle)` với góc tính bằng độ, ngược chiều kim đồng hồ từ phía phải; constructor public này được đưa vào cùng bản Core major tiếp theo.
