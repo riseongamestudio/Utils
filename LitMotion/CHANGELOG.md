@@ -6,6 +6,10 @@ Mọi thay đổi đáng kể của `com.riseon.utils.litmotion` được ghi �
 
 ## [Unreleased]
 
+### Thay đổi API và nâng cấp
+
+- Dev nâng lên LitMotion major tiếp theo không tham chiếu EaseExtDrawer đã chuyển thành internal; khai báo field EaseExt để Odin tự chọn drawer. API EaseExt và dữ liệu serialize giữ nguyên.
+
 ## [1.1.1] - 2026-12-03
 
 ### Đồng bộ chung
