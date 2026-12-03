@@ -179,9 +179,9 @@ namespace RiseOn.Utils.Network {
                     throw new InvalidOperationException($"NTP server '{ntpServer}' returned invalid stratum: {stratum} (expected 1-15).");
                 }
 
-                const int transmitTimestampOffset = 40;
-                long ntpSeconds  = ReadUInt32BigEndian(ntpData, transmitTimestampOffset);
-                long ntpFraction = ReadUInt32BigEndian(ntpData, transmitTimestampOffset + 4);
+                const int TransmitTimestampOffset = 40;
+                long ntpSeconds  = ReadUInt32BigEndian(ntpData, TransmitTimestampOffset);
+                long ntpFraction = ReadUInt32BigEndian(ntpData, TransmitTimestampOffset + 4);
 
                 if (ntpSeconds == 0) {
                     throw new InvalidOperationException($"NTP server '{ntpServer}' returned an empty transmit timestamp.");

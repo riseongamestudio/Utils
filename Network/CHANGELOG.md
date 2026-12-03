@@ -6,6 +6,10 @@ theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo
 
 ## [Unreleased]
 
+### Bảo trì
+
+- Người bảo trì dùng local const `TransmitTimestampOffset` theo PascalCase; giá trị, giao thức NTP và API giữ nguyên.
+
 ## [2.0.2] - 2026-12-03
 
 ### Đồng bộ chung
