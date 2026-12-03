@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
+## [4.0.1] - 2026-12-03
+
 ### Sửa
 
 - Dev kéo object lên header SectionList khi multi-edit sẽ thêm cuối từng danh sách, giữ thứ tự object và một thao tác Undo/Redo cho mọi target; thả giữa hàng dùng vị trí hợp lệ của từng danh sách.
