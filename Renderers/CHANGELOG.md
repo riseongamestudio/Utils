@@ -6,6 +6,10 @@ theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo
 
 ## [Unreleased]
 
+### Sửa
+
+- Dev dùng RenderOrder2DRaycaster cùng UI Screen Space Camera hoặc World Space nhận khoảng cách hit thật và sorting layer/order của SortingGroup gốc đang có hiệu lực; Với các raycaster có root hierarchy riêng, UI gần hơn thắng collider phía sau khi camera priority và sorting metadata bằng nhau; depth giữ thứ tự collider/SortingGroup. Dev có Canvas hoặc raycaster khác chung root hierarchy sẽ nhận lỗi trước khi thêm hit collider: chuyển Canvas/raycaster đó ra ngoài hierarchy chung và giữ nguyên camera được gán.
+
 ## [1.1.0] - 2026-12-03
 
 ### Đồng bộ chung

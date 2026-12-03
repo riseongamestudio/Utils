@@ -7,10 +7,13 @@ namespace RiseOn.Utils.Renderers {
     /// <summary>
     /// Replaces Physics2DRaycaster (remove the built-in one when attaching this, or hits get duplicated).<br/>
     /// Sorts hits by actual render order via the same core as <see cref="Compare"/>.<br/>
+    /// Other active raycasters must have separate hierarchy roots; they can share the same event camera.<br/>
     /// Where the engine leaves render order undefined, the comparison returns 0 — the data (SortingOrder) must disambiguate.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public class RenderOrder2DRaycaster : BaseRaycaster {
+        private const int NoSortingGroupID = -1;
+
         [SerializeField]
         private LayerMask eventMask = -1;
 
@@ -45,6 +48,16 @@ namespace RiseOn.Utils.Renderers {
 
             if (cam == null || !cam.pixelRect.Contains(eventData.position)) return;
 
+            // uGUI compares depth across modules sharing a root, mixing collider rank with graphic depth.
+            var root = rootRaycaster;
+            var modules = RaycasterManager.GetRaycasters();
+            for (var i = 0; i < modules.Count; i++) {
+                var module = modules[i];
+                if (module == null || module == this || !module.IsActive() || module.rootRaycaster != root) continue;
+
+                throw new System.InvalidOperationException($"RenderOrder2DRaycaster '{name}' and active raycaster '{module.name}' require separate hierarchy roots. Move the Canvas or other raycaster outside this raycaster's ancestor hierarchy; keep the same event camera assigned. Collider rank cannot be compared with another module's depth.");
+            }
+
             var ray = cam.ScreenPointToRay(eventData.position);
             var distance = (cam.farClipPlane - cam.nearClipPlane) / Vector3.Dot(ray.direction, cam.transform.forward);
             var hitCount = Physics2D.GetRayIntersection(ray, distance, rayHits, eventMask & cam.cullingMask);
@@ -77,21 +90,33 @@ namespace RiseOn.Utils.Renderers {
             var display = cam.targetDisplay;
 
             for (var i = 0; i < hitCount; ++i) {
-                // Unassigned sort fields stay 0: EventSystem's RaycastComparer ties on every earlier
-                // criterion and falls through to index, so the order produced here survives.
+                var hit = HitOf(hits[i], rayHits);
+                var target = hits[i].transform;
+                chainBuffer.Clear();
+                var count = BuildChain(target);
+                var group = count > 0 ? chainBuffer[0] : null;
+                target.TryGetComponent<SpriteRenderer>(out var renderer);
+
+                // The root check isolates collider rank from other modules' depth values.
                 resultAppendList.Add(new() {
                     gameObject     = hits[i].gameObject
                   , module         = this
-                  , worldPosition  = PositionOf(hits[i], ray, rayHits)
+                  , distance       = hit.distance
+                  , worldPosition  = ray.GetPoint(hit.distance)
+                  , worldNormal    = hit.normal
+                  , sortingLayer   = group != null ? group.sortingLayerID : renderer != null ? renderer.sortingLayerID : 0
+                  , sortingOrder   = group != null ? group.sortingOrder : renderer != null ? renderer.sortingOrder : 0
+                  , sortingGroupID = NoSortingGroupID
+                  , depth          = hitCount - i
                   , screenPosition = eventData.position
                   , displayIndex   = display
                   , index          = resultAppendList.Count
                 });
             }
 
-            static Vector3 PositionOf(Collider2D collider, Ray ray, IReadOnlyList<RaycastHit2D> rayHits) {
+            static RaycastHit2D HitOf(Collider2D collider, IReadOnlyList<RaycastHit2D> rayHits) {
                 for (var j = 0; j < rayHits.Count; j++) {
-                    if (rayHits[j].collider == collider) return ray.GetPoint(rayHits[j].distance);
+                    if (rayHits[j].collider == collider) return rayHits[j];
                 }
                 throw new System.InvalidOperationException("Ray hit lost during sorting.");
             }

@@ -35,3 +35,20 @@ Hàm so sánh dùng lại được cho việc khác:
 // âm nếu a vẽ sau b (a nằm trên)
 int order = RenderOrder2DRaycaster.Compare(a.transform, b.transform);
 ```
+
+## Dùng cùng UI hoặc raycaster khác
+
+Dev dùng UI Screen Space Camera hoặc World Space đặt Canvas có `GraphicRaycaster`
+ở hierarchy riêng với Camera chứa `RenderOrder2DRaycaster`, rồi gán Camera đó vào
+`Canvas.worldCamera`. Các raycaster vẫn dùng chung camera. Với camera priority và
+sorting layer/order bằng nhau, hit UI gần hơn được xét trước collider phía sau;
+thứ tự các collider vẫn theo renderer và SortingGroup.
+
+Dev nhận lỗi `require separate hierarchy roots` khi một raycaster đang hoạt động
+chia sẻ root với `RenderOrder2DRaycaster`. Đưa Canvas ra ngoài hierarchy Camera
+(ví dụ đặt cả hai làm object gốc của scene) và giữ camera đã gán. Nếu một object
+cha chung có raycaster, đưa Canvas ra ngoài cả nhánh cha đó. Với raycaster khác,
+tách hierarchy tương tự; gỡ raycaster nếu nó trùng nhiệm vụ với raycaster này.
+Dev cần sửa cấu hình trước khi nhận sự kiện: truy vấn gặp xung đột sẽ báo lỗi
+trước khi thêm hit collider. Kiểm tra cũng áp dụng khi bật hoặc đổi cha raycaster
+trong lúc chạy.
