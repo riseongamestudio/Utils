@@ -50,7 +50,7 @@ sẵn; nếu không, đặt *Internet Access* = *Require* trong Player Settings.
     }
   ],
   "dependencies": {
-    "com.riseon.utils.network": "2.0.2"
+    "com.riseon.utils.network": "2.0.3"
   }
 }
 ```
