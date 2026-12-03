@@ -212,7 +212,7 @@ namespace RiseOn.Utils.Editor {
                         if (type is EventType.DragPerform) {
                             DragAndDrop.AcceptDrag();
                             context.isBarLit = false;
-                            Drop(                            context, context.ValueEntry.SmartValue?.Count ?? 0, taken);
+                            Append(context, taken);
                         }
 
                         current.Use();
@@ -221,6 +221,15 @@ namespace RiseOn.Utils.Editor {
 
                 if (context.isBarLit) Section.DrawDropLight(GUILayoutUtility.GetLastRect());
                 if (context.isBarLit != wasLit) RepaintUtils.Request();
+
+                // Each owner appends to its own end; queued adds preserve the dragged order.
+                static void Append(SectionListAttributeDrawer<TList, TElement> context, IReadOnlyList<Object> objects) {
+                    foreach (var obj in objects) {
+                        for (var target = 0; target < context.ValueEntry.ValueCount; target++) context.resolver.QueueAdd(context.take(obj, target), target);
+                    }
+
+                    RepaintUtils.Request();
+                }
             }
 
             static bool Takes(SectionListAttributeDrawer<TList, TElement> context, Object obj) {
@@ -235,9 +244,9 @@ namespace RiseOn.Utils.Editor {
             static void Drop(SectionListAttributeDrawer<TList, TElement> context, int index, IReadOnlyList<Object> objects) {
                 if (!GUI.enabled) return;
 
-                for (var i = 0; i < objects.Count; i++) {
-                    var obj = objects[i];
-                    context.resolver.QueueInsertAt(index + i, Enumerable.Range(0, context.ValueEntry.ValueCount).Select(target => (object) context.take(obj, target)).ToArray());
+                for (var target = 0; target < context.ValueEntry.ValueCount; target++) {
+                    var start = Mathf.Clamp(index, 0, context.ValueEntry.Values[target]?.Count ?? 0);
+                    for (var i = 0; i < objects.Count; i++) context.resolver.QueueInsertAt(start + i, context.take(objects[i], target), target);
                 }
 
                 RepaintUtils.Request();

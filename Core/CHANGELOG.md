@@ -6,6 +6,11 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
+### Sửa
+
+- Dev kéo object lên header SectionList khi multi-edit sẽ thêm cuối từng danh sách, giữ thứ tự object và một thao tác Undo/Redo cho mọi target; thả giữa hàng dùng vị trí hợp lệ của từng danh sách.
+- Người bảo trì dùng local const PascalCase trong Section; giá trị, API và dữ liệu serialize giữ nguyên.
+
 ## [4.0.0] - 2026-12-03
 
 ### Thêm

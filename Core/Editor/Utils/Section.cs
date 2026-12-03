@@ -204,10 +204,10 @@ namespace RiseOn.Utils.Editor {
 
             // The arrow, the box, then the title, as Unity draws a toggled header such as a Volume override's: the arrow and the title fold, the box
             // alone turns the toggle, and turning it on opens the section. Written through the value entry, so it reaches every object edited, with undo.
-            // A shutting toggle keeps the section folded while off, its arrow greyed; mixed counts as on, as some of the objects use the section.
+            // A shutting toggle keeps the section folded while off, its arrow grayed; mixed counts as on, as some of the objects use the section.
             static bool ToggleTitle(Rect bar, int buttons, InspectorProperty property, InspectorProperty toggle, GUIContent title, bool shuts) {
-                const float arrow = 14;
-                const float box   = 16;
+                const float Arrow = 14;
+                const float Box   = 16;
                 var line   = RowContent(Title(bar, buttons), EditorGUIUtility.singleLineHeight);
                 var entry  = toggle.ValueEntry;
                 var locked = toggle.GetAttribute<ReadOnlyAttribute>() != null;
@@ -216,10 +216,10 @@ namespace RiseOn.Utils.Editor {
                 var shut   = shuts && !on && !mixed;
                 if (locked && toggle.GetAttribute<TooltipAttribute>() is { } why) title = new GUIContent(title.text, why.tooltip);
 
-                var check = new Rect(line.x + arrow, line.y, box, line.height);
+                var check = new Rect(line.x + Arrow, line.y, Box, line.height);
                 var text  = Rect.MinMaxRect(check.xMax + LabelGap, line.y, line.xMax, line.yMax);
                 bool open;
-                using (new EditorGUI.DisabledScope(shut)) open = Fold(new Rect(line.x, line.y, arrow, line.height), property.State.Expanded && !shut, GUIContent.none);
+                using (new EditorGUI.DisabledScope(shut)) open = Fold(new Rect(line.x, line.y, Arrow, line.height), property.State.Expanded && !shut, GUIContent.none);
                 var e = Event.current;
                 if (!shut && e.type is EventType.MouseDown && e.button == 0 && text.Contains(e.mousePosition)) {
                     open = !open;
@@ -246,17 +246,17 @@ namespace RiseOn.Utils.Editor {
             // The arrow, then the field, where a click edits rather than folds; the title's place past the field folds, as a title does.
             // Written through the value entry, so it reaches every object edited, with undo.
             static bool FieldTitle(Rect title, InspectorProperty property, InspectorProperty field) {
-                const float arrow = 14;
+                const float Arrow = 14;
                 var line = RowContent(title, EditorGUIUtility.singleLineHeight);
-                property.State.Expanded = Fold(new Rect(line.x, line.y, arrow, line.height), property.State.Expanded, GUIContent.none);
+                property.State.Expanded = Fold(new Rect(line.x, line.y, Arrow, line.height), property.State.Expanded, GUIContent.none);
 
                 // As wide as its text, at least as wide as most names need so that a list's names line up, and never closer than the inset to what follows on the bar,
                 // even where the column is narrower than that least.
-                const float least = 120;
+                const float Least = 120;
                 var entry  = field.ValueEntry;
                 var value  = entry.WeakSmartValue as string ?? "";
-                var width  = Mathf.Max(0, Mathf.Min(Mathf.Max(EditorStyles.textField.CalcSize(new GUIContent(value)).x + Inset, least), line.xMax - Inset - line.x - arrow));
-                var rect   = new Rect(line.x + arrow, line.y, width, line.height);
+                var width  = Mathf.Max(0, Mathf.Min(Mathf.Max(EditorStyles.textField.CalcSize(new GUIContent(value)).x + Inset, Least), line.xMax - Inset - line.x - Arrow));
+                var rect   = new Rect(line.x + Arrow, line.y, width, line.height);
                 var indent = EditorGUI.indentLevel;
                 EditorGUI.indentLevel    = 0;
                 EditorGUI.showMixedValue = entry.ValueState is PropertyValueState.PrimitiveValueConflict;
