@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
+## [4.0.2] - 2026-12-04
+
 ### Sửa
 
 - Dev đọc XML summary của ObjectSearchWindow dùng chính tả Anh Mỹ `labeled`.
