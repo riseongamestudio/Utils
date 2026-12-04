@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-04
+
 ### Thêm
 
 - Người viết picker truyền `tooltip` riêng cho từng `SearchChoice<T>`; dòng cây và
