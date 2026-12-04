@@ -15,12 +15,17 @@ public static class PauseReloadChecks {
     private static IDisposable gameplay;
     private static IDisposable audio;
     private static int frames;
-    private static string Output => Path.Combine(Directory.GetParent(Application.dataPath).Parent.FullName,
-#if PAUSE_RELOAD_FIXTURE
-        "r1-reload-custom.txt");
-#else
-        "r1-reload-default.txt");
-#endif
+    private static string Output {
+        get {
+            #if PAUSE_RELOAD_FIXTURE
+            return Path.Combine(Directory.GetParent(Application.dataPath).Parent.FullName, "r1-reload-custom.txt");
+            #endif
+
+            #pragma warning disable CS0162 // Unreachable code detected
+            return Path.Combine(Directory.GetParent(Application.dataPath).Parent.FullName, "r1-reload-default.txt");
+            #pragma warning restore CS0162 // Unreachable code detected
+        }
+    }
 
     public static void Run() {
         try {
