@@ -4,7 +4,38 @@ Mọi thay đổi đáng kể của `com.riseon.utils.ui` được ghi ở đây
 [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo
 [Semantic Versioning](https://semver.org/lang/vi/).
 
-## [Unreleased]
+## [2.0.0] - Chưa phát hành
+
+### Thêm
+
+- Dev đặt `SafeArea` trên container nội dung kéo giãn để tránh safe area theo từng
+  cạnh, Reference Orientation và Alignment tương ứng component uGUI 2.6. Poll
+  `UnityEngine.Device.Screen` mỗi frame nhận cả xoay 180° và đổi kích thước;
+  anchors theo tỉ lệ dùng được với các chế độ CanvasScaler.
+- SafeArea con tiêu thụ inset đã được cha áp, kể cả Alignment; các cạnh còn lại
+  tính theo phần màn hình của cha. Có test EditMode/PlayMode giả lập thiết bị,
+  lifecycle, nesting, driver, serialization và CanvasScaler.
+- README ghi rõ component tạm cho Unity 6000.3 và cách thay bằng
+  `UnityEngine.UI.SafeArea` khi lên Unity 6.7, gồm lưu ý prefab override và nesting.
+
+### Sửa
+
+- SafeArea giữ cạnh đã tắt theo biên panel cha khi panel trượt, kể cả khi Edges và
+  Alignment đều bằng 0. Chỉ các cạnh hiệu dụng chưa được cha tiêu thụ mới quy đổi
+  từ màn hình sang rect cha; cạnh do Alignment phản chiếu vẫn được áp dụng.
+- Test EditMode/PlayMode kiểm panel trượt hai chiều ngang/dọc, Top và không chọn
+  cạnh, Alignment, bridge chuyển động và Unity tìm custom editor của RaycastBlocker.
+
+### Đổi
+
+- `RaycastBlockerEditor` là chi tiết nội bộ (`internal`). Đây là thay đổi API nên
+  version nâng major; Unity vẫn tự chọn Inspector cho `RaycastBlocker`. Dev có
+  editor riêng cần kế thừa `UnityEditor.UI.GraphicEditor` và đăng ký CustomEditor
+  cho component của mình, thay vì tham chiếu hoặc kế thừa editor nội bộ của pack.
+
+- Phụ thuộc `com.riseon.utils` lên 4.0.2, bản Utils 4 mới nhất trên registry RiseOn
+  tại ngày 2026-12-04. Dev dùng project cài local/git cần cho phép resolve Utils 4;
+  các pack khác đang dùng Utils cũng cần tương thích API Utils 4.
 
 ## [1.1.0] - 2026-12-03
 

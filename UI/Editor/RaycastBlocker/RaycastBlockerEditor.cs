@@ -7,7 +7,7 @@ namespace RiseOn.Utils.UI.Editor {
     /// Color and material are hidden, since the blocker draws nothing.
     /// </summary>
     [CustomEditor(typeof(RaycastBlocker)), CanEditMultipleObjects]
-    public class RaycastBlockerEditor : GraphicEditor {
+    internal class RaycastBlockerEditor : GraphicEditor {
         public override void OnInspectorGUI() {
             serializedObject.Update();
             RaycastControlsGUI();

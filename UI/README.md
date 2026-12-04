@@ -1,7 +1,7 @@
 # RiseOn.Utils.UI
 
-Tiện ích cho UGUI: giữ tỉ lệ khung trong layout group, ép layout lồng nhau dựng
-lại cho đúng, và extension cho `Image`.
+Tiện ích cho UGUI: container safe area, giữ tỉ lệ khung trong layout group, ép layout
+lồng nhau dựng lại cho đúng, vùng chặn raycast và extension cho `Image`.
 
 Package `com.riseon.utils.ui`, namespace `RiseOn.Utils.UI`. Xây trên
 [RiseOn.Utils](https://github.com/riseongamestudio/Utils/blob/main/Core/README.md).
@@ -22,7 +22,7 @@ Package `com.riseon.utils.ui`, namespace `RiseOn.Utils.UI`. Xây trên
 |---|---|---|
 | Unity 6000.3 | | Bản đang dùng để phát triển |
 | [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Attribute Inspector của các component |
-| [`com.riseon.utils`](https://github.com/riseongamestudio/Utils/blob/main/Core/README.md) 1.0.18 | Tự cài theo `package.json` | Undo, extension |
+| [`com.riseon.utils`](https://github.com/riseongamestudio/Utils/blob/main/Core/README.md) 4.0.2 | Tự cài theo `package.json`, từ registry RiseOn | Undo, extension và công cụ Inspector |
 | `com.unity.ugui` 2.0.0 | Tự cài theo `package.json` | UGUI |
 | [`com.cysharp.unitask`](https://github.com/Cysharp/UniTask) 2.5.11 | Tự cài theo `package.json`, từ OpenUPM | Chờ frame trong `AspectRatioFitterElement` |
 
@@ -54,7 +54,7 @@ registry OpenUPM với scope `com.cysharp` vào `Packages/manifest.json`, rồi 
     }
   ],
   "dependencies": {
-    "com.riseon.utils.ui": "1.1.0"
+    "com.riseon.utils.ui": "2.0.0"
   }
 }
 ```
@@ -73,8 +73,17 @@ https://github.com/riseongamestudio/Utils.git?path=/UI
 ## Tổng quan
 
 Dev dùng các component UI cho layout lồng nhau, vùng chặn raycast không cần hình và tiện ích RectTransform.
+`SafeArea` là component **tạm cho Unity 6000.3**. Khi project lên Unity 6.7,
+dev chuyển sang `UnityEngine.UI.SafeArea` của uGUI 2.6 theo
+[hướng dẫn migration](Runtime/SafeArea/README.md#chuyển-sang-unity-67--ugui-26).
 
 ## Hướng dẫn nhanh
+
+**Nội dung tránh tai thỏ**: gắn `RiseOn.Utils.UI.SafeArea` lên container con kéo
+giãn kín cha, chọn Reference Orientation và bật các cạnh trong Edges. Giữ nền và
+lớp tối ở sibling tràn màn hình. Ví dụ thanh Widget chỉ bật Top cho nội dung;
+nền vẫn phủ vùng notch. SafeArea cha tiêu thụ từng cạnh để con không áp hai lần;
+CanvasScaler dùng được cả ba chế độ. [Cấu hình và giới hạn](Runtime/SafeArea/README.md).
 
 **Giữ tỉ lệ khung trong layout group**: thêm `AspectRatioFitterElement` vào
 phần tử con, đặt *Aspect Ratio*, bật *Control Child Size* cho trục bị điều khiển
@@ -100,6 +109,7 @@ icon.SetColorA(0.5f);
 
 | Thành phần | Việc | Chi tiết |
 |---|---|---|
+| `SafeArea` (tạm) | Container theo safe area, từng cạnh, xoay hướng, căn giữa và tiêu thụ inset cha | [Runtime/SafeArea](Runtime/SafeArea/README.md) |
 | `AspectRatioFitterElement` | Layout element giữ tỉ lệ khung | [Runtime/AspectRatioFitterElement](Runtime/AspectRatioFitterElement/README.md) |
 | `RebuildLayoutFixer` | Ép layout dựng lại khi bật | [Runtime/RebuildLayoutFixer](Runtime/RebuildLayoutFixer/README.md) |
 | `RaycastBlocker` | Vùng trong suốt chặn raycast | [Runtime/RaycastBlocker](Runtime/RaycastBlocker/README.md) |
