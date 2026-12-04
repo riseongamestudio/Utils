@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
+## [4.2.0] - 2026-12-05
+
 ### Thêm
 
 - Dev viết UI runtime, mô phỏng hoặc Settings bằng UI Toolkit dùng `IconElement`
