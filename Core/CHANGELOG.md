@@ -6,6 +6,20 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
+### Thêm
+
+- Dev viết UI runtime, mô phỏng hoặc Settings bằng UI Toolkit dùng `IconElement`
+  với `IconShape`, `style.color` và `DiskColor` để vẽ icon có đầu nét tròn, scale
+  theo vùng nội dung và đĩa tròn tùy chọn, không phụ thuộc glyph của font.
+- Người bảo trì dùng định nghĩa path internal chung cho UI Toolkit và uGUI qua
+  friend assembly Utils.UI; test EditMode kiểm tâm, bounds và bề rộng nét.
+- Người phát hành chọn minor **4.2.0** cho API icon bổ sung; call site cũ giữ nguyên.
+
+### Sửa
+
+- Dev đặt tint bán trong suốt cho `IconElement` nhận alpha đều tại giao điểm
+  các nét; đầu nét và góc nối vẫn tròn.
+
 ## [4.1.0] - 2026-12-04
 
 ### Thêm

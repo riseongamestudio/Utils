@@ -2,7 +2,8 @@
   "name": "RiseOn.Utils.Tests",
   "rootNamespace": "RiseOn.Utils.Tests",
   "references": [
-    "RiseOn.Utils.Editor"
+    "RiseOn.Utils.Editor",
+    "RiseOn.Utils"
   ],
   "includePlatforms": [
     "Editor"

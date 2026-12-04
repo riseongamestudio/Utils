@@ -13,6 +13,7 @@ Package `com.riseon.utils`, namespace `RiseOn.Utils`.
 - [Tổng quan](#tổng-quan)
 - [Hướng dẫn nhanh](#hướng-dẫn-nhanh)
   - [Singleton](#singleton)
+  - [Icon vector](#icon-vector)
   - [Utils](#utils)
   - [Sửa dữ liệu trong Editor](#sửa-dữ-liệu-trong-editor)
   - [Tool Editor](#tool-editor)
@@ -108,6 +109,37 @@ public class Spawner : MonoBehaviour {
 Singleton còn truy cập được qua interface (`IAudio.Ins`), có tùy chọn
 `DontDestroyOnLoad` và cách xử lý bản trùng. Chi tiết:
 [Singleton](Runtime/Singleton/README.md).
+
+### Icon vector
+
+Dev viết UI Toolkit trong runtime, giả lập Editor hoặc Settings dùng
+`IconElement` từ `RiseOn.Utils`. Dev đặt `style.width`/`style.height` theo layout;
+icon nằm giữa hình vuông lớn nhất trong content rect và nhận màu từ `style.color`
+(kể cả màu kế thừa từ cha và alpha bán trong suốt tại giao điểm nét). Dev đặt `DiskColor` khi cần nền đĩa tròn.
+
+```csharp
+var done = new IconElement(IconShape.Check) { DiskColor = new Color(0.13f, 0.63f, 0.32f) };
+done.style.width = 48;
+done.style.height = 48;
+done.style.color = Color.white;
+root.Add(done);
+```
+
+Dev dùng UXML tạo `RiseOn.Utils.IconElement` và đặt `shape`, `disk-color`;
+dev dùng USS đặt `color`, `width`, `height`. Icon chỉ vẽ, mặc định bỏ qua pointer;
+dev đặt nó trong Button có tooltip/tên phù hợp cho thao tác.
+
+Dev chọn `Check`, `Close`, `Clock`, `ChevronRight`, `ChevronLeft`, `ArrowUp`,
+`ArrowDown`, `ArrowRight`, `MoveVertical`, `TriangleRight` hoặc `TriangleDown`.
+Dev đặt `DiskColor = Color.clear` để chỉ vẽ nét. Các icon dùng path chuẩn hóa,
+nét tròn và khử răng cưa của
+[Painter2D](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/UIElements.Painter2D.html).
+
+Dev viết IMGUI dùng `Section.Icon`/`Section.IconButton` với Odin `SdfIconType`
+([hướng dẫn](Editor/Utils/README.md)).
+Dev viết uGUI dùng `IconGraphic` trong
+[Utils.UI](https://github.com/riseongamestudio/Utils/blob/main/UI/README.md#icon-vector).
+Người viết nội dung giữ rating, dấu rút gọn và các ký tự có nghĩa trong câu chữ.
 
 ### Utils
 
