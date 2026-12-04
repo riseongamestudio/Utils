@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-12-05
+
 ### Thay đổi
 
 - Dev dùng Singleton nhận đăng ký `ISingleton<T>` có kiểu từ source generator,
