@@ -6,12 +6,14 @@ Mọi thay đổi đáng kể của `com.riseon.utils.ui` được ghi ở đây
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-05
+
 ### Thêm
 
 - Dev cần icon uGUI dùng `IconGraphic` với `IconShape`, `color` và `DiskColor`;
   shader đọc path của Core, khử răng cưa theo pixel và hỗ trợ Mask/RectMask2D.
-- Người phát hành chọn minor **2.1.0**, thay dependency Core `file:` bằng version
-  minor chứa bộ icon trước khi phát hành. Dev local dùng Core cùng checkout.
+- Dev cài Core **4.2.0** từ registry để dùng bộ icon chung; UI thêm API tương thích
+  nên dùng minor **2.1.0**.
 
 ### Kiểm
 
