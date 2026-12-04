@@ -26,6 +26,11 @@
       "name": "com.riseon.utils.litmotion",
       "path": "LitMotion",
       "namespace": "RiseOn.Utils.LitMotion"
+    },
+    {
+      "name": "com.riseon.utils.pause",
+      "path": "Pause",
+      "namespace": "RiseOn.Utils.Pause"
     }
   ]
 }

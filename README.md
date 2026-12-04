@@ -1,6 +1,6 @@
 # RiseOn Utils
 
-Các package tiện ích dùng chung của RiseOn cho Unity. Mỗi thư mục là một package
+Dev chọn và cài các package tiện ích dùng chung của RiseOn cho Unity. Mỗi thư mục là một package
 UPM riêng, cài và đánh version độc lập.
 
 | Thư mục | Package | Nội dung |
@@ -9,6 +9,7 @@ UPM riêng, cài và đánh version độc lập.
 | [UI](UI/README.md) | `com.riseon.utils.ui` | Tiện ích UGUI |
 | [Renderers](Renderers/README.md) | `com.riseon.utils.renderers` | Tiện ích SpriteRenderer, SpriteMask, thứ tự vẽ 2D |
 | [Network](Network/README.md) | `com.riseon.utils.network` | Giờ từ mạng, kiểm tra có internet thật không |
+| [Pause](Pause/README.md) | `com.riseon.utils.pause` | Handle pause gameplay và âm thanh độc lập |
 | [LitMotion](LitMotion/README.md) | `com.riseon.utils.litmotion` | Tiện ích LitMotion: `EaseExt` |
 
 ## Phụ thuộc
@@ -19,6 +20,7 @@ UPM riêng, cài và đánh version độc lập.
 | `com.riseon.utils.ui` | `com.riseon.utils`, `com.unity.ugui`, `com.cysharp.unitask` | Odin Inspector |
 | `com.riseon.utils.renderers` | `com.riseon.utils`, `com.unity.ugui`, `com.unity.modules.physics2d` | Odin Inspector |
 | `com.riseon.utils.network` | `com.unity.modules.unitywebrequest` | Odin Inspector |
+| `com.riseon.utils.pause` | `com.riseon.utils`, `com.unity.modules.audio` | Odin Inspector |
 | `com.riseon.utils.litmotion` | `com.riseon.utils`, `com.annulusgames.lit-motion` | Odin Inspector |
 
 Odin là gói Asset Store nên không khai được trong `package.json`; cài nó vào project
@@ -36,7 +38,7 @@ chi tiết nằm trong README của từng package.
 Mỗi package có version riêng trong `package.json`. Tag có tiền tố tên package để
 phân biệt trong cùng repo: `com.riseon.utils/1.0.0`, `com.riseon.utils.ui/1.0.0`,
 `com.riseon.utils.renderers/1.0.0`, `com.riseon.utils.network/1.0.0`,
-`com.riseon.utils.litmotion/1.0.0`.
+`com.riseon.utils.litmotion/1.0.0`, `com.riseon.utils.pause/1.0.0`.
 
 ## Giấy phép
 

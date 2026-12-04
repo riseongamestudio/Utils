@@ -1,0 +1,21 @@
+# Changelog
+
+Nhật ký dành cho người cài và nâng cấp, theo Keep a Changelog.
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-04
+
+### Thêm
+
+- Cung cấp hai seam pause độc lập cho gameplay và âm thanh; Pause hoạt động mọi nền tảng, EditorPause chỉ có hiệu lực trong Editor.
+- Giữ yêu cầu bằng IDisposable, khôi phục sau handle cuối và vô hiệu hóa handle của phiên Play cũ, kể cả khi tắt domain reload.
+- Đăng ký một hiện thực mỗi seam bằng source generator; chặn hiện thực không hợp lệ hoặc trùng trước Play/build, cảnh báo ghi trực tiếp timeScale/listener.
+- Cung cấp trang Project Settings > RiseOn > Pause để xem hiện thực và thử pause trong Play.
+
+
+### Sửa
+
+- Dev sửa script trong Play được khôi phục trạng thái gameplay/audio trước assembly reload và dùng lại đăng ký handler sinh sẵn sau reload; owner cần pause tiếp lấy handle mới.
+- Dev bắt lỗi OnResume có thể lấy yêu cầu mới an toàn: Dispose lại handle đã tiêu thụ không thả yêu cầu mới. Lỗi kiểm trạng thái trước release vẫn cho phép sửa rồi thử Dispose lại.
+- Dev duyệt repo tìm thấy Pause cùng dependency và tag riêng trong README gốc.
