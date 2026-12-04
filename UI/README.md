@@ -105,10 +105,37 @@ using RiseOn.Utils.UI;
 icon.SetColorA(0.5f);
 ```
 
+## Icon vector
+
+Dev viết uGUI gắn `RiseOn.Utils.UI.IconGraphic` vào RectTransform, chọn `Shape`
+và đặt `color` cho nét. Dev đặt `DiskColor` để thêm nền đĩa tròn; màu trong suốt
+chỉ vẽ nét. Icon giữ hình tròn khi RectTransform rộng/cao khác nhau.
+
+```csharp
+var icon = gameObject.AddComponent<IconGraphic>();
+icon.Shape = IconShape.Close;
+icon.color = Color.white;
+icon.DiskColor = Color.red;
+icon.raycastTarget = false;
+```
+
+Dev dùng `using RiseOn.Utils; using RiseOn.Utils.UI;` cho ví dụ trên. Dev đặt icon
+trong Button khi cần tương tác; pack không tạo EventSystem. Dev có sẵn Mask hoặc
+RectMask2D tiếp tục dùng chúng. Icon tự cấp material/shader; mỗi component có
+material riêng để đổi hình/màu nền độc lập, nên dev cân nhắc số lượng icon khi
+tối ưu batching Canvas. Shader được đóng gói trong Resources để có trong build.
+
+Dev viết UI Toolkit dùng `IconElement` từ Core
+([hướng dẫn Core](https://github.com/riseongamestudio/Utils/blob/main/Core/README.md#icon-vector));
+dev viết IMGUI dùng Section.Icon/IconButton có sẵn. Người bảo trì giữ định nghĩa
+path ở Core, để hai renderer có cùng hình học. Dev local dùng dependency Core
+`file:` trong checkout này; người phát hành đổi sang version Core chứa API icon.
+
 ## Thành phần
 
 | Thành phần | Việc | Chi tiết |
 |---|---|---|
+| `IconGraphic` | Icon vector chung với Core, màu nét và đĩa tròn tùy chọn | [Icon vector](#icon-vector) |
 | `SafeArea` (tạm) | Container theo safe area, từng cạnh, xoay hướng, căn giữa và tiêu thụ inset cha | [Runtime/SafeArea](Runtime/SafeArea/README.md) |
 | `AspectRatioFitterElement` | Layout element giữ tỉ lệ khung | [Runtime/AspectRatioFitterElement](Runtime/AspectRatioFitterElement/README.md) |
 | `RebuildLayoutFixer` | Ép layout dựng lại khi bật | [Runtime/RebuildLayoutFixer](Runtime/RebuildLayoutFixer/README.md) |

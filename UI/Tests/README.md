@@ -1,4 +1,4 @@
-# Kiểm SafeArea
+# Kiểm Utils.UI
 
 Người bảo trì cài Odin, Unity Test Framework 1.6 và thêm
 `"testables": ["com.riseon.utils.ui"]` vào manifest project thử. Bật
@@ -20,3 +20,9 @@ PlayMode kiểm polling qua frame, bounds Canvas Camera và các chế độ Can
 
 Thiết bị thật, Device Simulator UI và camera viewport một phần không được chứng
 nhận bởi các test này. Khi nâng uGUI, xem hướng dẫn migration trong README SafeArea.
+
+Người bảo trì kiểm icon với graphics bật (bỏ `-nographics`) ở PlayMode.
+`IconRenderingTests` render UI Toolkit/uGUI vào texture, kiểm tint alpha 0,5
+tại giao điểm và giữa nhánh của Close, Clock, ArrowUp/Down/Right, MoveVertical
+trên nền sáng/tối. Test này được đánh dấu Ignore khi dùng graphics device Null;
+người bảo trì phải chạy lượt có graphics để xác minh pixel.

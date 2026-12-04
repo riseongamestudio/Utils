@@ -3,6 +3,7 @@
   "rootNamespace": "RiseOn.Utils.UI.Tests.PlayMode",
   "references": [
     "RiseOn.Utils.UI",
+    "RiseOn.Utils",
     "RiseOn.Utils.UI.Tests.Shared",
     "Unity.ugui"
   ],

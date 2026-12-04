@@ -4,7 +4,8 @@
   "references": [
     "RiseOn.Utils.UI",
     "RiseOn.Utils.UI.Tests.Shared",
-    "Unity.ugui"
+    "Unity.ugui",
+    "RiseOn.Utils"
   ],
   "includePlatforms": [
     "Editor"
