@@ -416,7 +416,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             }
 
             /// <summary>
-            /// One child per component, labelled with the object it sits on.<br/>
+            /// One child per component, labeled with the object it sits on.<br/>
             /// Repeated types on the same object get an index, like "Collider (1)".
             /// </summary>
             static void AddComponentNodes(SearchNode groupNode, List<Component> components, Func<Component, string> nameOf, string path) {
