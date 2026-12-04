@@ -6,6 +6,11 @@ Ba cửa sổ tìm kiếm dạng cây, gọi được từ drawer hay editor win
 bằng UI Toolkit: danh sách chỉ dựng những dòng đang hiện, nên vài nghìn mục vẫn
 cuộn mượt. Namespace `RiseOn.Utils.Editor.SearchWindow`.
 
+Người viết picker có thể truyền `tooltip:` vào `SearchChoice<T>` để giải thích
+từng dòng bằng văn bản thuần. Tooltip dùng chung khi duyệt cây và tìm kiếm; bỏ
+qua tham số thì dùng label đã loại thẻ định dạng. Tooltip riêng không diễn giải
+rich text.
+
 ```csharp
 using RiseOn.Utils.Editor.SearchWindow;
 

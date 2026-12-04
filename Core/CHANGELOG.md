@@ -6,6 +6,13 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
+### Thêm
+
+- Người viết picker truyền `tooltip` riêng cho từng `SearchChoice<T>`; dòng cây và
+  kết quả tìm kiếm dùng cùng tooltip thuần văn bản. Bỏ qua tham số này thì tooltip
+  dùng label đã loại thẻ định dạng. API gọi hiện có giữ nguyên.
+- Người phát hành dùng minor **4.1.0** cho tham số tùy chọn mới.
+
 ## [4.0.2] - 2026-12-04
 
 ### Sửa

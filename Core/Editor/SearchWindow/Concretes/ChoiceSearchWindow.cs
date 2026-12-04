@@ -175,6 +175,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                     var node  = choice.IsNone || choice.Value == null
                         ? ConstructNoneNode(name)
                         : new SearchNode { Label = name, LabelSearch = choice.LabelSearch, Data = choice.Value, IconLoader = choice.Icon };
+                    node.Tooltip        = choice.Tooltip;
                     node.DisabledReason = choice.DisabledReason;
                     node.HasNextStep    = choice.HasNextStep;
                     node.ActionLabel    = choice.ActionLabel;

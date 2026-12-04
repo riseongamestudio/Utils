@@ -29,6 +29,9 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         /// <summary>Row text while searching, when it should say more than <see cref="Label"/>. Rich text is allowed.</summary>
         public string LabelSearch;
 
+        /// <summary>Plain text shown when hovering this row; null uses the label without formatting tags.</summary>
+        public string Tooltip;
+
         /// <summary>
         /// What search ranks first, usually the object's name and type.<br/>
         /// A match only in the rest of the label (a path, a namespace) ranks below it.<br/>

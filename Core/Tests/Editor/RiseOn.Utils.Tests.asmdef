@@ -1,0 +1,17 @@
+{
+  "name": "RiseOn.Utils.Tests",
+  "rootNamespace": "RiseOn.Utils.Tests",
+  "references": [
+    "RiseOn.Utils.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "defineConstraints": [
+    "ODIN_INSPECTOR"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}

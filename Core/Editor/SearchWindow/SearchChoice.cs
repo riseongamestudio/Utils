@@ -27,6 +27,9 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         /// </summary>
         public readonly string LabelSearch;
 
+        /// <summary>Plain text shown when hovering this row; null uses the label without formatting tags.</summary>
+        public readonly string Tooltip;
+
         /// <summary>
         /// Loads the icon of the folder the choice sits in, such as a GameObject's for the folder of its types; the first choice of a folder that gives one sets it, and a folder none gives one to shows a folder.
         /// </summary>
@@ -42,12 +45,13 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         public readonly Action Action;
 
         public SearchChoice(string path, T value, string disabledReason = null, Func<Texture2D> icon = null, string labelSearch = null, Func<Texture2D> folderIcon = null, bool hasNextStep = false,
-                            string actionLabel = null, Action action = null) {
+                            string actionLabel = null, Action action = null, string tooltip = null) {
             Path           = path;
             Value          = value;
             DisabledReason = disabledReason;
             Icon           = icon;
             LabelSearch    = labelSearch;
+            Tooltip        = tooltip;
             FolderIcon     = folderIcon;
             HasNextStep    = hasNextStep;
             ActionLabel    = action == null ? null : actionLabel;

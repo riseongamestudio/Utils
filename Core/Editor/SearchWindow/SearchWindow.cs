@@ -1781,7 +1781,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                 index = owner.VisualOf(index);
                 var item = owner.Items[index];
                 row.userData = index;
-                row.tooltip  = item.PlainLabel;
+                row.tooltip  = item.Tooltip ?? item.PlainLabel;
                 row.EnableInClassList(Uss.SelectedRow, index == owner.SelectedIndex);
                 row.EnableInClassList(Uss.DisabledRow, item.DisabledReason != null);
 
