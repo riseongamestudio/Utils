@@ -373,3 +373,7 @@ Dev chọn enum lồng trong generic type đã đóng sẽ đổi member trên m
 của cùng định nghĩa enum. Dev đổi source sau preview phải lấy preview mới. Helper dùng ngữ
 cảnh compile Editor hiện tại; dev kiểm riêng nhánh preprocessor và assembly bị
 loại khỏi ngữ cảnh đó. Lỗi compiler/tool được báo lên caller, không thay bằng regex.
+
+Dev gọi Preview xử lý `TimeoutException` khi tiến trình compiler/tool vượt quá
+60 giây và bị kết thúc; nếu kết thúc thất bại, `InnerException` chứa lỗi gốc.
+Tiến trình tự thoát ở biên thời gian chờ trả kết quả theo exit code và output thật.

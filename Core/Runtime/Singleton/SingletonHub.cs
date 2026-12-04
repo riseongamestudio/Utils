@@ -12,21 +12,25 @@ namespace RiseOn.Utils {
           , Duplicate
         }
 
+        private static readonly Dictionary<Type, Func<Singleton, bool>> matches = new();
+
         private static readonly Dictionary<Type, Singleton>   insDict  = new();
         private static readonly Dictionary<Singleton, Type[]> typeDict = new();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void Reset() {
+        internal static void Reset() {
             insDict.Clear();
             typeDict.Clear();
         }
 
-        /// <summary>
-        /// Blocks cases such as <c>class A : Singleton&lt;B&gt; { }</c>, where A is registered as B but is not assignable to B.
-        /// </summary>
-        private static void ThrowIfInsNotAssignableToInsType(Singleton ins, Type insType) {
-            if (insType.IsInstanceOfType(ins)) return;
-            throw new InvalidOperationException($"{ins.GetType().FullName} implements {typeof(ISingleton<>).Name[..^2]}<{insType.FullName}> but is not assignable to {insType.FullName}.");
+        internal static void AddType<T>() where T : class, ISingleton<T> {
+            matches.TryAdd(typeof(T), Match);
+
+            static bool Match(Singleton ins) {
+                if (ins is not ISingleton<T>) return false;
+                if (ins is T) return true;
+                throw new InvalidOperationException($"singleton '{ins.name}' implements ISingleton<{typeof(T).FullName}> but is not assignable to {typeof(T).FullName}.");
+            }
         }
 
         private static bool TryGetCachedIns<T>(out T result) where T : class, ISingleton<T> {
@@ -40,8 +44,6 @@ namespace RiseOn.Utils {
                 Unregister(cachedIns);
                 return false;
             }
-
-            ThrowIfInsNotAssignableToInsType(cachedIns, typeof(T));
 
             result = (T)(object)cachedIns;
 
@@ -73,15 +75,9 @@ namespace RiseOn.Utils {
 
             var insTypes = ListPool<Type>.Get();
             try {
-                foreach (var itf in ins.GetType().GetInterfaces()) {
-                    if (!itf.IsGenericType
-                     || itf.GetGenericTypeDefinition() != typeof(ISingleton<>)) {
-                        continue;
-                    }
-
-                    var insType = itf.GetGenericArguments()[0];
-
-                    ThrowIfInsNotAssignableToInsType(ins, insType);
+                foreach (var pair in matches) {
+                    if (!pair.Value(ins)) continue;
+                    var insType = pair.Key;
 
                     if (insDict.TryGetValue(insType, out var oldIns)) {
                         if (oldIns != null) return RegisterResult.Duplicate;
@@ -90,6 +86,10 @@ namespace RiseOn.Utils {
                     }
 
                     insTypes.Add(insType);
+                }
+
+                if (insTypes.Count is 0) {
+                    throw new InvalidOperationException($"No generated singleton keys match singleton '{ins.name}'. Check the Utils source generator diagnostics in this assembly.");
                 }
 
                 typeDict.Add(ins, insTypes.ToArray());

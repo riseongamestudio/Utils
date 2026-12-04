@@ -2,6 +2,7 @@
 using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 
@@ -10,6 +11,7 @@ namespace RiseOn.Utils.Generator {
     /// Compiles into the game's assembly, for the one class implementing IEditorPauseHandler, the registration that makes it the Editor's pause handler.<br/>
     /// A second handler or an interface extending IEditorPauseHandler is an error.<br/>
     /// The handler must be a nonabstract, nongeneric, top-level class with an accessible parameterless constructor.<br/>
+    /// Registers singleton keys using typed predicates instead of runtime interface discovery.<br/>
     /// Nothing is written to disk, so nobody can edit it.
     /// </summary>
     [Generator]
@@ -29,12 +31,22 @@ namespace RiseOn.Utils.Generator {
             "RISEONUTILS003", "Interface extends IEditorPauseHandler", "{0} extends IEditorPauseHandler; the handler class implements IEditorPauseHandler itself, so no interface may extend it",
             "RiseOn.Utils", DiagnosticSeverity.Error, true);
 
+        private static readonly DiagnosticDescriptor invalidSingleton = new(
+            "RISEONUTILS004", "Singleton cannot be assigned to its key", "{0} implements ISingleton<{1}> but is not assignable to {1}",
+            "RiseOn.Utils", DiagnosticSeverity.Error, true);
+
+        private static readonly DiagnosticDescriptor inaccessibleSingleton = new(
+            "RISEONUTILS005", "Singleton key cannot be registered", "{0} uses singleton key {1}; generated registration needs a closed key accessible to a top-level class in the same assembly (make the key and its containing types internal or public, and use a concrete nongeneric component)",
+            "RiseOn.Utils", DiagnosticSeverity.Error, true);
+
         public void Initialize(GeneratorInitializationContext context) {
             context.RegisterForSyntaxNotifications(() => new Receiver());
         }
 
         public void Execute(GeneratorExecutionContext context) {
             if (context.Compilation.AssemblyName is PackAssembly) return;
+
+            RegisterSingletons(context);
 
             var handler = context.Compilation.GetTypeByMetadataName(HandlerType);
             if (handler == null || context.SyntaxReceiver is not Receiver receiver) return;
@@ -123,6 +135,85 @@ namespace RiseOn.Utils.Generator {
 
             static bool Implements(INamedTypeSymbol type, INamedTypeSymbol root) {
                 return type.AllInterfaces.Contains(root, SymbolEqualityComparer.Default);
+            }
+
+
+            static void RegisterSingletons(GeneratorExecutionContext context) {
+                var root = context.Compilation.GetTypeByMetadataName("RiseOn.Utils.ISingleton`1");
+                var singleton = context.Compilation.GetTypeByMetadataName("RiseOn.Utils.Singleton");
+                if (root == null || singleton == null || context.SyntaxReceiver is not Receiver receiver) return;
+
+                var keys = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
+                var visited = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
+                foreach (var declaration in receiver.Classes) {
+                    var model = context.Compilation.GetSemanticModel(declaration.SyntaxTree);
+                    if (model.GetDeclaredSymbol(declaration) is not INamedTypeSymbol type || !visited.Add(type)) continue;
+                    if (!DerivesFrom(type, singleton)) continue;
+
+                    foreach (var contract in type.AllInterfaces) {
+                        if (!SymbolEqualityComparer.Default.Equals(contract.OriginalDefinition, root)) continue;
+                        var key = contract.TypeArguments[0];
+                        if (!type.IsAbstract && !context.Compilation.ClassifyConversion(type, key).IsImplicit) {
+                            context.ReportDiagnostic(Diagnostic.Create(invalidSingleton, declaration.Identifier.GetLocation(), type.ToDisplayString(), key.ToDisplayString()));
+                            continue;
+                        }
+
+                        if (!AccessibleKey(context.Compilation, key)) {
+                            if ((type.IsAbstract && OpenKey(key)) || (type.BaseType != null
+                                && !SymbolEqualityComparer.Default.Equals(type.BaseType.ContainingAssembly, context.Compilation.Assembly)
+                                && type.BaseType.OriginalDefinition.AllInterfaces.Contains(contract, SymbolEqualityComparer.Default))) continue;
+                            context.ReportDiagnostic(Diagnostic.Create(inaccessibleSingleton, declaration.Identifier.GetLocation(), type.ToDisplayString(), key.ToDisplayString()));
+                            continue;
+                        }
+
+                        keys.Add(key);
+                    }
+                }
+
+                if (keys.Count is 0) return;
+                var identifier = string.Concat(context.Compilation.AssemblyName.Select(character => ((int) character).ToString("X4", System.Globalization.CultureInfo.InvariantCulture)));
+                var code = new StringBuilder("// <auto-generated/>\n");
+                if (!context.Compilation.Assembly.GetAttributes().Any(attribute => attribute.AttributeClass?.ToDisplayString() is "UnityEngine.Scripting.AlwaysLinkAssemblyAttribute")) {
+                    code.Append("[assembly: global::UnityEngine.Scripting.AlwaysLinkAssembly]\n");
+                }
+                code.Append($"internal static class RiseOnSingletonKeys_{identifier} {{\n");
+                code.Append("    [global::UnityEngine.RuntimeInitializeOnLoadMethod(global::UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]\n");
+                code.Append("#if UNITY_EDITOR\n");
+                code.Append("    [global::UnityEditor.InitializeOnLoadMethod]\n");
+                code.Append("#endif\n");
+                code.Append("    internal static void Register() {\n");
+                foreach (var key in keys.Select(key => key.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)).OrderBy(name => name, System.StringComparer.Ordinal)) {
+                    code.Append($"        global::RiseOn.Utils.ISingleton<{key}>.RegisterGenerated();\n");
+                }
+                code.Append("    }\n}\n");
+                context.AddSource("SingletonKeys.g.cs", SourceText.From(code.ToString(), Encoding.UTF8));
+
+                static bool DerivesFrom(INamedTypeSymbol type, INamedTypeSymbol rootType) {
+                    for (var current = type.BaseType; current != null; current = current.BaseType) {
+                        if (SymbolEqualityComparer.Default.Equals(current, rootType)) return true;
+                    }
+                    return false;
+                }
+
+                static bool OpenKey(ITypeSymbol key) {
+                    if (key is ITypeParameterSymbol) return true;
+                    if (key is IArrayTypeSymbol array) return OpenKey(array.ElementType);
+                    if (key is not INamedTypeSymbol named) return false;
+                    for (var current = named; current != null; current = current.ContainingType) {
+                        if (current.TypeArguments.Any(OpenKey)) return true;
+                    }
+                    return false;
+                }
+
+                static bool AccessibleKey(Compilation compilation, ITypeSymbol key) {
+                    if (key is IArrayTypeSymbol array) return AccessibleKey(compilation, array.ElementType);
+                    if (key is not INamedTypeSymbol named || !compilation.IsSymbolAccessibleWithin(named, compilation.Assembly)) return false;
+                    for (var current = named; current != null; current = current.ContainingType) {
+                        if (current.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal or Accessibility.ProtectedOrInternal)) return false;
+                        if (current.TypeArguments.Any(argument => !AccessibleKey(compilation, argument))) return false;
+                    }
+                    return true;
+                }
             }
         }
 

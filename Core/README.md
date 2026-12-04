@@ -108,7 +108,9 @@ public class Spawner : MonoBehaviour {
 
 Singleton còn truy cập được qua interface (`IAudio.Ins`), có tùy chọn
 `DontDestroyOnLoad` và cách xử lý bản trùng. Chi tiết:
-[Singleton](Runtime/Singleton/README.md).
+[Singleton](Runtime/Singleton/README.md). Dev dùng key singleton đóng, có thể truy cập
+từ lớp top-level trong cùng assembly (key và lớp chứa nó là `internal` hoặc `public`).
+Generator sinh đăng ký có kiểu khi compile; Player không dò interface bằng reflection.
 
 ### Icon vector
 

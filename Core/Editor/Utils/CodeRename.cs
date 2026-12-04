@@ -113,18 +113,32 @@ namespace RiseOn.Utils.Editor {
                 if (value.Contains('"') || value.Contains('\n') || value.Contains('\r')) throw new ArgumentException("Invalid process path.", nameof(value));
                 return "\"" + value + "\"";
             }
+        }
 
-            static void Run(string executable, string arguments) {
-                using var process = Process.Start(new ProcessStartInfo(executable, arguments) {
-                    UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true
-                });
-                var output = process.StandardOutput.ReadToEndAsync();
-                var error = process.StandardError.ReadToEndAsync();
-                if (!process.WaitForExit(60000)) {
-                    process.Kill();
-                    throw new TimeoutException("CodeRename compiler process exceeded 60 seconds.");
+        internal static void Run(string executable, string arguments, int timeoutMilliseconds = 60000, Action<Process> terminate = null) {
+            using var process = Process.Start(new ProcessStartInfo(executable, arguments) {
+                UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true
+            });
+            var output = process.StandardOutput.ReadToEndAsync();
+            var error = process.StandardError.ReadToEndAsync();
+            if (!process.WaitForExit(timeoutMilliseconds) && Terminate(process, terminate)) {
+                throw new TimeoutException($"CodeRename compiler process exceeded {timeoutMilliseconds / 1000d} seconds.");
+            }
+            process.WaitForExit();
+            if (process.ExitCode is not 0) throw new InvalidOperationException($"CodeRename failed ({process.ExitCode}): {output.GetAwaiter().GetResult()} {error.GetAwaiter().GetResult()}");
+
+            static bool Terminate(Process process, Action<Process> terminate) {
+                if (process.HasExited) return false;
+                try {
+                    if (terminate == null) process.Kill();
+                    else terminate(process);
+                } catch (Exception exception) {
+                    // Kill can race with a normal exit on both Mono and Windows.
+                    if (process.HasExited) return false;
+                    throw new TimeoutException("CodeRename compiler process timed out and could not be terminated.", exception);
                 }
-                if (process.ExitCode != 0) throw new InvalidOperationException($"CodeRename failed ({process.ExitCode}): {output.GetAwaiter().GetResult()} {error.GetAwaiter().GetResult()}");
+                process.WaitForExit();
+                return true;
             }
         }
 

@@ -6,6 +6,25 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
+### Thay đổi
+
+- Dev dùng Singleton nhận đăng ký `ISingleton<T>` có kiểu từ source generator,
+  bao gồm nhiều key và key kế thừa. Runtime không dò interface bằng reflection.
+- Dev nâng cấp đặt key singleton và lớp chứa key ở mức `internal` hoặc `public`,
+  dùng key đóng; base generic trừu tượng vẫn dùng được qua component con đóng kiểu.
+  Generator báo `RISEONUTILS004` nếu component không gán được cho key và
+  `RISEONUTILS005` nếu key không thể được lớp đăng ký sinh ra truy cập.
+- Người phát hành chọn **major 5.0.0** cho ràng buộc compile của key singleton;
+  các lời gọi `Ins`, `HasIns`, `ExistIns` và lifecycle giữ nguyên.
+
+### Sửa
+
+- Dev dùng `CodeRename.Preview` nhận kết quả thật khi tiến trình con tự thoát
+  đúng lúc hết hạn chờ. Tiến trình treo được kết thúc và thu hồi trước khi báo
+  `TimeoutException`; lỗi kết thúc tiến trình được giữ trong `InnerException`.
+- Người phát hành phân loại riêng sửa lỗi quản lý tiến trình là **patch**;
+  API công khai của `CodeRename` giữ nguyên.
+
 ## [4.2.0] - 2026-12-05
 
 ### Thêm
