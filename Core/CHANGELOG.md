@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
+## [5.1.0] - 2026-12-05
+
 ### Thêm
 
 - `SearchNode` và `SearchChoice<T>` có property tùy chọn `SecondaryLabel` và
