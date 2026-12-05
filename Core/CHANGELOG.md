@@ -6,6 +6,13 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
+### Thêm
+
+- Bản xem trước của `CodeRename` cung cấp `ReferenceCounts` theo từng file và
+  `TotalReferences` bất biến. Số đếm lấy từ các vị trí ghi lại đã gắn với symbol
+  trong công cụ chạy ngoài tiến trình, kể cả XML cref, để kiểm tra và xác nhận
+  đúng phạm vi trước khi ghi script.
+
 ## [5.0.0] - 2026-12-05
 
 ### Thay đổi

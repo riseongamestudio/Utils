@@ -16,9 +16,15 @@ namespace RiseOn.Utils.Editor {
         public sealed class Plan {
             private readonly Change[] changes;
             public IReadOnlyList<string> Paths { get; }
+            /// <summary>Number of symbol-bound reference sites rewritten in each file in Paths.</summary>
+            public IReadOnlyDictionary<string, int> ReferenceCounts { get; }
+            /// <summary>Total number of rewritten reference sites, including XML cref.</summary>
+            public int TotalReferences { get; }
             internal Plan(Change[] changes) {
                 this.changes = changes;
                 Paths = Array.AsReadOnly(changes.Select(change => change.Path).ToArray());
+                ReferenceCounts = new System.Collections.ObjectModel.ReadOnlyDictionary<string, int>(changes.ToDictionary(change => change.Path, change => change.ReferenceCount));
+                TotalReferences = changes.Sum(change => change.ReferenceCount);
             }
             internal Change[] Changes => changes;
         }
@@ -27,6 +33,7 @@ namespace RiseOn.Utils.Editor {
             public string Path;
             public string Before;
             public string After;
+            public int ReferenceCount;
         }
         [Serializable] private sealed class Response { public Change[] Changes; }
         [Serializable] private sealed class Rename { public string From; public string To; }
@@ -47,7 +54,7 @@ namespace RiseOn.Utils.Editor {
         /// <summary>
         /// Finds references by symbol identity, including XML cref; ordinary comments, strings and other types stay untouched.<br/>
         /// A constructed generic type selects the definition and all its constructions.<br/>
-        /// Call before regenerating the type, show Paths, then offer Apply as a separate action.<br/>
+        /// Call before regenerating the type, show Paths and ReferenceCounts, then offer Apply as a separate action.<br/>
         /// Uses Unity's bundled Roslyn in a separate process; failure aborts the preview without writing project scripts.
         /// </summary>
         public static Plan Preview(Type type, IReadOnlyCollection<(string From, string To)> renames) {

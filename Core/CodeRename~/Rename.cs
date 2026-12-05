@@ -12,7 +12,7 @@ internal static class RenameProgram {
     public sealed class Rename { public string From; public string To; }
     public sealed class Input { public string Name; public string[] Sources; public string[] References; public string[] Defines; }
     public sealed class Request { public string TypeName; public string TypeAssembly; public Rename[] Renames; public Input[] Assemblies; public string[] Writable; }
-    public sealed class Change { public string Path; public string Before; public string After; }
+    public sealed class Change { public string Path; public string Before; public string After; public int ReferenceCount; }
 
     private static void Main(string[] args) {
         var options = new JsonSerializerOptions { IncludeFields = true };
@@ -51,8 +51,8 @@ internal static class RenameProgram {
                 var bom = preamble.Length > 0 && bytes.Take(preamble.Length).SequenceEqual(preamble);
                 foreach (var replacement in replacements.OrderByDescending(item => item.Start)) text = text.Remove(replacement.Start, replacement.Length).Insert(replacement.Start, replacement.Text);
                 var after = (bom ? preamble : Array.Empty<byte>()).Concat(encoding.GetBytes(text)).ToArray();
-                var change = new Change { Path = tree.FilePath, Before = Convert.ToBase64String(bytes), After = Convert.ToBase64String(after) };
-                if (changes.TryGetValue(tree.FilePath, out var previous) && previous.After != change.After) throw new InvalidOperationException($"Conflicting compilation contexts: {tree.FilePath}.");
+                var change = new Change { Path = tree.FilePath, Before = Convert.ToBase64String(bytes), After = Convert.ToBase64String(after), ReferenceCount = replacements.Count };
+                if (changes.TryGetValue(tree.FilePath, out var previous) && (previous.After != change.After || previous.ReferenceCount != change.ReferenceCount)) throw new InvalidOperationException($"Conflicting compilation contexts: {tree.FilePath}.");
                 changes[tree.FilePath] = change;
             }
         }

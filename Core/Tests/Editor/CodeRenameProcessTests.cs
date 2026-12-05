@@ -176,4 +176,50 @@ internal static class Child {
             return "\"" + value + "\"";
         }
     }
+
+    public enum CodeRenameCountFixture { Original = 1 }
+
+    public sealed class CodeRenameCountTests {
+        [TestCase(false)]
+        [TestCase(true)]
+        public void CountsMatchEveryRewrittenSiteIncludingCref(bool cref) {
+            var folder = "Assets/CodeRenameCounts_" + Guid.NewGuid().ToString("N");
+            AssetDatabase.CreateFolder("Assets", Path.GetFileName(folder));
+            EditorApplication.LockReloadAssemblies();
+            try {
+                File.WriteAllText(folder + "/Counts.asmdef", "{\"name\":\"CodeRenameCounts\",\"references\":[\"RiseOn.Utils.Tests\"],\"includePlatforms\":[\"Editor\"],\"optionalUnityReferences\":[\"TestAssemblies\"]}");
+                var first = folder + "/First.cs";
+                var second = folder + "/Second.cs";
+                var documentation = cref ? "/// <summary><see cref=\"CodeRenameCountFixture.Original\"/> <see cref=\"CodeRenameCountFixture.Original\"/></summary>\n" : "";
+                var source = "using RiseOn.Utils.Tests;\n" + documentation + "internal static class First { const CodeRenameCountFixture A = CodeRenameCountFixture.Original; const CodeRenameCountFixture B = CodeRenameCountFixture.Original; const string Comment = \"CodeRenameCountFixture.Original\"; }";
+                File.WriteAllText(first, source);
+                File.WriteAllText(second, "using RiseOn.Utils.Tests; internal static class Second { const CodeRenameCountFixture A = CodeRenameCountFixture.Original; }");
+                AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+                var paths = new[] { first, second }.Select(Path.GetFullPath).ToArray();
+                var before = paths.ToDictionary(path => path, File.ReadAllBytes);
+                var metas = paths.ToDictionary(path => path, path => File.ReadAllBytes(path + ".meta"));
+                var plan = CodeRename.Preview(typeof(CodeRenameCountFixture), new[] { ("Original", "Renamed") });
+                Assert.That(plan.Paths, Is.EquivalentTo(paths));
+                Assert.That(plan.ReferenceCounts[paths[0]], Is.EqualTo(cref ? 4 : 2));
+                Assert.That(plan.ReferenceCounts[paths[1]], Is.EqualTo(1));
+                Assert.That(plan.TotalReferences, Is.EqualTo(cref ? 5 : 3));
+                foreach (var path in paths) Assert.That(File.ReadAllBytes(path), Is.EqualTo(before[path]), "Preview writes no script");
+                Assert.That(CodeRename.Apply(plan), Is.EquivalentTo(paths));
+                Assert.That(File.ReadAllText(first), Is.EqualTo(source.Replace("Fixture.Original", "Fixture.Renamed").Replace("const string Comment = \"CodeRenameCountFixture.Renamed\"", "const string Comment = \"CodeRenameCountFixture.Original\"")));
+                Assert.That(File.ReadAllText(second), Does.Contain("Fixture.Renamed"));
+                foreach (var path in paths) Assert.That(File.ReadAllBytes(path + ".meta"), Is.EqualTo(metas[path]));
+            } finally {
+                AssetDatabase.DeleteAsset(folder);
+                EditorApplication.UnlockReloadAssemblies();
+            }
+        }
+
+        [Test]
+        public void EmptyPreviewHasZeroCounts() {
+            var plan = CodeRename.Preview(typeof(CodeRenameCountFixture), Array.Empty<(string, string)>());
+            Assert.That(plan.Paths, Is.Empty);
+            Assert.That(plan.ReferenceCounts, Is.Empty);
+            Assert.That(plan.TotalReferences, Is.Zero);
+        }
+    }
 }
