@@ -4,6 +4,8 @@ Nhật ký dành cho người cài và nâng cấp, theo Keep a Changelog.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-05
+
 ### Sửa
 
 - Người bảo trì chạy fixture ScriptReload kiểm cả đường output tùy biến và mặc định bằng getter không dùng `#else`; tên file và các kiểm tra khôi phục gameplay/audio giữ nguyên.
