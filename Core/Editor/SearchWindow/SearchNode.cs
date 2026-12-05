@@ -22,6 +22,8 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         private string           searchKey;
         private string           searchName;
         private string           plainLabel;
+        private string           secondaryLabel;
+        private string           badgeLabel;
 
         /// <summary>Row text. Rich text is allowed.</summary>
         public string Label;
@@ -31,6 +33,33 @@ namespace RiseOn.Utils.Editor.SearchWindow {
 
         /// <summary>Plain text shown when hovering this row; null uses the label without formatting tags.</summary>
         public string Tooltip;
+
+        /// <summary>Optional plain text in the shared, dimmed secondary column.</summary>
+        public string SecondaryLabel {
+            get => secondaryLabel;
+            set {
+                if (secondaryLabel == value) return;
+
+                secondaryLabel = value;
+                searchKey = null;
+            }
+        }
+
+        /// <summary>Optional plain text in the shared badge column, styled by Utils.</summary>
+        public string BadgeLabel {
+            get => badgeLabel;
+            set {
+                if (badgeLabel == value) return;
+
+                badgeLabel = value;
+                searchKey = null;
+            }
+        }
+
+        /// <summary>The full row description, including metadata that may be truncated on screen.</summary>
+        internal string RowTooltip => (Tooltip ?? PlainLabel)
+                                    + (string.IsNullOrEmpty(SecondaryLabel) ? string.Empty : "\n" + SecondaryLabel)
+                                    + (string.IsNullOrEmpty(BadgeLabel) ? string.Empty : "\n" + BadgeLabel);
 
         /// <summary>
         /// What search ranks first, usually the object's name and type.<br/>
@@ -163,7 +192,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             matchIndices.Clear();
 
             searchName ??= string.IsNullOrEmpty(SearchName) ? PlainLabel : SearchName;
-            searchKey  ??= path + "\n" + PlainLabel + "\n" + RichText.Strip(LabelSearch);
+            searchKey  ??= path + "\n" + PlainLabel + "\n" + RichText.Strip(LabelSearch) + "\n" + SecondaryLabel + "\n" + BadgeLabel;
             if (searchName.Length == 0) return false;
 
             // Letters are highlighted only while the name searched is the label shown.

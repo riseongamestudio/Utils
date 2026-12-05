@@ -72,6 +72,8 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                 if (Mathf.Abs(offset) > .01f) slides[page.Items[i]] = new Slide { From = offset, To = 0, Now = offset, Start = now };
             }
 
+            InvalidateColumns(page);
+            UpdateColumns(page);
             page.List.RefreshItems();
             StartSliding();
         }

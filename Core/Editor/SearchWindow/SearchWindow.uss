@@ -1,4 +1,4 @@
-/* SearchWindow. Colors that differ by editor skin come from Unity's own theme variables. */
+﻿/* SearchWindow. Colors that differ by editor skin come from Unity's own theme variables. */
 
 /* Header: search field, then one tab per section when there are several. */
 
@@ -233,6 +233,10 @@
     background-color: var(--unity-colors-highlight-background);
 }
 
+.search-window .search-window__row--hovered {
+    background-color: var(--unity-colors-highlight-background-hover);
+}
+
 /* A row that cannot be picked, its reason beside its label. */
 .search-window .search-window__row--disabled .search-window__row-icon,
 .search-window .search-window__row--disabled .search-window__row-label {
@@ -249,7 +253,10 @@
 .search-window .search-window__row-label {
     flex-grow: 1;
     flex-shrink: 1;
+    min-width: 0;
     overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     -unity-text-align: middle-left;
     margin-left: 0;
     padding-left: 0;
@@ -287,4 +294,38 @@
     height: 16px;
     margin: 0 4px 0 2px;
     padding: 0 6px;
+}
+
+/* Page-wide columns; code measures plain text and gives the name first use of spare room. */
+.search-window .search-window__row-secondary,
+.search-window .search-window__row-badge {
+    flex-shrink: 0;
+    min-width: 0;
+    margin: 0;
+    padding: 0 3px;
+    font-size: 10px;
+    color: var(--unity-colors-default-text);
+    opacity: 0.75;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.search-window .search-window__row-badge {
+    /* Keep small chip text readable against Unity's button surface in both skins. */
+    opacity: 1;
+    height: 16px;
+    padding: 0 6px;
+    -unity-text-align: middle-center;
+    background-color: var(--unity-colors-button-background);
+    border-radius: 3px;
+}
+
+.search-window .search-window__row--hovered .search-window__row-secondary {
+    opacity: 1;
+}
+
+.search-window .search-window__row--selected .search-window__row-secondary {
+    color: rgb(255, 255, 255);
+    opacity: 1;
 }

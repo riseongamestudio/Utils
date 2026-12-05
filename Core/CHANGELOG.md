@@ -1,4 +1,4 @@
-# Lịch sử thay đổi
+﻿# Lịch sử thay đổi
 
 Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. Định dạng theo
 [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo
@@ -8,10 +8,25 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ### Thêm
 
+- `SearchNode` và `SearchChoice<T>` có property tùy chọn `SecondaryLabel` và
+  `BadgeLabel`. `SearchWindow` căn cột phụ thuần văn bản và chip nhãn theo từng
+  trang, giữ metadata cạnh tên rút gọn, tìm theo metadata sau tên và thêm nội
+  dung này vào tooltip của dòng.
 - Bản xem trước của `CodeRename` cung cấp `ReferenceCounts` theo từng file và
   `TotalReferences` bất biến. Số đếm lấy từ các vị trí ghi lại đã gắn với symbol
   trong công cụ chạy ngoài tiến trình, kể cả XML cref, để kiểm tra và xác nhận
   đúng phạm vi trước khi ghi script.
+
+### Sửa
+
+- `SearchWindow` rút gọn tên dài bằng dấu ba chấm khi cửa sổ chạm giới hạn màn
+  hình; màu hover theo chuẩn và khác màu chọn bằng bàn phím. Chữ metadata rõ
+  hơn trong cả hai theme, kể cả khi hover hoặc chọn, nhưng vẫn phụ so với tên.
+- Đổi metadata sau lần tìm đầu sẽ cập nhật khóa và lọc lại kết quả khi giữ nguyên
+  truy vấn. Bật hoặc tắt mục cuối có thể kéo trong `OpenOrder` sẽ hiện hoặc ẩn
+  cột tay cầm ngay.
+- Phép đo cột không hữu hạn dùng bề rộng dự phòng và chỉ thử lại tối đa ba lần;
+  chờ khi font chưa sẵn sàng, thay đổi kích thước danh sách hoặc font cho phép đo lại.
 
 ## [5.0.0] - 2026-12-05
 

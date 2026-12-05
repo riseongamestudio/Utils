@@ -30,6 +30,12 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         /// <summary>Plain text shown when hovering this row; null uses the label without formatting tags.</summary>
         public readonly string Tooltip;
 
+        /// <summary>Optional plain text in the shared, dimmed secondary column.</summary>
+        public string SecondaryLabel { get; init; }
+
+        /// <summary>Optional plain text in the shared badge column, styled by Utils.</summary>
+        public string BadgeLabel { get; init; }
+
         /// <summary>
         /// Loads the icon of the folder the choice sits in, such as a GameObject's for the folder of its types; the first choice of a folder that gives one sets it, and a folder none gives one to shows a folder.
         /// </summary>
@@ -46,6 +52,8 @@ namespace RiseOn.Utils.Editor.SearchWindow {
 
         public SearchChoice(string path, T value, string disabledReason = null, Func<Texture2D> icon = null, string labelSearch = null, Func<Texture2D> folderIcon = null, bool hasNextStep = false,
                             string actionLabel = null, Action action = null, string tooltip = null) {
+            SecondaryLabel = null;
+            BadgeLabel     = null;
             Path           = path;
             Value          = value;
             DisabledReason = disabledReason;

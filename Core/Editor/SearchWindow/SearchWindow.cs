@@ -45,7 +45,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
 
         // Unity's own, internal, reached as Odin reaches it; should a version of Unity drop one, the public stand-in does, a little less well.
         // Draws a window at once, in the same tick as it changes size, where it would be drawn a frame later, its new edge showing nothing for that frame.
-        private static readonly Action<EditorWindow> repaintNow = FindInternal("RepaintImmediately", window => window.Repaint());
+        internal static readonly Action<EditorWindow> repaintNow = FindInternal("RepaintImmediately", window => window.Repaint());
 
         // Shows a popup without taking the focus from the window that has it: a drop-down's list beside its search field.
         private static readonly Action<EditorWindow> showWithoutFocus = FindShowWithoutFocus();
@@ -573,17 +573,21 @@ namespace RiseOn.Utils.Editor.SearchWindow {
 
         // Widens both windows by what the longest row's text lacks of the room a row gives it, kept on the screen; true when it did,
         // so the fit waits for the layout of the new width.
-        private bool WidenToRows() {
+        internal bool WidenToRows() {
             if (page.List.Q(className: Uss.Row) is not { } row) return false;
 
             var label  = (Label) row[1];
-            var arrow  = row[2].resolvedStyle.width;
-            var room   = label.contentRect.width + (row[2].resolvedStyle.display is DisplayStyle.Flex ? arrow : 0f);
+            UpdateColumns(page);
+            var arrow  = row[4].resolvedStyle.width;
+            var room   = label.contentRect.width + (row[4].resolvedStyle.display is DisplayStyle.Flex ? arrow : 0f);
             var needed = 0f;
             foreach (var item in page.Items) {
                 var text = label.MeasureTextSize(RowText(page, item), 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
                 needed = Mathf.Max(needed, text + (item.HasChildren || item.HasNextStep ? arrow : 0f));
             }
+
+            var secondary = Mathf.Min(page.SecondaryWidth, page.List.Q<ScrollView>().contentViewport.resolvedStyle.width * SecondaryFraction);
+            needed += secondary + page.BadgeWidth - row[2].resolvedStyle.width - row[3].resolvedStyle.width;
 
             var pixels = EditorGUIUtility.pixelsPerPoint;
             var extra  = Mathf.Ceil((needed - room) * pixels) / pixels;
@@ -1028,10 +1032,20 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         }
 
         /// <summary>
-        /// Draws the rows on screen again, for a change to what they show, such as their icons.
+        /// Refreshes the visible rows and reapplies an active search when their metadata changes.
         /// </summary>
         protected void RefreshRows() {
-            page?.List.RefreshItems();
+            if (page == null) return;
+
+            if (isInSearchMode) {
+                ApplyFilter();
+                RefreshView();
+                return;
+            }
+
+            InvalidateColumns(page);
+            UpdateColumns(page);
+            page.List.RefreshItems();
         }
 
         private void NavigateInto(SearchNode item) {
@@ -1117,8 +1131,10 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             return item != null;
         }
 
-        private void Select(int index, bool scrollTo) {
+        private void Select(int index, bool scrollTo, bool pointer = false) {
             var previous = page.SelectedIndex;
+            page.PointerSelection = pointer;
+            page.HoveredIndex = pointer ? index : -1;
             page.SelectedIndex = index;
             if (ActiveSection != null) ActiveSection.SelectedIndex = index;
 
@@ -1467,6 +1483,9 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             page.Items.Clear();
             page.Items.AddRange(section.FilteredItems);
             page.ShowsIcons = page.Items.Exists(item => item.HasIcon);
+            page.PointerSelection = false;
+            page.HoveredIndex = -1;
+            InvalidateColumns(page);
 
             var hasBreadcrumb = section.NavigationStack.Count > 1;
             page.Breadcrumb.style.display = hasBreadcrumb ? DisplayStyle.Flex : DisplayStyle.None;
@@ -1480,7 +1499,9 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                 UpdateScroller();
             }
 
+            UpdateColumns(page);
             page.List.RefreshItems();
+            page.List.schedule.Execute(() => UpdateColumns(page));
 
             // Search results and a value revealed on open both bring the selected row into view.
             var scrollToSelection = isInSearchMode || section.RevealPending;
@@ -1598,6 +1619,18 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                 bindItem                   = (row, index) => BindRow(newPage, row, index)
             };
             newPage.List.AddToClassList(Uss.List);
+            newPage.List.schedule.Execute(() => {
+                if (RefreshColumnFonts(newPage, newPage.List.Q(className: Uss.Row))) UpdateColumns(newPage);
+            }).Every(250);
+            newPage.List.RegisterCallback<GeometryChangedEvent>(evt => {
+                if (evt.oldRect.size != evt.newRect.size) InvalidateColumns(newPage);
+                UpdateColumns(newPage);
+            });
+            newPage.List.RegisterCallback<PointerLeaveEvent>(_ => {
+                var previous = newPage.HoveredIndex;
+                newPage.HoveredIndex = -1;
+                if (previous >= 0 && previous < newPage.Items.Count) newPage.List.RefreshItem(newPage.VisualOf(previous));
+            });
             newPage.IsReversed = mode is SearchWindowMode.DropDown && side is DropDownSide.Above;
             if (mode is SearchWindowMode.DropDown) newPage.ShowsScroller = false;
 
@@ -1611,6 +1644,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             static VisualElement MakeRow(SearchWindow context, Page owner) {
                 var row = new VisualElement();
                 row.AddToClassList(Uss.Row);
+                row.RegisterCallback<GeometryChangedEvent>(_ => UpdateColumns(owner));
 
                 var icon = new Image { scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
                 icon.AddToClassList(Uss.RowIcon);
@@ -1619,6 +1653,13 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                 var label = new Label { enableRichText = true, pickingMode = PickingMode.Ignore };
                 label.AddToClassList(Uss.RowLabel);
                 row.Add(label);
+
+                var secondary = new Label { enableRichText = false, pickingMode = PickingMode.Ignore };
+                secondary.AddToClassList(Uss.RowSecondary);
+                row.Add(secondary);
+                var badge = new Label { enableRichText = false, pickingMode = PickingMode.Ignore };
+                badge.AddToClassList(Uss.RowBadge);
+                row.Add(badge);
 
                 var arrow = new Label("►") { pickingMode = PickingMode.Ignore };
                 arrow.AddToClassList(Uss.RowArrow);
@@ -1654,9 +1695,10 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                         return;
                     }
 
-                    if (context.isAnimating || owner != context.page || row.userData is not int index || index == context.page.SelectedIndex) return;
+                    if (context.isAnimating || owner != context.page || row.userData is not int index) return;
 
-                    context.Select(index, scrollTo: false);
+                    if (owner.PointerSelection && owner.HoveredIndex == index) return;
+                    context.Select(index, scrollTo: false, pointer: true);
                 });
                 row.RegisterCallback<PointerUpEvent>(evt => {
                     if (evt.button == 0) Release(context, row, evt.pointerId);
@@ -1760,7 +1802,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                 }
             }
 
-            /// <summary>Moves the highlight to the row under the pointer, so it keeps covering the list's own hover shade.</summary>
+            /// <summary>Follows the row under the pointer after scrolling, using the hover shade.</summary>
             static void SelectRowUnderPointer(SearchWindow context) {
                 var panel = context.page.List.panel;
                 if (!context.isPointerInside || context.isAnimating || panel == null) return;
@@ -1769,7 +1811,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                     if (!element.ClassListContains(Uss.Row)) continue;
 
                     if (context.page.List.Contains(element) && element.userData is int index && index != context.page.SelectedIndex) {
-                        context.Select(index, scrollTo: false);
+                        context.Select(index, scrollTo: false, pointer: true);
                     }
 
                     return;
@@ -1781,22 +1823,28 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                 index = owner.VisualOf(index);
                 var item = owner.Items[index];
                 row.userData = index;
-                row.tooltip  = item.Tooltip ?? item.PlainLabel;
-                row.EnableInClassList(Uss.SelectedRow, index == owner.SelectedIndex);
+                row.tooltip  = item.RowTooltip;
+                row.EnableInClassList(Uss.SelectedRow, index == owner.SelectedIndex && !owner.PointerSelection);
+                row.EnableInClassList(Uss.HoveredRow, index == owner.HoveredIndex);
                 row.EnableInClassList(Uss.DisabledRow, item.DisabledReason != null);
 
                 row[0].style.display  = owner.ShowsIcons ? DisplayStyle.Flex : DisplayStyle.None;
                 ((Image)row[0]).image = item.Icon;
                 ((Label)row[1]).text = RowText(owner, item);
-                row[2].style.display = item.HasChildren || item.HasNextStep ? DisplayStyle.Flex : DisplayStyle.None;
+                ((Label)row[2]).text = item.SecondaryLabel ?? string.Empty;
+                ((Label)row[3]).text = item.BadgeLabel ?? string.Empty;
+                row[4].style.display = item.HasChildren || item.HasNextStep || owner.HasMetadata && owner.ShowsArrows ? DisplayStyle.Flex : DisplayStyle.None;
+                row[4].style.visibility = item.HasChildren || item.HasNextStep ? Visibility.Visible : Visibility.Hidden;
 
-                var action = (Button)row[3];
+                var action = (Button)row[5];
                 action.userData      = item;
                 action.text          = item.ActionLabel;
                 action.style.display = item.ActionLabel == null ? DisplayStyle.None : DisplayStyle.Flex;
 
                 var movable = !owner.IsInSearchMode && owner.Movable(item);
-                row[4].style.display = movable ? DisplayStyle.Flex : DisplayStyle.None;
+                row[6].style.display = movable ? DisplayStyle.Flex : DisplayStyle.None;
+                row[6].style.visibility = movable ? Visibility.Visible : Visibility.Hidden;
+                ApplyColumns(owner, row);
                 row.style.translate  = new Translate(0, owner.Shift(item));
             }
 
@@ -1869,6 +1917,21 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             public bool          IsInSearchMode;
             public bool          IsReversed;
             public bool          ShowsIcons;
+            public bool          PointerSelection;
+            public int           HoveredIndex = -1;
+            public bool          ColumnsMeasured;
+            public bool          ColumnsStyled;
+            public int           ColumnAttempts;
+            public IVisualElementScheduledItem ColumnRetry;
+            public (Font, FontDefinition, float, FontStyle) SecondaryFont;
+            public (Font, FontDefinition, float, FontStyle) BadgeFont;
+            public (Font, FontDefinition, float, FontStyle) ActionFont;
+            public bool          HasMetadata;
+            public bool          ShowsArrows;
+            public float         SecondaryWidth;
+            public float         BadgeWidth;
+            public float         ActionWidth;
+            public float         GripWidth;
 
             /// <summary>Whether a row can be dragged to another place, and how far it shows from its place as it slides there.</summary>
             public Func<SearchNode, bool>  Movable;
@@ -1953,6 +2016,9 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             public const string List            = "search-window__list";
 
             public const string Row         = "search-window__row";
+            public const string HoveredRow  = "search-window__row--hovered";
+            public const string RowSecondary = "search-window__row-secondary";
+            public const string RowBadge     = "search-window__row-badge";
             public const string SelectedRow = "search-window__row--selected";
             public const string DisabledRow = "search-window__row--disabled";
             public const string RowIcon     = "search-window__row-icon";

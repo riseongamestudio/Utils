@@ -1,4 +1,4 @@
-# Cửa sổ tìm kiếm
+﻿# Cửa sổ tìm kiếm
 
 [← RiseOn.Utils](../../README.md)
 
@@ -10,6 +10,30 @@ Người viết picker có thể truyền `tooltip:` vào `SearchChoice<T>` đ�
 từng dòng bằng văn bản thuần. Tooltip dùng chung khi duyệt cây và tìm kiếm; bỏ
 qua tham số thì dùng label đã loại thẻ định dạng. Tooltip riêng không diễn giải
 rich text.
+
+Gán metadata tùy chọn bằng object initializer; các constructor hiện có giữ nguyên:
+
+```csharp
+var choice = new SearchChoice<int>("Position", 1, tooltip: "Actor.Position") {
+    SecondaryLabel = "Vector3",
+    BadgeLabel = "private"
+};
+var node = new SearchNode {
+    Label = "Position", SecondaryLabel = "Vector3", BadgeLabel = "private"
+};
+```
+
+Hai property chứa văn bản thuần. Utils hiển thị cột phụ với chữ nhỏ, mờ hơn tên
+và chip nhãn chung cao 16 pt (góc bo 3 pt, đệm ngang 6 pt mỗi bên). Mỗi trang
+đo giá trị rộng nhất; cột phụ chiếm tối đa 35% vùng danh sách. Tên rút gọn bằng
+dấu ba chấm trước, sau đó mới co cột phụ; chip giữ nguyên bề rộng. Trang không
+có metadata không chừa chỗ cho hai cột này. Khi đổi metadata của `SearchNode`,
+gọi `RefreshRows()` để cập nhật dòng, bề rộng cột và lọc lại kết quả theo truy vấn
+đang giữ. Chữ phụ dùng độ rõ đầy đủ khi hover và màu chữ của dòng chọn khi chọn
+bằng bàn phím; cỡ chữ vẫn là 10 pt, không in đậm.
+Tìm kiếm giữ cách xếp hạng theo tên, nhận thêm metadata và chỉ tô đậm tên.
+Tooltip thêm kiểu và nhãn vào tên đầy đủ hoặc tooltip riêng. Di chuột dùng màu
+hover của Unity; phím mũi tên dùng màu chọn riêng.
 
 ```csharp
 using RiseOn.Utils.Editor.SearchWindow;

@@ -165,32 +165,34 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                 Tick(tree);
                 return tree;
             };
+        }
 
-            static SearchNode BuildTree<TValue>(string title, IEnumerable<SearchChoice<TValue>> choices) {
-                var root    = new SearchNode { Label = title };
-                var iconned = new HashSet<SearchNode>();
-                foreach (var choice in choices) {
-                    var slash = choice.Path.LastIndexOf('/');
-                    var name  = choice.Path[(slash + 1)..];
-                    var node  = choice.IsNone || choice.Value == null
-                        ? ConstructNoneNode(name)
-                        : new SearchNode { Label = name, LabelSearch = choice.LabelSearch, Data = choice.Value, IconLoader = choice.Icon };
-                    node.Tooltip        = choice.Tooltip;
-                    node.DisabledReason = choice.DisabledReason;
-                    node.HasNextStep    = choice.HasNextStep;
-                    node.ActionLabel    = choice.ActionLabel;
-                    node.Action         = choice.Action;
+        internal static SearchNode BuildTree<TValue>(string title, IEnumerable<SearchChoice<TValue>> choices) {
+            var root    = new SearchNode { Label = title };
+            var iconned = new HashSet<SearchNode>();
+            foreach (var choice in choices) {
+                var slash = choice.Path.LastIndexOf('/');
+                var name  = choice.Path[(slash + 1)..];
+                var node  = choice.IsNone || choice.Value == null
+                    ? ConstructNoneNode(name)
+                    : new SearchNode { Label = name, LabelSearch = choice.LabelSearch, Data = choice.Value, IconLoader = choice.Icon };
+                node.SecondaryLabel = choice.SecondaryLabel;
+                node.BadgeLabel     = choice.BadgeLabel;
+                node.Tooltip        = choice.Tooltip;
+                node.DisabledReason = choice.DisabledReason;
+                node.HasNextStep    = choice.HasNextStep;
+                node.ActionLabel    = choice.ActionLabel;
+                node.Action         = choice.Action;
 
-                    var folder = root.AddInFolder(slash < 0 ? string.Empty : choice.Path[..slash], node);
-                    if (choice.FolderIcon == null || folder == root || !iconned.Add(folder)) continue;
+                var folder = root.AddInFolder(slash < 0 ? string.Empty : choice.Path[..slash], node);
+                if (choice.FolderIcon == null || folder == root || !iconned.Add(folder)) continue;
 
-                    // Loaded when the folder's row first shows, as the choices' own icons are.
-                    folder.Icon       = null;
-                    folder.IconLoader = choice.FolderIcon;
-                }
-
-                return root;
+                // Loaded when the folder's row first shows, as the choices' own icons are.
+                folder.Icon       = null;
+                folder.IconLoader = choice.FolderIcon;
             }
+
+            return root;
         }
 
         // Every choice ticked or not, as it is now on or off; nothing in a window that picks one.
