@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
+## [5.1.1] - 2026-12-05
+
 ### Sửa
 
 - Dropdown `SearchWindow` chỉ nới tối đa gấp đôi bề rộng nút mở, giới hạn trong
