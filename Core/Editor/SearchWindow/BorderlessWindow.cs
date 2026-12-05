@@ -46,6 +46,21 @@ namespace RiseOn.Utils.Editor {
         /// <summary>Whether this editor's windows can be cut: Windows'. Elsewhere a window stays as it is, square and shown.</summary>
         public static bool IsSupported => Application.platform is RuntimePlatform.WindowsEditor;
 
+        // Called while the host draws, when pixelsPerPoint belongs to that host's display.
+        // Unity's desktop bounds are the fallback; Windows explicitly excludes taskbars and other reserved areas.
+        internal static Rect WorkAreaAtPoint(Vector2 point, Rect fallback) {
+            if (!IsSupported) return fallback;
+
+            const uint NearestMonitor = 2;
+            var scale = EditorGUIUtility.pixelsPerPoint;
+            var pixel = new NativePoint { X = Mathf.RoundToInt(point.x * scale), Y = Mathf.RoundToInt(point.y * scale) };
+            var monitor = MonitorFromPoint(pixel, NearestMonitor);
+            var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+            if (!GetMonitorInfo(monitor, ref info)) return fallback;
+
+            return Rect.MinMaxRect(info.Work.Left / scale, info.Work.Top / scale, info.Work.Right / scale, info.Work.Bottom / scale);
+        }
+
         /// <summary>Runs <paramref name="show"/>, which opens <paramref name="window"/>, and rounds the native window it makes, all four corners.</summary>
         public static void Show(EditorWindow window, Action show) {
             if (!IsSupported) {
@@ -195,6 +210,21 @@ namespace RiseOn.Utils.Editor {
         private struct NativeRect {
             public int Left, Top, Right, Bottom;
         }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct NativePoint {
+            public int X, Y;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct MonitorInfo {
+            public int Size;
+            public NativeRect Monitor, Work;
+            public uint Flags;
+        }
+
+        [DllImport("user32.dll")] private static extern IntPtr MonitorFromPoint(NativePoint point, uint flags);
+        [DllImport("user32.dll", CharSet = CharSet.Auto)] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
 
         private delegate bool EnumWindowsProc(IntPtr handle, IntPtr parameter);
 

@@ -157,23 +157,106 @@ namespace RiseOn.Utils.Tests {
             Assert.That(row[5].worldBound.xMax, Is.LessThanOrEqualTo(row.worldBound.xMax + 1));
         }
 
-        [Test] public void DropdownKeepsColumnsAndEllipsisAtDesktopClamp() {
+        [TestCase(320, false)]
+        [TestCase(320, true)]
+        [TestCase(700, false)]
+        [TestCase(700, true)]
+        public void DropdownCapsLongNamesInBrowseAndSearch(float width, bool metadata) {
             window.Close();
             window = ScriptableObject.CreateInstance<SearchWindowTestHost>();
             window.Open(new[] {
-                new SearchChoice<int>(new string('W', 2000), 1, hasNextStep: true) { SecondaryLabel = "Vector3", BadgeLabel = "private" }
+                new SearchChoice<int>("Member" + new string('W', 2000), 1, hasNextStep: true) {
+                    SecondaryLabel = metadata ? "Vector3" : null, BadgeLabel = metadata ? "private" : null
+                }
+            }, _ => { }, SearchWindowMode.DropDown, width);
+            var bounds = RiseOn.Utils.Editor.BorderlessWindow.WorkAreaAtPoint(window.position.center,
+                UnityEditorInternal.InternalEditorUtility.GetBoundsOfDesktopAtPoint(window.position.center));
+            var cap = Mathf.Min(width * 2f, bounds.width);
+            Check(window, cap, bounds, metadata);
+            window.rootVisualElement.Q<TextField>().value = "Member";
+            Check(window, cap, bounds, metadata);
+            Assert.That(window.WidenToRows(), Is.False, "A capped dropdown must stop fitting instead of scheduling forever.");
+
+            static void Check(SearchWindowTestHost window, float cap, Rect bounds, bool metadata) {
+                var list = window.ShowRows();
+                for (var i = 0; i < 4; i++) {
+                    window.WidenToRows();
+                    list = window.ShowRows();
+                }
+                Assert.That(window.position.width, Is.EqualTo(cap).Within(1));
+                Assert.That(window.position.width, Is.LessThanOrEqualTo(cap + 1));
+                Assert.That(list.position.width, Is.EqualTo(window.position.width).Within(1));
+                Assert.That(window.position.xMin, Is.GreaterThanOrEqualTo(bounds.xMin - 1));
+                Assert.That(window.position.xMax, Is.LessThanOrEqualTo(bounds.xMax + 1));
+                var row = list.rootVisualElement.Q(className: RowClass);
+                Assert.That(((Label)row[1]).isElided, Is.True);
+                Assert.That(row[1].resolvedStyle.textOverflow, Is.EqualTo(TextOverflow.Ellipsis));
+                if (metadata) {
+                    Assert.That(((Label)row[2]).text, Is.EqualTo("Vector3"));
+                    Assert.That(row[2].layout.width, Is.GreaterThan(20));
+                    Assert.That(((Label)row[2]).isElided, Is.False);
+                    Assert.That(((Label)row[3]).text, Is.EqualTo("private"));
+                    Assert.That(((Label)row[3]).isElided, Is.False);
+                    Assert.That(row[3].worldBound.xMax, Is.LessThanOrEqualTo(row.worldBound.xMax + 1));
+                } else {
+                    Assert.That(row[2].resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+                    Assert.That(row[3].resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+                }
+            }
+        }
+
+        [TestCase(320, false)]
+        [TestCase(320, true)]
+        [TestCase(700, false)]
+        [TestCase(700, true)]
+        public void DropdownShortNamesKeepOpeningWidth(float width, bool metadata) {
+            window.Close();
+            window = ScriptableObject.CreateInstance<SearchWindowTestHost>();
+            window.Open(new[] {
+                new SearchChoice<int>("Member", 1) { SecondaryLabel = metadata ? "float" : null, BadgeLabel = metadata ? "private" : null }
+            }, _ => { }, SearchWindowMode.DropDown, width);
+            Check(window, width);
+            window.rootVisualElement.Q<TextField>().value = "Member";
+            Check(window, width);
+
+            static void Check(SearchWindowTestHost window, float width) {
+                var before = window.position.width;
+                var list = window.ShowRows();
+                Assert.That(window.WidenToRows(), Is.False);
+                Assert.That(window.position.width, Is.EqualTo(before));
+                Assert.That(window.position.width, Is.EqualTo(width).Within(1));
+                Assert.That(list.position.width, Is.EqualTo(before));
+                Assert.That(((Label)list.rootVisualElement.Q(className: RowClass)[1]).isElided, Is.False);
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void DropdownStillFitsRowsBelowCap(bool metadata) {
+            window.Close();
+            window = ScriptableObject.CreateInstance<SearchWindowTestHost>();
+            window.Open(new[] {
+                new SearchChoice<int>("Member" + new string('W', 32), 1) {
+                    SecondaryLabel = metadata ? "Vector3" : null, BadgeLabel = metadata ? "private" : null
+                }
             }, _ => { }, SearchWindowMode.DropDown);
             var list = window.ShowRows();
-            window.WidenToRows();
-            list = window.ShowRows();
-            var bounds = UnityEditorInternal.InternalEditorUtility.GetBoundsOfDesktopAtPoint(window.position.center);
-            Assert.That(window.position.width, Is.EqualTo(bounds.width).Within(1));
-            Assert.That(list.position.width, Is.EqualTo(window.position.width).Within(1));
-            var row = list.rootVisualElement.Q(className: RowClass);
-            Assert.That(((Label)row[1]).isElided, Is.True);
-            Assert.That(row[2].layout.width, Is.GreaterThan(20));
-            Assert.That(((Label)row[3]).isElided, Is.False);
-            Assert.That(row[3].worldBound.xMax, Is.LessThanOrEqualTo(row.worldBound.xMax + 1));
+            for (var i = 0; i < 4; i++) {
+                window.WidenToRows();
+                list = window.ShowRows();
+            }
+            Assert.That(window.position.width, Is.GreaterThan(320).And.LessThan(640));
+            Assert.That(((Label)list.rootVisualElement.Q(className: RowClass)[1]).isElided, Is.False);
+            Assert.That(window.WidenToRows(), Is.False);
+        }
+
+        [Test] public void DropdownOpeningFrameFitsWorkAreaEvenForAnOversizedHost() {
+            window.Close();
+            window = ScriptableObject.CreateInstance<SearchWindowTestHost>();
+            var bounds = UnityEditorInternal.InternalEditorUtility.GetBoundsOfDesktopAtPoint(new Vector2(40, 40));
+            window.Open(new[] { new SearchChoice<int>("Member", 1) }, _ => { }, SearchWindowMode.DropDown, bounds.width * 3f);
+            Assert.That(window.position.width, Is.LessThanOrEqualTo(bounds.width + 1));
+            Assert.That(window.ShowRows().position.width, Is.LessThanOrEqualTo(bounds.width + 1));
         }
 
         [TestCase(true)]
@@ -350,9 +433,9 @@ namespace RiseOn.Utils.Tests {
         private SearchNode tree;
         private static int anchorIndex;
 
-        internal void Open(System.Collections.Generic.IEnumerable<SearchChoice<int>> choices, Action<int> picked, SearchWindowMode mode = SearchWindowMode.Window) {
+        internal void Open(System.Collections.Generic.IEnumerable<SearchChoice<int>> choices, Action<int> picked, SearchWindowMode mode = SearchWindowMode.Window, float width = 320) {
             tree = ChoiceSearchWindow.BuildTree("Metadata", choices);
-            Show(new Rect(40 + 8 * anchorIndex++, 40, 320, 20), "Metadata", node => picked((int)node.Data), new Vector2(320, 240), mode: mode);
+            Show(new Rect(40 + 8 * anchorIndex++, 40, width, 20), "Metadata", node => picked((int)node.Data), new Vector2(320, 240), mode: mode);
         }
 
         internal EditorWindow ShowRows() {

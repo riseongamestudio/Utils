@@ -25,6 +25,9 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         // The height of a drop-down's body while its first section builds, and the height a drop-down stops growing at.
         private const float DropDownLoadingHeight = 80f;
 
+        // Allow useful row fitting without letting one name turn a field-sized picker into a screen-wide menu.
+        private const float DropDownWidthFactor = 2f;
+
         // The height of a page's breadcrumb.
         private const float BreadcrumbHeight = 22f;
 
@@ -134,6 +137,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         private float?       openingAnchor;
         private float        frameX;
         private float        frameWidth;
+        private Rect         dropDownBounds;
         private bool         showsSearch = true;
 
         private Label              header;
@@ -183,7 +187,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         /// <param name="search">False for a short list that shows whole: no search field, the keys still move through it.</param>
         /// <param name="defaultSize">
         /// Size of the first open of a <see cref="SearchWindowMode.Window"/>; later opens reuse whatever size it was left at.<br/>
-        /// A <see cref="SearchWindowMode.DropDown"/> is as wide as <paramref name="btnRect"/>, wider only when its longest row needs it to show whole, as Unity's drop-downs are, and fits its height to its rows.
+        /// A <see cref="SearchWindowMode.DropDown"/> is as wide as <paramref name="btnRect"/>, widens for its longest row up to twice that width or the host screen's work area, whichever is smaller, and fits its height to its rows.
         /// </param>
         protected void Show(
             Rect btnRect
@@ -216,8 +220,9 @@ namespace RiseOn.Utils.Editor.SearchWindow {
 
             titleContent = new GUIContent(headerText);
             if (mode is SearchWindowMode.DropDown) {
-                var bounds = GetBounds(button);
-                frameWidth = button.width;
+                // Resolve at the opening field, so a floating host uses its own monitor rather than the primary desktop.
+                var bounds = dropDownBounds = BorderlessWindow.WorkAreaAtPoint(button.center, InternalEditorUtility.GetBoundsOfDesktopAtPoint(button.center));
+                frameWidth = Mathf.Min(button.width, bounds.width);
                 frameX     = Mathf.Clamp(button.x, bounds.x, Mathf.Max(bounds.x, bounds.xMax - frameWidth));
                 openDropDown = this;
                 Place(this);
@@ -318,7 +323,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             static void Place(SearchWindow context) {
                 context.controlsHeight = lastControlsHeight > 0f ? lastControlsHeight : 2f * ItemHeight;
 
-                var bounds = GetBounds(context.button);
+                var bounds = context.dropDownBounds;
                 var total  = context.GetControlsFrameHeight() + Mathf.Min(GetLikelyRowsHeight(context), context.GetMaxListHeight()) + context.ListBorder;
                 // As far from the button as two fields are from each other.
                 var gap = EditorGUIUtility.standardVerticalSpacing;
@@ -571,10 +576,12 @@ namespace RiseOn.Utils.Editor.SearchWindow {
 
         #region Placement
 
-        // Widens both windows by what the longest row's text lacks of the room a row gives it, kept on the screen; true when it did,
+        // Widens both windows for the longest row, up to twice the opening width and the host screen's work area; true when it did,
         // so the fit waits for the layout of the new width.
         internal bool WidenToRows() {
-            if (page.List.Q(className: Uss.Row) is not { } row) return false;
+            var bounds   = dropDownBounds;
+            var maxWidth = Mathf.Min(button.width * DropDownWidthFactor, bounds.width);
+            if (frameWidth >= maxWidth || page.List.Q(className: Uss.Row) is not { } row) return false;
 
             var label  = (Label) row[1];
             UpdateColumns(page);
@@ -593,12 +600,11 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             var extra  = Mathf.Ceil((needed - room) * pixels) / pixels;
             if (extra <= 0f) return false;
 
-            var bounds = GetBounds(button);
-            frameWidth = Mathf.Min(frameWidth + extra, bounds.width);
+            frameWidth = Mathf.Min(frameWidth + extra, maxWidth);
             frameX     = Mathf.Clamp(button.x, bounds.x, Mathf.Max(bounds.x, bounds.xMax - frameWidth));
             Frame(this, new Rect(frameX, position.y, frameWidth, position.height));
             if (listWindow != null) Frame(listWindow, new Rect(frameX, listWindow.position.y, frameWidth, listWindow.position.height));
-            return frameWidth < bounds.width;
+            return true;
         }
 
         private void StopFitting() {
@@ -669,22 +675,17 @@ namespace RiseOn.Utils.Editor.SearchWindow {
 
         // As tall as a list goes: the screen's height; the anchor moves to give it room.
         private float GetMaxListHeight() {
-            return GetBounds(button).height - GetControlsFrameHeight() - ListBorder;
+            return dropDownBounds.height - GetControlsFrameHeight() - ListBorder;
         }
 
         // Where the anchor goes for a list of the given height: where it is, unless the list needs more room than its side has;
         // then it moves just far enough, away from the list, and stays there.
         private float GetAnchor(float from, float height) {
-            var bounds = GetBounds(button);
+            var bounds = dropDownBounds;
             var total  = GetControlsFrameHeight() + height + ListBorder;
             return side is DropDownSide.Below
                 ? Mathf.Max(bounds.y, Mathf.Min(from, bounds.yMax - total))
                 : Mathf.Min(bounds.yMax, Mathf.Max(from, bounds.y + total));
-        }
-
-        // The screen the button is on, which a drop-down keeps inside, over the editor's windows or past them.
-        private static Rect GetBounds(Rect button) {
-            return InternalEditorUtility.GetBoundsOfDesktopAtPoint(button.center);
         }
 
         /// <summary>
@@ -1575,7 +1576,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
 
                 // What the list has room for on its side with the anchor where it is.
                 static float GetListRoomAtAnchor(SearchWindow context) {
-                    var bounds = GetBounds(context.button);
+                    var bounds = context.dropDownBounds;
                     var room   = context.side is DropDownSide.Below ? bounds.yMax - context.anchor : context.anchor - bounds.y;
                     return room - context.GetControlsFrameHeight() - context.ListBorder;
                 }

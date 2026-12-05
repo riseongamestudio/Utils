@@ -6,6 +6,13 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
+### Sửa
+
+- Dropdown `SearchWindow` chỉ nới tối đa gấp đôi bề rộng nút mở, giới hạn trong
+  vùng làm việc của màn hình chứa host. Tên quá dài hiện dấu ba chấm khi duyệt
+  và tìm kiếm; cột kiểu và chip nhãn vẫn hiển thị, trang tên ngắn giữ nguyên
+  bề rộng.
+
 ## [5.1.0] - 2026-12-05
 
 ### Thêm
