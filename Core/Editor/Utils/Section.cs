@@ -123,7 +123,8 @@ namespace RiseOn.Utils.Editor {
         public Section(string title, string tooltip = null, int buttons = 0, bool padded = true, bool barValue = false, bool barOnly = false) {
             EditorGUIUtility.hierarchyMode = false;
             Begin(out bar);
-            EditorGUI.LabelField(Title(bar, buttons, barValue), new GUIContent(title, tooltip));
+            var titleRect = Title(bar, buttons, barValue);
+            GUI.Label(titleRect, SettingsLabels.Fit(new GUIContent(title, tooltip), titleRect.width), CutLabel);
             if (!barOnly) BeginContent(padded);
             this.barValue = barValue ? BarValueRect(bar, buttons) : default;
             barOnScreen = GUIUtility.GUIToScreenRect(bar);
@@ -228,7 +229,7 @@ namespace RiseOn.Utils.Editor {
 
                 property.State.Expanded = open;
 
-                using (new EditorGUI.DisabledScope(locked)) GUI.Label(text, title, EditorStyles.label);
+                using (new EditorGUI.DisabledScope(locked)) GUI.Label(text, SettingsLabels.Fit(title, text.width), CutLabel);
                 EditorGUI.showMixedValue = mixed;
                 EditorGUI.BeginChangeCheck();
                 bool next;
@@ -571,7 +572,7 @@ namespace RiseOn.Utils.Editor {
         private static bool Fold(Rect rect, bool open, GUIContent title) {
             var hierarchy = EditorGUIUtility.hierarchyMode;
             EditorGUIUtility.hierarchyMode = false;
-            open = EditorGUI.Foldout(rect, open, title, true);
+            open = EditorGUI.Foldout(rect, open, SettingsLabels.Fit(title, rect.width, EditorStyles.foldout), true);
             EditorGUIUtility.hierarchyMode = hierarchy;
             return open;
         }

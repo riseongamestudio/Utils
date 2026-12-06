@@ -138,6 +138,16 @@ namespace RiseOn.Utils.Tests {
             Assert.That(picked, Is.EqualTo(3));
         }
 
+        [Test] public void SubmenuUsesCenteredVectorAndPreservesRowTooltip() {
+            var row = LongRow();
+            Assert.That(row[4], Is.TypeOf<IconElement>());
+            Assert.That(((IconElement)row[4]).Shape, Is.EqualTo(IconShape.TriangleRight));
+            Assert.That(row[4].pickingMode, Is.EqualTo(PickingMode.Ignore));
+            Assert.That(row[4].worldBound.center.y, Is.EqualTo(row.worldBound.center.y).Within(1));
+            Assert.That(row[4].resolvedStyle.color, Is.EqualTo(row[1].resolvedStyle.color));
+            Assert.That(row.tooltip, Is.EqualTo("Full.Name\nVector3\nprivate"));
+        }
+
         [Test] public void RenderedTooltipIncludesFullNameTypeAndAccess() {
             Assert.That(LongRow().tooltip, Is.EqualTo("Full.Name\nVector3\nprivate"));
         }

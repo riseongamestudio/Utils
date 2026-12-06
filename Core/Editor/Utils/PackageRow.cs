@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using RiseOn.Utils.Editor.SearchWindow;
+using Sirenix.OdinInspector;
 using UnityEditor;
 using UnityEngine;
 
@@ -118,9 +119,8 @@ namespace RiseOn.Utils.Editor {
 
             // Once installed, another version, older ones too, picked from a drop-down on the version, as the Package Manager window's version list.
             // The text stays as on a row with no choice, with an arrow after it, so the list does not turn into a column of buttons.
-            shown.text    = $"{shown.text}  ▾";
             shown.tooltip = row.Latest == null ? "Pick another version" : $"Newest: {row.Latest}. Pick another version";
-            var pick = new Rect(value.x, value.y, Mathf.Min(value.width, EditorStyles.label.CalcSize(shown).x), value.height);
+            var pick = new Rect(value.x, value.y, Mathf.Max(0, Mathf.Min(value.width, EditorStyles.label.CalcSize(shown).x + Section.LabelGap + Section.IconSize)), value.height);
             var key  = $"{row.Name}/Version";
             if (PackageJobs.Spins(key)) {
                 EditorGUIUtility.SetIconSize(new Vector2(Section.IconSize, Section.IconSize));
@@ -131,7 +131,12 @@ namespace RiseOn.Utils.Editor {
 
             EditorGUIUtility.AddCursorRect(pick, MouseCursor.Link);
             using (new EditorGUI.DisabledScope(PackageJobs.IsRunning)) {
-                if (!EditorGUI.DropdownButton(pick, shown, FocusType.Passive, Section.CutLabel)) return;
+                var caret = new Rect(pick.xMax - Mathf.Min(pick.width, Section.IconSize), pick.y, Mathf.Min(pick.width, Section.IconSize), pick.height);
+                var label = Rect.MinMaxRect(pick.x, pick.y, Mathf.Max(pick.x, caret.x - Section.LabelGap), pick.yMax);
+                var clicked = EditorGUI.DropdownButton(pick, new GUIContent(string.Empty, shown.tooltip), FocusType.Passive, GUIStyle.none);
+                GUI.Label(label, shown, Section.CutLabel);
+                if (Event.current.type is EventType.Repaint && caret.width > 0) Section.Icon(caret, SdfIconType.CaretDownFill);
+                if (!clicked) return;
             }
 
             PackageJobs.Press(key);

@@ -185,16 +185,23 @@ namespace RiseOn.Utils.Tests {
             var first = new GameObject("First play session").AddComponent<Multiple>();
             Assert.That(Multiple.Ins, Is.SameAs(first));
             Assert.That(ISingleton<IFirst>.Ins, Is.SameAs(first));
+            Assert.That(ISingleton<ISecond>.Ins, Is.SameAs(first));
             Assert.That(first.Awakenings, Is.EqualTo(1));
             var duplicate = new GameObject("Duplicate").AddComponent<Multiple>();
-            yield return null;
-            Assert.That(duplicate == null, Is.True);
+            // Test coroutines can resume in the same game frame, before deferred Destroy completes.
+            var deadline = EditorApplication.timeSinceStartup + 5;
+            while (duplicate != null && EditorApplication.timeSinceStartup < deadline) yield return null;
+            Assert.That(duplicate == null, Is.True, "The duplicate must be destroyed before the deadline.");
             Assert.That(Multiple.Ins, Is.SameAs(first));
+            Assert.That(ISingleton<IFirst>.Ins, Is.SameAs(first));
+            Assert.That(ISingleton<ISecond>.Ins, Is.SameAs(first));
+            Assert.That(first.Awakenings, Is.EqualTo(1));
             yield return new ExitPlayMode();
             yield return new EnterPlayMode(false);
             Assert.That(CachedCount(), Is.EqualTo(0));
             var second = new GameObject("Second play session").AddComponent<Multiple>();
             Assert.That(Multiple.Ins, Is.SameAs(second));
+            Assert.That(ISingleton<IFirst>.Ins, Is.SameAs(second));
             Assert.That(ISingleton<ISecond>.Ins, Is.SameAs(second));
             Assert.That(second.Awakenings, Is.EqualTo(1));
             yield return new ExitPlayMode();

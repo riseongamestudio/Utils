@@ -25,8 +25,11 @@ namespace RiseOn.Utils.Editor {
         /// <summary>Draws every member the asset shows.</summary>
         public void Draw(Object asset) {
             Begin(asset);
-            InspectorUtilities.DrawPropertiesInTree(tree);
-            End();
+            try {
+                InspectorUtilities.DrawPropertiesInTree(tree);
+            } finally {
+                End();
+            }
         }
 
         /// <summary>
@@ -35,8 +38,10 @@ namespace RiseOn.Utils.Editor {
         /// </summary>
         public InspectorProperty Begin(Object asset) {
             if (tree == null || this.asset != asset) {
+                SettingsLabels.Remove(tree);
                 tree?.Dispose();
                 tree       = PropertyTree.Create(asset);
+                SettingsLabels.Add(tree);
                 this.asset = asset;
             }
 
@@ -59,6 +64,7 @@ namespace RiseOn.Utils.Editor {
         }
 
         public void Dispose() {
+            SettingsLabels.Remove(tree);
             tree?.Dispose();
             tree  = null;
             asset = null;

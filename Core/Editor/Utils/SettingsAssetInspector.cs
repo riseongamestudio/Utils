@@ -8,7 +8,7 @@ namespace RiseOn.Utils.Editor {
     /// <example><code>
     /// [CustomEditor(typeof(MySettings))]
     /// internal sealed class MySettingsInspector : SettingsAssetInspector {
-    ///     protected override string PagePath => "Project/RiseOn/My Pack";
+    ///     protected override string PagePath => "Project/RiseOn/MyPack";
     /// }
     /// </code></example>
     public abstract class SettingsAssetInspector : UnityEditor.Editor {

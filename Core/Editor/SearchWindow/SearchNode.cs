@@ -173,7 +173,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         /// <summary>The folder holding the node, set when its section is built; null at the top.</summary>
         internal SearchNode parent;
 
-        /// <summary>The labels of the folders above the node, joined by <c> › </c>, set when its section is built; empty at the top.</summary>
+        /// <summary>The labels of the folders above the node, joined by <c>/</c>, set when its section is built; empty at the top.</summary>
         internal string path = string.Empty;
 
         /// <summary>The indices in <see cref="PlainLabel"/> of the letters the last search matched, for highlighting; empty when it matched elsewhere.</summary>
@@ -238,7 +238,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             if (!string.IsNullOrEmpty(LabelSearch)) return LabelSearch;
 
             var label = new StringBuilder();
-            if (path.Length > 0) label.Append("<color=#888888>").Append(RichText.Literal(path)).Append(" › </color>");
+            if (path.Length > 0) label.Append("<color=#888888>").Append(RichText.Literal(path)).Append("/</color>");
             if (matchIndices.Count == 0 || PlainLabel != Label) return label.Append(Label).ToString();
 
             for (var i = 0; i < PlainLabel.Length; i++) {

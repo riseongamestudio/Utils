@@ -264,8 +264,10 @@
 
 .search-window .search-window__row-arrow {
     width: 14px;
+    height: 12px;
+    align-self: center;
+    color: var(--unity-colors-default-text);
     flex-shrink: 0;
-    -unity-text-align: middle-center;
 }
 
 /* The handle at the end of a row that can be dragged to another place: two short bars, as a reorderable ListView draws its own, in

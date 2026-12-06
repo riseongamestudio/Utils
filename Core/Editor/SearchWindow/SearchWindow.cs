@@ -976,7 +976,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                     child.parent = node;
                     child.path   = path;
                     result.Add(child);
-                    if (child.HasChildren) FlattenTree(child, result, path.Length == 0 ? child.PlainLabel : $"{path} › {child.PlainLabel}");
+                    if (child.HasChildren) FlattenTree(child, result, path.Length == 0 ? child.PlainLabel : $"{path}/{child.PlainLabel}");
                 }
             }
         }
@@ -1662,7 +1662,9 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                 badge.AddToClassList(Uss.RowBadge);
                 row.Add(badge);
 
-                var arrow = new Label("►") { pickingMode = PickingMode.Ignore };
+                var arrow = new IconElement(IconShape.TriangleRight);
+                arrow.style.width = 14;
+                arrow.style.height = 12;
                 arrow.AddToClassList(Uss.RowArrow);
                 row.Add(arrow);
 

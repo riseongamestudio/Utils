@@ -173,6 +173,18 @@ Tạo object, đổi cha, thêm component, gắn persistent listener cho UnityEv
 có bản kèm Undo: xem [Utils](Runtime/Utils/README.md#undo) và
 [UnityEvent](Runtime/Utils/README.md#unityevent).
 
+Dev viết trang settings dùng `SettingsTree.Draw(asset)` hoặc cặp
+`SettingsTree.Begin(asset)`/`End()` để nhãn Odin dài hiện ellipsis và tooltip
+tên đầy đủ, giữ mô tả `[Tooltip]`/`[LabelText]`. Dev bọc cây Odin riêng trong
+`using var page = SettingsPage.Begin()` để nhận cùng xử lý. Dev dùng `Section`
+cho nhãn thanh; dev vẽ `GUI.Label` riêng dùng `Section.CutLabel` và truyền
+`GUIContent` có tooltip tên đầy đủ ([hướng dẫn](Editor/Utils/README.md)).
+
+Người bảo trì chạy `RiseOn.Utils.Tests` trong EditMode và
+`RiseOn.Utils.PlayMode.Tests` trong PlayMode có graphics. Người bảo trì dùng
+desktop ẩn khi chạy test cửa sổ; test PlayMode đọc pixel từ RenderTexture và
+kiểm tint light/dark, căn giữa và khử răng cưa.
+
 ### Tool Editor
 
 | Menu | Việc |

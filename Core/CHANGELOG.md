@@ -6,6 +6,26 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
+Người phát hành dùng version đề xuất **5.1.2** (patch); API công khai giữ nguyên.
+
+### Sửa
+
+- Dev chọn phiên bản package nhận caret SDF cân giữa cùng vùng bấm và tooltip;
+  dev mở submenu của `SearchWindow` nhận tam giác vector khử răng cưa, đổi màu
+  theo theme Editor. Dev đọc đường dẫn trong kết quả tìm kiếm bằng dấu `/`.
+- Dev dùng `SettingsTree.Draw`, `SettingsTree.Begin`/`End` hoặc bọc cây Odin
+  trong `SettingsPage.Begin` nhận nhãn dài rút gọn bằng ellipsis và tooltip
+  chứa tên đầy đủ cùng mô tả gốc. Dev dùng `Section` nhận cùng xử lý cho thanh
+  thường, foldout và thanh có checkbox; vùng giá trị và thao tác giữ nguyên.
+- Dev dùng `[ValueDropdown]` cùng `[LabelText]`/`[Tooltip]` trong settings nhận
+  nhãn rút gọn và tooltip đầy đủ; Inspector thông thường giữ nguyên nhãn.
+- Người bảo trì chạy test singleton qua hai phiên Play không reload domain nhận
+  kiểm tra chờ hủy bản trùng có deadline theo frame, giữ kiểm instance đầu,
+  interface keys, số lần Awake và reset/đăng ký ở phiên thứ hai.
+- Người bảo trì import metadata Core nhận file có newline cuối, giữ nguyên GUID.
+- Người bảo trì chạy test EditMode để kiểm chuỗi drawer Odin thật và chạy test
+  PlayMode có graphics để kiểm tam giác vector ở hai theme có pixel khử răng cưa.
+
 ## [5.1.1] - 2026-12-05
 
 ### Sửa

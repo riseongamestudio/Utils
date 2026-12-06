@@ -152,7 +152,7 @@ và phần không phải field.
 
 ```csharp
 internal static class MySettingsProvider {
-    internal const string PagePath = "Project/RiseOn/My Pack";
+    internal const string PagePath = "Project/RiseOn/MyPack";
 
     private static readonly SettingsTree tree = new();
 
@@ -161,12 +161,19 @@ internal static class MySettingsProvider {
         new(PagePath, SettingsScope.Project) {
             guiHandler = _ => {
                 using var page = SettingsPage.Begin();
-                if (SettingsAssetUtils.OutsideResources<MySettings>(MySettings.ResourceName) is { } path
-                 && HelpBoxUtils.Draw($"{path} is outside a Resources folder.", MessageType.Error, new GUIContent("Move it"))) {
-                    SettingsAssetUtils.MoveToResources<MySettings>(MySettings.ResourceName);
+                var settings = SettingsAssetUtils.Find<MySettings>(MySettings.ResourceName);
+                if (settings == null) {
+                    if (GUILayout.Button("Create MyPack settings")) {
+                        const string folder = "Assets/RiseOn/MyPack/Resources";
+                        System.IO.Directory.CreateDirectory(folder);
+                        AssetDatabase.Refresh();
+                        settings = ScriptableObject.CreateInstance<MySettings>();
+                        AssetDatabase.CreateAsset(settings, folder + "/" + MySettings.ResourceName + ".asset");
+                    }
+                    return;
                 }
 
-                tree.Draw(SettingsAssetUtils.LoadOrCreate<MySettings>(MySettings.ResourceName));
+                tree.Draw(settings);
             }
           , deactivateHandler = tree.Dispose
         };
@@ -177,6 +184,23 @@ internal sealed class MySettingsInspector : SettingsAssetInspector {
     protected override string PagePath => MySettingsProvider.PagePath;
 }
 ```
+
+Dev tạo settings tại `Assets/RiseOn/<Pack>/Resources/<tên>.asset` bằng thao tác
+Create tường minh của pack như ví dụ. Dev dùng `SettingsAssetUtils.Find` và
+`OutsideResources` để tìm/kiểm asset đã có; dev lưu ý `DefaultPath`, `LoadOrCreate`
+và `MoveToResources` dùng thư mục chung `Assets/RiseOn/Resources`, không suy ra
+tên pack và không tự chuyển asset cũ sang cấu trúc theo pack.
+
+Dev dùng `SettingsTree.Draw(asset)` hoặc cặp `Begin(asset)`/`End()` nhận nhãn
+Odin dài có ellipsis theo bề rộng cột và mức thụt lề. Dev giữ `[LabelText]`
+động và `[Tooltip]`: tooltip nhận tên đầy đủ trên dòng đầu, mô tả gốc ở dưới.
+Dev dùng `[ValueDropdown]` nhận cùng xử lý nhãn; Inspector thông thường giữ
+nguyên nhãn và tooltip của field.
+Dev bọc cây Odin riêng trong `SettingsPage.Begin()` để nhận cùng xử lý; style
+Unity dùng chung không bị đổi. Dev dùng `Section` nhận cùng cách rút gọn trên
+thanh thường, thanh foldout và thanh checkbox. Dev vẽ nhãn riêng dùng
+`GUI.Label(rect, new GUIContent(fullName, fullName + "\n" + explanation), Section.CutLabel)`;
+dev đo bề rộng chữ bằng `EditorStyles.label`, vì `CutLabel.CalcSize` chỉ trả padding.
 
 Dev giữ một `SettingsTree` cho mỗi trang và gắn `Dispose` vào `deactivateHandler`,
 như ví dụ trên. Trang chen control riêng giữa các field dùng cặp `Begin(asset)` /
