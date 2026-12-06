@@ -6,7 +6,9 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
-Người phát hành dùng version đề xuất **5.1.2** (patch); API công khai giữ nguyên.
+## [5.1.2] - 2026-12-07
+
+Dev nâng bản patch 5.1.2 giữ nguyên API công khai.
 
 ### Sửa
 
