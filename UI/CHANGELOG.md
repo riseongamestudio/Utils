@@ -6,6 +6,12 @@ Mọi thay đổi đáng kể của `com.riseon.utils.ui` được ghi ở đây
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-07
+
+### Phụ thuộc
+
+- Dev cài Utils 5.1.1 từ registry để dùng cùng bản tích hợp đã được compile và kiểm trong đợt này.
+
 ## [2.1.0] - 2026-12-05
 
 ### Thêm

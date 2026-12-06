@@ -22,7 +22,7 @@ Package `com.riseon.utils.ui`, namespace `RiseOn.Utils.UI`. Xây trên
 |---|---|---|
 | Unity 6000.3 | | Bản đang dùng để phát triển |
 | [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Attribute Inspector của các component |
-| [`com.riseon.utils`](https://github.com/riseongamestudio/Utils/blob/main/Core/README.md) 4.2.0 | Tự cài theo `package.json`, từ registry RiseOn | Undo, extension và công cụ Inspector |
+| [`com.riseon.utils`](https://github.com/riseongamestudio/Utils/blob/main/Core/README.md) 5.1.1 | Tự cài theo `package.json`, từ registry RiseOn | Undo, extension và công cụ Inspector |
 | `com.unity.ugui` 2.0.0 | Tự cài theo `package.json` | UGUI |
 | [`com.cysharp.unitask`](https://github.com/Cysharp/UniTask) 2.5.11 | Tự cài theo `package.json`, từ OpenUPM | Chờ frame trong `AspectRatioFitterElement` |
 
@@ -54,7 +54,7 @@ registry OpenUPM với scope `com.cysharp` vào `Packages/manifest.json`, rồi 
     }
   ],
   "dependencies": {
-    "com.riseon.utils.ui": "2.1.0"
+    "com.riseon.utils.ui": "2.1.1"
   }
 }
 ```
