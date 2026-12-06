@@ -4,6 +4,14 @@ Nhật ký dành cho người cài và nâng cấp, theo Keep a Changelog.
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-06
+
+### Sửa
+
+- Dev cài cùng Audio dùng AudioPauseHandler có sẵn và mẫu handle, không thêm handler thứ hai gây PAUSE002; dev chỉ dùng Utils.Pause mới viết adapter audio riêng.
+- Reviewer chạy test PlayMode mặc định với state cô lập, kể cả khi project cài Audio và đã đăng ký adapter audio.
+- Người cài dùng Utils 5.1.1 đã được kiểm cùng package; API pause và PAUSE004 giữ nguyên.
+
 ## [1.0.1] - 2026-12-05
 
 ### Sửa

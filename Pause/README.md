@@ -14,12 +14,12 @@ Dev tích hợp pause gameplay và âm thanh đọc trang này. Hai seam `IGamep
 
 ## Yêu cầu
 
-| Phụ thuộc | Cách có | Dùng cho |
-|---|---|---|
-| Unity 6000.3+ | Unity Hub | API tĩnh của interface và vòng đời player |
-| Odin Inspector | Cài tay từ Asset Store với license phù hợp | Mọi assembly RiseOn đều cần Odin; Editor dùng controls chung của Utils |
-| com.riseon.utils 4.1.0+ | Tự cài qua package.json từ registry RiseOn | Controls Editor dùng chung |
-| com.unity.modules.audio 1.0.0 | Tự cài qua package.json | Mặc định AudioListener.pause |
+| Phụ thuộc | Phiên bản | Cách có | Dùng cho |
+|---|---|---|---|
+| Unity | 6000.3+ | Unity Hub | API tĩnh của interface và vòng đời player |
+| Odin Inspector | Theo license dự án | Asset Store, cài tay | Gate assembly RiseOn và controls Editor |
+| com.riseon.utils | 5.1.1 | Registry RiseOn, package.json | Controls Editor dùng chung |
+| com.unity.modules.audio | 1.0.0 | Unity, package.json | Mặc định AudioListener.pause |
 
 ## Cài đặt
 
@@ -41,7 +41,7 @@ Dev thêm dependency vào object `dependencies`:
 
 <!-- riseon:self-install -->
 ```json
-"com.riseon.utils.pause": "1.0.1"
+"com.riseon.utils.pause": "1.0.2"
 ```
 <!-- /riseon:self-install -->
 
@@ -82,7 +82,7 @@ internal sealed class GameplayPauseManager : IGameplayPauseHandler {
 }
 ```
 
-Dev viết adapter audio dùng cùng mẫu với `IAudioPauseHandler`. Instance được tạo khi có yêu cầu đầu tiên, dùng lại trong phiên; constructor và callbacks không được gọi Pause/Dispose lồng vào chính seam đang chuyển trạng thái. Callback lỗi được truyền ra caller; handle đã thả vẫn được tiêu thụ nếu OnResume ném lỗi, còn lỗi kiểm trạng thái trước khi thả cho phép caller sửa trạng thái rồi Dispose lại. Owner khởi động muộn đọc `IsPaused` trước khi bắt đầu playback/gameplay; adapter tự giữ và khôi phục trạng thái hệ thống của mình.
+Dev cài `com.riseon.audio` dùng handler `RiseOn.Audio.AudioPauseHandler` đã có trong Audio, không viết thêm `IAudioPauseHandler` và không gọi RegisterGenerated. Dev dùng mẫu `IAudioPauseHandler.Pause()` ở trên cho cả Audio; generator đăng ký handler duy nhất nên mẫu không phát PAUSE002. Dev chỉ dùng Utils.Pause, không cài Audio, mới viết adapter audio dùng cùng mẫu với `IAudioPauseHandler`. Instance được tạo khi có yêu cầu đầu tiên, dùng lại trong phiên; constructor và callbacks không được gọi Pause/Dispose lồng vào chính seam đang chuyển trạng thái. Callback lỗi được truyền ra caller; handle đã thả vẫn được tiêu thụ nếu OnResume ném lỗi, còn lỗi kiểm trạng thái trước khi thả cho phép caller sửa trạng thái rồi Dispose lại. Owner khởi động muộn đọc `IsPaused` trước khi bắt đầu playback/gameplay; adapter tự giữ và khôi phục trạng thái hệ thống của mình.
 
 Dev không gọi `RegisterGenerated`; generator sinh registration tại `AfterAssembliesLoaded`, trước caller nạp scene. Generator chặn dạng lớp không hỗ trợ và nhiều hiện thực trong compilation; Editor kiểm toàn project trước Play/build, kể cả các assembly không tham chiếu lẫn nhau. Mỗi hiện thực phải thuộc assembly runtime tham chiếu `RiseOn.Utils.Pause`. Không đặt hiện thực chỉ trong assembly Editor/test. Registration cố định trước caller đầu hoặc `BeforeSceneLoad`; hệ thống reset ở mỗi phiên, kể cả khi tắt domain reload. Khi Unity reload script giữa Play, pack resume các yêu cầu đang giữ trước reload, vô hiệu hóa handle cũ và đăng ký lại các factory sinh sẵn. Owner còn cần pause phải lấy handle mới sau reload; callback sau reload dùng đúng adapter của project.
 

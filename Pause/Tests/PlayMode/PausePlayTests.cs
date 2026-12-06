@@ -7,6 +7,12 @@ using UnityEngine.TestTools;
 
 namespace RiseOn.Utils.Pause.Tests {
     public class PausePlayTests {
+        [SetUp]
+        public void SetUp() {
+            // Default-handler tests must not inherit a generated adapter from another package.
+            PauseSession.Reset();
+        }
+
         [UnityTest]
         public IEnumerator EditorRequestsShareLifetimeAndRestoreAfterFrames() {
             float saved = Time.timeScale;
