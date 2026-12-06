@@ -6,6 +6,12 @@ Mọi thay đổi đáng kể của `com.riseon.utils.litmotion` được ghi �
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-07
+
+### Phụ thuộc
+
+- Dev cài Utils 5.1.1 từ registry để dùng cùng bản tích hợp đã được compile và kiểm trong đợt này.
+
 ## [2.0.0] - 2026-12-03
 
 ### Thay đổi API và nâng cấp
