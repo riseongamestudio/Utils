@@ -6,6 +6,12 @@ theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-07
+
+### Phụ thuộc
+
+- Dev cài Utils 5.1.1 từ registry để dùng cùng bản tích hợp đã được compile và kiểm trong đợt này.
+
 ## [1.1.1] - 2026-12-03
 
 ### Sửa

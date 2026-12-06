@@ -23,7 +23,7 @@ trên [RiseOn.Utils](https://github.com/riseongamestudio/Utils/blob/main/Core/RE
 |---|---|---|
 | Unity 6000.3 | | Bản đang dùng để phát triển |
 | [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Attribute và Inspector của các component |
-| [`com.riseon.utils`](https://github.com/riseongamestudio/Utils/blob/main/Core/README.md) 1.0.18 | Tự cài theo `package.json` | Undo, extension |
+| [`com.riseon.utils`](https://github.com/riseongamestudio/Utils/blob/main/Core/README.md) 5.1.1 | Tự cài theo `package.json` | Undo, extension |
 | `com.unity.ugui` 2.0.0 | Tự cài theo `package.json` | EventSystem và BaseRaycaster |
 | `com.unity.modules.physics2d` 1.0.0 | Tự cài theo `package.json` | Truy vấn Collider2D |
 
@@ -49,7 +49,7 @@ project trước. Thiếu Odin thì project báo một lỗi từ
     }
   ],
   "dependencies": {
-    "com.riseon.utils.renderers": "1.1.1"
+    "com.riseon.utils.renderers": "1.1.2"
   }
 }
 ```
