@@ -124,7 +124,9 @@ namespace RiseOn.Utils.Editor {
 
         internal static void Run(string executable, string arguments, int timeoutMilliseconds = 60000, Action<Process> terminate = null) {
             using var process = Process.Start(new ProcessStartInfo(executable, arguments) {
-                UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true
+                UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
+                // csc.runtimeconfig.json turns on server GC: one heap per core, several GiB for a one-shot tool.
+                Environment = { ["DOTNET_gcServer"] = "0" }
             });
             var output = process.StandardOutput.ReadToEndAsync();
             var error = process.StandardError.ReadToEndAsync();

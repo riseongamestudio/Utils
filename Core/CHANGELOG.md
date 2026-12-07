@@ -6,6 +6,12 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
+### Sửa
+
+- Dev dùng `CodeRename` (đổi tên key, ID trong settings) nhận tiến trình phân tích
+  chạy GC workstation: bộ nhớ đỉnh trên máy 32 nhân giảm từ khoảng 4,5 GiB còn
+  0,65 GiB, lần chạy đầu khi cache đĩa nguội không còn vượt giới hạn 60 giây.
+
 ## [5.1.2] - 2026-12-07
 
 Dev nâng bản patch 5.1.2 giữ nguyên API công khai.

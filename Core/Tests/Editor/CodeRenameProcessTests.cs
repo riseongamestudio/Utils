@@ -32,6 +32,7 @@ using System.Threading;
 internal static class Child {
     private static int Main(string[] args) {
         try {
+            if (args[1] == ""gc"") return System.Runtime.GCSettings.IsServerGC ? 1 : 0;
             Console.WriteLine(""child output"");
             Console.Error.WriteLine(""child error"");
             File.WriteAllText(args[0] + "".ready"", ""ready"");
@@ -102,6 +103,11 @@ internal static class Child {
                 throw TerminationError(win32);
             }));
             Assert.That(attempted, Is.True);
+        }
+
+        [Test]
+        public void ChildRunsWithWorkstationGcDespiteServerGcConfig() {
+            Assert.DoesNotThrow(() => CodeRename.Run(dotnet, Quote(child) + " " + Quote(release) + " gc", 10000));
         }
 
         [Test]
