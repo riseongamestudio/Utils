@@ -1,10 +1,28 @@
-﻿# Lịch sử thay đổi
+# Lịch sử thay đổi
 
 Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. Định dạng theo
 [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo
 [Semantic Versioning](https://semver.org/lang/vi/).
 
 ## [Unreleased]
+
+## [6.0.0] - 2026-12-08
+
+### Sửa
+
+- Dev Preview/Refactor nhận tiến trình compiler và scanner được theo dõi bằng CPU time cùng output tiến triển; công việc còn tiến triển được chạy quá 60 giây. Editor có thanh tiến trình với nút Cancel; hủy dừng tiến trình, chờ thu hồi rồi báo `OperationCanceledException`, không ghi script dự án.
+- Dev chạy batchmode nhận lỗi treo rõ khi không có CPU hoặc stdout/stderr tiến triển suốt 300 giây, kèm PID, thời gian và output cuối. Đây là khoảng im lặng được làm mới theo hoạt động, không phải giới hạn tổng thời gian. Scanner phát mốc assembly, context và script theo công việc thực.
+- Người bảo trì dùng chung supervisor cho compiler/scanner/generator Python; supervisor quan sát cả CPU cây tiến trình và file log được khai báo, hỗ trợ Ctrl+C và thu hồi tiến trình con. Các script kiểm không còn deadline cố định 60/90 giây.
+
+- Dev refactor dùng metadata tham chiếu dựa trên file; scanner không sao chép toàn bộ PE của mọi DLL vào heap, giảm I/O và bộ nhớ không cần cho semantic binding.
+
+- Dev dùng Preview/Refactor với key trùng tên nhóm overload hợp lệ trong `nameof` nhận đúng references của kiểu đích; nhóm không liên quan giữ nguyên. Preview vẫn từ chối binding mơ hồ, chưa resolve hoặc khác nhau giữa các nhánh conditional.
+
+### Thay đổi
+
+- Người viết tool chuyển sang Utils 6: `CodeRename.Plan` kiểm toàn bộ tập script trước Apply; Preview hợp nhất Editor, Player, script bị loại và mọi nhánh điều kiện (tối đa 10 symbol mỗi file). Dev lấy preview mới khi bất kỳ script nào đổi. Các pack dùng chung process supervision, workstation GC và rollback.
+- Người viết test tham chiếu `RiseOn.Utils.TestSupport` để dùng `FileGuard`; không cần bật testables của Utils. Helper khôi phục bytes/meta và chỉ xóa folder do scope tạo.
+
 
 ## [5.1.3] - 2026-12-07
 

@@ -3,7 +3,8 @@
   "rootNamespace": "RiseOn.Utils.Tests",
   "references": [
     "RiseOn.Utils.Editor",
-    "RiseOn.Utils"
+    "RiseOn.Utils",
+    "RiseOn.Utils.TestSupport"
   ],
   "includePlatforms": [
     "Editor"

@@ -50,7 +50,7 @@ lỗi từ `RiseOn.Utils.Requirements`.
     }
   ],
   "dependencies": {
-    "com.riseon.utils": "5.1.3"
+    "com.riseon.utils": "6.0.0"
   }
 }
 ```
@@ -214,6 +214,8 @@ Cách dùng từng tool: [Tool trong Editor](Editor/Tools/README.md).
 | Cửa sổ tìm kiếm | `ComponentSearchWindow`, `ObjectSearchWindow`, `ChoiceSearchWindow` cho drawer riêng, dạng cửa sổ hoặc drop-down | [Editor/SearchWindow](Editor/SearchWindow/README.md) |
 | Chọn giá trị | Mọi ô enum, của Odin lẫn Unity, và mọi ô `[ValueDropdown]` của một giá trị mở drop-down `ChoiceSearchWindow`; `ChoiceFieldUtils` cho ô vẽ tay | [Editor/Utils](Editor/Utils/README.md#chọn-giá-trị-choicefieldutils) |
 | Utils Editor | `PrefabUtils`, `InspectorPropertyUtils`, `RectFieldUtils`, `InlineEditorImitator` cho người viết drawer; `SettingsPage`, `SettingsTree`, `SettingsAssetUtils`, `SettingsAssetInspector`, `Section`, `SectionRows`, `SectionTabs`, các ô dùng chung (`PlatformFieldUtils`, `PlatformMarks`, `HelpBoxUtils`, `ScriptUtils`, `SpinnerUtils`), `RepaintUtils`, `SettingsIssue`, `SettingsFocus`, `PackAdapters`, `PackageRow`, `PackageJobs`, `DeferredSave`, `AssetFindUtils` cho trang settings và inspector; `PixelUtils` cho control vẽ tay | [Editor/Utils](Editor/Utils/README.md) |
+
+Người viết test tham chiếu assembly Editor `RiseOn.Utils.TestSupport`, rồi dùng `using var guard = new RiseOn.Utils.TestSupport.FileGuard(paths);` cho các file dưới Assets. Assembly hỗ trợ nằm ngoài Tests; consumer không cần thêm Utils vào manifest.testables. Người bảo trì chạy `tools/test_code_rename.py` và `tools/test_code_rename_conditions.py` với `--unity-data <Editor/Data> --workdir <thư mục thử ngoài repo>`, sau đó chạy EditMode `RiseOn.Utils.Tests` và PlayMode theo quy trình pack.
 
 ## Lịch sử thay đổi
 

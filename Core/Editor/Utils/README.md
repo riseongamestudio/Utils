@@ -394,10 +394,60 @@ kiểu khác cùng tên không đổi. Preview so identity của symbol Roslyn t
 kể cả `using static`, alias, generic/nested, `nameof`, argument của attribute và
 XML `cref`. Alias giữ tên riêng; tham chiếu tới member đích của alias vẫn được đổi.
 Dev chọn enum lồng trong generic type đã đóng sẽ đổi member trên mọi construction
-của cùng định nghĩa enum. Dev đổi source sau preview phải lấy preview mới. Helper dùng ngữ
-cảnh compile Editor hiện tại; dev kiểm riêng nhánh preprocessor và assembly bị
-loại khỏi ngữ cảnh đó. Lỗi compiler/tool được báo lên caller, không thay bằng regex.
+của cùng định nghĩa enum. Dev đổi source sau preview phải lấy preview mới. Helper hợp nhất ngữ
+cảnh Editor, Player và script bị loại khỏi assembly hiện tại; mọi tổ hợp điều kiện
+trong file có tối đa 10 symbol đều được kiểm. Preview từ chối binding không resolve. Lỗi compiler/tool được báo lên caller, không thay bằng regex.
 
-Dev gọi Preview xử lý `TimeoutException` khi tiến trình compiler/tool vượt quá
-60 giây và bị kết thúc; nếu kết thúc thất bại, `InnerException` chứa lỗi gốc.
-Tiến trình tự thoát ở biên thời gian chờ trả kết quả theo exit code và output thật.
+Dev gọi Preview thấy thanh tiến trình có nút Cancel trong Editor. Hủy kết thúc và
+thu hồi tiến trình trước khi báo `OperationCanceledException`; Preview không ghi
+script dự án. Batchmode không mở thanh tiến trình. Compiler và scanner tiếp tục
+chạy không giới hạn tổng thời gian khi CPU time hoặc stdout/stderr còn tăng;
+scanner phát output tại mốc assembly, context và script thực sự được xử lý.
+
+Dev gọi Preview xử lý `TimeoutException` khi tiến trình không có cả CPU lẫn output
+tiến triển suốt 300 giây. Thông báo nêu PID, thời gian và output cuối. Nếu không
+thể kết thúc tiến trình, `InvalidOperationException.InnerException` chứa lỗi gốc.
+Tiến trình tự thoát ở biên kiểm tra trả exit code và output thật.
+
+Người bảo trì coi 300 giây là chính sách phát hiện không hoạt động, không phải
+khẳng định mọi deadlock đều được nhận ra: tiến trình quay CPU vô hạn cần người
+dùng Cancel. Số này lấy bốn lần mẫu cold-read 72,15 giây đã đo ngày 07/12/2026
+(288,6 giây, làm tròn lên 300), để một lần paging/I/O chậm không bị coi ngay là
+treo. Mỗi tín hiệu CPU hoặc output làm mới toàn bộ khoảng im lặng. Đây là lựa
+chọn kỹ thuật dựa trên mẫu đo của dự án, không phải timeout do Unity quy định.
+API [CPU time](https://learn.microsoft.com/dotnet/api/system.diagnostics.process.totalprocessortime),
+[Refresh](https://learn.microsoft.com/dotnet/api/system.diagnostics.process.refresh),
+[drain output sau exit](https://learn.microsoft.com/dotnet/api/system.diagnostics.process.waitforexit)
+và [Cancel của Editor](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/EditorUtility.DisplayCancelableProgressBar.html)
+được dùng trực tiếp.
+
+
+Dev dùng `plan.Renames` để đối chiếu catalog trước Refactor. `Apply(plan)` kiểm bytes và tập script Assets/embedded đầy đủ, khôi phục các file đã ghi nếu lỗi. Dev cần đảo pending refactor qua reload gọi `Apply(plan, inversePath)`, rồi `Revert(inversePath, reverseRenames)` hoặc `Accept(inversePath)` sau khi Apply catalog thành công. Inverse từ chối bất kỳ script nào đổi sau refactor.
+
+
+| Lỗi khi người viết tool refactor | Hành vi của CodeRename |
+|---|---|
+| Binding không resolve, xung đột identity giữa nhánh hoặc hơn 10 symbol điều kiện trong file | Preview báo lỗi, không ghi source |
+| Tập script hoặc bất kỳ bytes nào đổi sau Preview | Apply báo preview stale trước khi ghi |
+| Target read-only | Apply báo IOException trước khi ghi |
+| Ghi source hoặc lưu inverse thất bại | Apply khôi phục bytes và báo AggregateException; lỗi khôi phục kèm đường dẫn |
+| Inverse sai rename pairs hoặc script đã đổi | Revert từ chối trước khi ghi; inverse còn để người viết tool xử lý |
+
+Người bảo trì dùng một compiler runner tại `CodeRename~/Rename.cs` cho mọi pack. Runner chỉ dựng semantic compilation nếu metadata cho biết input chứa hoặc tham chiếu đúng assembly đích (không đoán theo tên file DLL). Các file cùng define set dùng chung compilation; metadata và nội dung source được đọc chung trong một lần Preview. Các tối ưu này giữ kiểm symbol/alias/generic/cref và union nhánh điều kiện; chúng không thay semantic bằng phép thay chuỗi.
+
+
+Dev refactor key trùng tên nhóm overload trong `nameof` nhận phân tích toàn bộ candidate: chỉ sửa khi mọi candidate cùng là member đích, giữ nguyên khi mọi candidate không liên quan, và từ chối nhóm trộn lẫn hoặc binding khác nhau giữa các nhánh conditional. Binding chưa resolve hoặc mơ hồ vẫn chặn Preview.
+
+
+Người bảo trì scanner dùng `AssemblyMetadata.CreateFromFile(...).GetReference(...)`
+để chia sẻ metadata theo file trong mỗi lần chạy. Roslyn giữ metadata dựa trên file
+thay vì sao chép toàn bộ PE (IL/resources) của từng DLL; tiến trình kết thúc trước
+khi Preview trả về nên khóa file được giải phóng trước khi dev áp dụng refactor.
+Xem [mã nguồn Roslyn](https://github.com/dotnet/roslyn/blob/main/src/Compilers/Core/Portable/MetadataReference/MetadataReference.cs).
+
+Người bảo trì chạy test trên project mới theo hai bước batchmode có timeout riêng:
+import/compile bằng `-batchmode -nographics -quit`, lưu log và exit code; sau khi
+bước chuẩn bị thành công mới chạy suite EditMode hoặc PlayMode với đầy đủ thời hạn
+của suite. Test cần graphics chạy qua HiddenDesk với `-force-d3d11`. Mỗi lượt giữ
+receipt riêng; lượt bị ngắt hoặc không có XML hoàn tất cần được điều tra trước khi
+nghiệm thu.

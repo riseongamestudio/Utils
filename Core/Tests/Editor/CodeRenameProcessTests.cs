@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading;
 using NUnit.Framework;
 using RiseOn.Utils.Editor;
+using RiseOn.Utils.TestSupport;
 using UnityEditor;
 
 namespace RiseOn.Utils.Tests {
@@ -33,6 +34,19 @@ internal static class Child {
     private static int Main(string[] args) {
         try {
             if (args[1] == ""gc"") return System.Runtime.GCSettings.IsServerGC ? 1 : 0;
+            if (args[1] == ""heartbeat"") {
+                for (int i = 0; i < 650; i++) { Console.WriteLine(""step "" + i); Thread.Sleep(100); }
+                return 0;
+            }
+            if (args[1] == ""cpu"") {
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                while (clock.Elapsed.TotalSeconds < 2) { }
+                return 0;
+            }
+            if (args[1] == ""hang"") {
+                File.WriteAllText(args[0] + "".ready"", ""ready"");
+                Thread.Sleep(Timeout.Infinite);
+            }
             Console.WriteLine(""child output"");
             Console.Error.WriteLine(""child error"");
             File.WriteAllText(args[0] + "".ready"", ""ready"");
@@ -46,19 +60,9 @@ internal static class Child {
 }");
             var response = Path.Combine(folder, "build.rsp");
             File.WriteAllLines(response, new[] { "-nologo", "-nostdlib", "-target:exe", "-out:" + Quote(child), Quote(source) }
-                .Concat(new[] { "System.Private.CoreLib.dll", "System.Runtime.dll", "System.Console.dll", "System.Threading.Thread.dll" }
+                .Concat(new[] { "System.Private.CoreLib.dll", "System.Runtime.dll", "System.Console.dll", "System.Threading.Thread.dll", "System.Diagnostics.Process.dll", "System.ComponentModel.Primitives.dll" }
                     .Select(name => "-reference:" + Quote(Path.Combine(framework, name)))));
-            using var process = Process.Start(new ProcessStartInfo(dotnet, "exec " + Quote(Path.Combine(compiler, "csc.dll")) + " @" + Quote(response)) {
-                UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true
-            });
-            var output = process.StandardOutput.ReadToEndAsync();
-            var error = process.StandardError.ReadToEndAsync();
-            if (!process.WaitForExit(30000)) {
-                process.Kill();
-                process.WaitForExit();
-                Assert.Fail("Child fixture compilation timed out.");
-            }
-            Assert.That(process.ExitCode, Is.EqualTo(0), output.GetAwaiter().GetResult() + error.GetAwaiter().GetResult());
+            CodeRename.Run(dotnet, "exec " + Quote(Path.Combine(compiler, "csc.dll")) + " @" + Quote(response));
             File.Copy(Path.Combine(compiler, "csc.runtimeconfig.json"), Path.Combine(folder, "Child.runtimeconfig.json"));
         }
 
@@ -81,14 +85,14 @@ internal static class Child {
 
         [TestCase(0)]
         [TestCase(7)]
-        public void ExitBetweenTimeoutAndRealKillReadsTheActualResult(int exitCode) {
+        public void ExitBetweenStallAndRealKillReadsTheActualResult(int exitCode) {
             bool attempted = false;
             AssertResult(exitCode, () => CodeRename.Run(dotnet, Arguments(exitCode), 1, process => {
                 attempted = true;
                 Release(process);
                 process.Kill();
             }));
-            Assert.That(attempted, Is.True, "The timeout must reach Kill while the child is alive.");
+            Assert.That(attempted, Is.True, "Stall detection must reach Kill while the child is alive.");
         }
 
         [TestCase(false, 0)]
@@ -111,7 +115,7 @@ internal static class Child {
         }
 
         [Test]
-        public void HangingChildIsKilledAndReapedBeforeTimeout() {
+        public void HangingChildIsKilledAndReapedBeforeError() {
             int pid = 0;
             var exception = Assert.Throws<TimeoutException>(() => CodeRename.Run(dotnet, Arguments(0), 1, process => {
                 pid = process.Id;
@@ -127,17 +131,19 @@ internal static class Child {
         }
 
         [Test]
-        public void HangingChildUsesDefaultTermination() {
-            Assert.Throws<TimeoutException>(() => CodeRename.Run(dotnet, Arguments(0), 100));
+        public void HangingChildUsesDefaultTerminationWithClearDiagnostic() {
+            var error = Assert.Throws<TimeoutException>(() => CodeRename.Run(dotnet, Quote(child) + " " + Quote(release) + " hang", 1000));
+            Assert.That(error.Message, Does.Contain("stalled: no CPU or stdout/stderr progress for 1 seconds"));
+            Assert.That(error.Message, Does.Contain("PID"));
         }
 
         [TestCase(false)]
         [TestCase(true)]
-        public void FailedKillKeepsTheTerminationErrorInsideTimeout(bool win32) {
+        public void FailedKillKeepsTheTerminationError(bool win32) {
             var failure = TerminationError(win32);
             int pid = 0;
             try {
-                var exception = Assert.Throws<TimeoutException>(() => CodeRename.Run(dotnet, Arguments(0), 1, process => {
+                var exception = Assert.Throws<InvalidOperationException>(() => CodeRename.Run(dotnet, Arguments(0), 1, process => {
                     pid = process.Id;
                     throw failure;
                 }));
@@ -153,6 +159,44 @@ internal static class Child {
                     childProcess.WaitForExit();
                 }
             }
+        }
+
+        [Test]
+        public void HeartbeatChildCompletesAfterMoreThanSixtySeconds() {
+            var clock = Stopwatch.StartNew();
+            CodeRename.Run(dotnet, Quote(child) + " " + Quote(release) + " heartbeat");
+            Assert.That(clock.Elapsed.TotalSeconds, Is.GreaterThan(60));
+            TestContext.WriteLine("Heartbeat child completed in " + clock.Elapsed.TotalSeconds + " seconds.");
+        }
+
+        [Test]
+        public void CpuProgressKeepsSilentChildAlive() {
+            CodeRename.Run(dotnet, Quote(child) + " " + Quote(release) + " cpu", 1000);
+        }
+
+        [Test]
+        public void HeartbeatsRenewTheInactivityBudget() {
+            // Cancel after several renewals; a total deadline would report a stall first.
+            var clock = Stopwatch.StartNew();
+            Assert.Throws<OperationCanceledException>(() => CodeRename.Run(dotnet,
+                Quote(child) + " " + Quote(release) + " heartbeat", 2000,
+                cancel: () => clock.Elapsed.TotalSeconds >= 5));
+        }
+
+        [Test]
+        public void CancelKillsAndReapsChildWithoutChangingProjectScripts() {
+            int pid = 0;
+            var error = Assert.Throws<OperationCanceledException>(() => CodeRename.Run(dotnet,
+                Quote(child) + " " + Quote(release) + " hang", terminate: process => {
+                    pid = process.Id;
+                    process.Kill();
+                }, cancel: () => File.Exists(release + ".ready")));
+            Assert.That(error.Message, Does.Contain("preview canceled"));
+            Assert.That(File.Exists(release), Is.False);
+            try {
+                using var process = Process.GetProcessById(pid);
+                Assert.That(process.HasExited, Is.True);
+            } catch (ArgumentException) { }
         }
 
         private string Arguments(int exitCode) {
@@ -190,17 +234,17 @@ internal static class Child {
         [TestCase(true)]
         public void CountsMatchEveryRewrittenSiteIncludingCref(bool cref) {
             var folder = "Assets/CodeRenameCounts_" + Guid.NewGuid().ToString("N");
-            AssetDatabase.CreateFolder("Assets", Path.GetFileName(folder));
+            var first = folder + "/First.cs";
+            var second = folder + "/Second.cs";
+            using var guard = new FileGuard(first, second);
             EditorApplication.LockReloadAssemblies();
+            AssetDatabase.StartAssetEditing();
             try {
-                File.WriteAllText(folder + "/Counts.asmdef", "{\"name\":\"CodeRenameCounts\",\"references\":[\"RiseOn.Utils.Tests\"],\"includePlatforms\":[\"Editor\"],\"optionalUnityReferences\":[\"TestAssemblies\"]}");
-                var first = folder + "/First.cs";
-                var second = folder + "/Second.cs";
                 var documentation = cref ? "/// <summary><see cref=\"CodeRenameCountFixture.Original\"/> <see cref=\"CodeRenameCountFixture.Original\"/></summary>\n" : "";
                 var source = "using RiseOn.Utils.Tests;\n" + documentation + "internal static class First { const CodeRenameCountFixture A = CodeRenameCountFixture.Original; const CodeRenameCountFixture B = CodeRenameCountFixture.Original; const string Comment = \"CodeRenameCountFixture.Original\"; }";
                 File.WriteAllText(first, source);
                 File.WriteAllText(second, "using RiseOn.Utils.Tests; internal static class Second { const CodeRenameCountFixture A = CodeRenameCountFixture.Original; }");
-                AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+                foreach (var path in new[] { first, second }) File.WriteAllText(path + ".meta", "fileFormatVersion: 2\nguid: " + Guid.NewGuid().ToString("N") + "\n");
                 var paths = new[] { first, second }.Select(Path.GetFullPath).ToArray();
                 var before = paths.ToDictionary(path => path, File.ReadAllBytes);
                 var metas = paths.ToDictionary(path => path, path => File.ReadAllBytes(path + ".meta"));
@@ -215,8 +259,8 @@ internal static class Child {
                 Assert.That(File.ReadAllText(second), Does.Contain("Fixture.Renamed"));
                 foreach (var path in paths) Assert.That(File.ReadAllBytes(path + ".meta"), Is.EqualTo(metas[path]));
             } finally {
-                AssetDatabase.DeleteAsset(folder);
-                EditorApplication.UnlockReloadAssemblies();
+                try { guard.Dispose(); }
+                finally { AssetDatabase.StopAssetEditing(); EditorApplication.UnlockReloadAssemblies(); }
             }
         }
 
