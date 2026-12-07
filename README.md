@@ -43,3 +43,11 @@ phân biệt trong cùng repo: `com.riseon.utils/1.0.0`, `com.riseon.utils.ui/1.
 ## Giấy phép
 
 MIT, xem [LICENSE.md](LICENSE.md).
+
+Người bảo trì chạy `python -I tools/test_process.py` để kiểm supervisor tiến trình
+bằng child thật: heartbeat trên 60 giây, treo im lặng, CPU của tiến trình cháu,
+output lớn, file tiến độ và Ctrl+C. Các script kiểm rename/generator dùng chung
+`tools/process_progress.py`; Windows theo dõi CPU cả cây bằng private Job Object,
+thu hồi cả cây khi hủy hoặc treo. File log chỉ được tính tiến triển khi bytes hoặc
+mtime thay đổi. Khoảng im lặng 300 giây cùng căn cứ cold-read 72,15 giây được mô
+tả trong [CodeRename](Core/Editor/Utils/README.md#coderename).

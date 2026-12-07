@@ -5,12 +5,17 @@ Pass Unity's Editor/Data folder and an empty scratch directory outside the repo.
 import argparse
 import base64
 import json
+import os
 from pathlib import Path
 import shutil
 import struct
 import subprocess
 import sys
 
+
+# Share process supervision with the Utils maintenance tools, including under Python -I.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from process_progress import run_process
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -29,9 +34,11 @@ def main():
     compiler = unity / 'DotNetSdkRoslyn'
     framework, = (unity / 'NetCoreRuntime/shared/Microsoft.NETCore.App').iterdir()
     commands = []
+    environment = os.environ.copy()
+    environment["DOTNET_gcServer"] = "0"
 
     def run(command, label):
-        result = subprocess.run(list(map(str, command)), capture_output=True, timeout=60)
+        result = run_process(list(map(str, command)), capture_output=True, env=environment)
         (folder / (label + '.log')).write_bytes(result.stdout + result.stderr)
         commands.append({'label': label, 'command': list(map(str, command)), 'exit': result.returncode})
         (folder / 'commands.json').write_text(json.dumps(commands, indent=2), encoding='utf-8')
@@ -184,6 +191,53 @@ public class Aliased { public object A = Child.Old, B = Alias.Old, C = AliasFixt
     repaired_alias.write_bytes(encoded(alias_after.replace('public enum Child { Old } ', '')))
     compile([repaired_alias], folder / 'Aliases.dll', 'type-alias-compile-after', docs=True)
     lines.append('PASS type-alias: alias symbols keep their names, targets/direct references/cref change, repaired compile after removing Child')
+    # Member groups are valid nameof bindings, but every candidate must agree.
+    cases = [
+        ('qualified-overload', 'public static class Keys { public static int Max; }\npublic class Use { public int Value = Keys.Max; public string Label = nameof(System.Math.Max); }', 1, None),
+        ('imported-overload', 'using static System.Math;\npublic static class Keys { public static int Max; }\npublic class Use { public int Value = Keys.Max; public string Label = nameof(Max); }', 1, None),
+        ('target-overloads', 'public static class Keys { public static int Max(int x) => x; public static int Max(int x, int y) => x; }\npublic class Use { public int Value = Keys.Max(1); public string Label = nameof(Keys.Max); }', 2, None),
+        ('mixed-overloads', 'using static Keys; using static Other;\npublic static class Keys { public static int Max(int x) => x; }\npublic static class Other { public static int Max(string x) => 0; }\npublic class Use { public string Label = nameof(Max); }', None, 'Cannot prove rename binding'),
+        ('unresolved-nameof', 'public static class Keys { public static int Max; }\npublic class Use { public string Label = nameof(Missing.Max); }', None, 'Cannot prove rename binding'),
+        ('ambiguous-nameof', 'using Left; using Right;\npublic static class Keys { public static int Max; }\nnamespace Left { public class Both { public static int Max; } }\nnamespace Right { public class Both { public static int Max; } }\npublic class Use { public string Label = nameof(Both.Max); }', None, 'Cannot prove rename binding'),
+        ('failed-overload', 'public static class Keys { public static int Max(int x) => x; }\npublic class Use { public int Value = Keys.Max("bad"); }', None, 'Cannot prove rename binding'),
+        ('conditional-overload', '#if TARGET\nusing K = Keys;\n#else\nusing K = System.Math;\n#endif\npublic static class Keys { public static int Max; }\npublic class Use { public int Value = Keys.Max; public string Label = nameof(K.Max); }', None, 'Conflicting conditional binding'),
+    ]
+    for label, content, count, error in cases:
+        case = folder / label
+        case.mkdir(exist_ok=True)
+        fixture = case / 'Fixture.cs'
+        before = encoded(content)
+        fixture.write_bytes(before)
+        if error is None or label == 'mixed-overloads':
+            compile([fixture], case / 'Before.dll', label + '-compile-before')
+        request = {'TypeName': 'Keys', 'TypeAssembly': 'NameofFixture', 'Renames': [{'From': 'Max', 'To': 'Maximum'}],
+                   'Writable': [str(fixture)], 'Assemblies': [{'Name': 'NameofFixture', 'Sources': [str(fixture)],
+                   'References': list(map(str, references)), 'Defines': []}]}
+        input_file, output_file = case / 'request.json', case / 'response.json'
+        input_file.write_text(json.dumps(request), encoding='utf-8')
+        command = list(map(str, [dotnet, folder / 'Rename.dll', input_file, output_file]))
+        result = run_process(command, capture_output=True, env=environment)
+        (case / 'scan.log').write_bytes(result.stdout + result.stderr)
+        commands.append({'label': label, 'command': command, 'exit': result.returncode, 'expectedExit': 1 if error else 0})
+        (folder / 'commands.json').write_text(json.dumps(commands, indent=2), encoding='utf-8')
+        assert fixture.read_bytes() == before, label + ': Preview wrote source.'
+        if error:
+            assert result.returncode == 1 and error in result.stderr.decode(), (label, result.stderr.decode())
+            assert not output_file.exists(), label + ': failed Preview produced a response.'
+        else:
+            assert result.returncode == 0, (label, result.stderr.decode())
+            changes = json.loads(output_file.read_text())['Changes']
+            assert len(changes) == 1 and changes[0]['ReferenceCount'] == count, label
+            assert base64.b64decode(changes[0]['Before']) == before, label
+            after = encoded(content.replace('Keys.Max', 'Keys.Maximum'))
+            assert base64.b64decode(changes[0]['After']) == after, label
+            # The owning generator updates declarations after the caller preview.
+            fixture.write_bytes(after.replace(b'int Max', b'int Maximum'))
+            try:
+                compile([fixture], case / 'After.dll', label + '-compile-after')
+            finally:
+                fixture.write_bytes(before)
+        lines.append('PASS ' + label + ': exact preview bytes and counts, no writes, semantic candidate classification')
     (folder / 'results.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
     print('\n'.join(lines))
 

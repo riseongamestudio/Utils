@@ -11,6 +11,10 @@ import subprocess
 import sys
 
 
+# Share process supervision with the Utils maintenance tools, including under Python -I.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from process_progress import run_process
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--unity-data', type=Path, required=True)
@@ -46,7 +50,7 @@ def main():
 
     def run(command, label):
         command = list(map(str, command))
-        result = subprocess.run(command, capture_output=True, timeout=90)
+        result = run_process(command, capture_output=True)
         output = result.stdout + result.stderr
         (folder / (label + '.log')).write_bytes(output)
         commands.append({'label': label, 'command': command, 'exit': result.returncode})
