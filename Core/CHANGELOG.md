@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
+## [5.1.3] - 2026-12-07
+
 ### Sửa
 
 - Dev dùng `CodeRename` (đổi tên key, ID trong settings) nhận tiến trình phân tích
