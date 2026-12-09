@@ -6,6 +6,10 @@ Mọi thay đổi đáng kể của `com.riseon.utils.litmotion` được ghi �
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-09
+
+- Dev cài Utils tối thiểu 5.1.3 cho các extension dùng trong module.
+
 ## [2.0.1] - 2026-12-07
 
 ### Phụ thuộc

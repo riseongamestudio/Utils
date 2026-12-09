@@ -22,7 +22,7 @@ Package `com.riseon.utils.litmotion`, namespace `RiseOn.Utils.LitMotion`. Xây t
 |---|---|---|
 | Unity 6000.3 | | Bản đang dùng để phát triển |
 | [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Drawer |
-| [`com.riseon.utils`](https://github.com/riseongamestudio/Utils/blob/main/Core/README.md) 5.1.1 | Tự cài theo `package.json` | `RectFieldUtils` và `Section.CutLabel` cho drawer |
+| [`com.riseon.utils`](https://github.com/riseongamestudio/Utils/blob/main/Core/README.md) 5.1.3 | Tự cài theo `package.json` | `RectFieldUtils` và `Section.CutLabel` cho drawer |
 | [`com.annulusgames.lit-motion`](https://github.com/annulusgames/LitMotion) 2.0.2 | Tự cài theo `package.json`, từ OpenUPM | `Ease`, `EaseUtility` |
 
 "Tự cài" là Package Manager tự lấy theo version từ Unity Registry và các registry khai
@@ -52,7 +52,7 @@ package. `com.riseon.utils` và LitMotion được kéo về tự động:
     }
   ],
   "dependencies": {
-    "com.riseon.utils.litmotion": "2.0.1"
+    "com.riseon.utils.litmotion": "2.0.2"
   }
 }
 ```
