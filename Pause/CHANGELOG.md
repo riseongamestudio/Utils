@@ -4,6 +4,10 @@ Nhật ký dành cho người cài và nâng cấp, theo Keep a Changelog.
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-09
+
+- Dev cài Utils tối thiểu 5.1.3 cho các extension dùng trong module.
+
 ## [1.0.2] - 2026-12-06
 
 ### Sửa

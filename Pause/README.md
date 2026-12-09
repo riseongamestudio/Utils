@@ -18,7 +18,7 @@ Dev tích hợp pause gameplay và âm thanh đọc trang này. Hai seam `IGamep
 |---|---|---|---|
 | Unity | 6000.3+ | Unity Hub | API tĩnh của interface và vòng đời player |
 | Odin Inspector | Theo license dự án | Asset Store, cài tay | Gate assembly RiseOn và controls Editor |
-| com.riseon.utils | 5.1.1 | Registry RiseOn, package.json | Controls Editor dùng chung |
+| com.riseon.utils | 5.1.3 | Registry RiseOn, package.json | Controls Editor dùng chung |
 | com.unity.modules.audio | 1.0.0 | Unity, package.json | Mặc định AudioListener.pause |
 
 ## Cài đặt
@@ -41,7 +41,7 @@ Dev thêm dependency vào object `dependencies`:
 
 <!-- riseon:self-install -->
 ```json
-"com.riseon.utils.pause": "1.0.2"
+"com.riseon.utils.pause": "1.0.3"
 ```
 <!-- /riseon:self-install -->
 
