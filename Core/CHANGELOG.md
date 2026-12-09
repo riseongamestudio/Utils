@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
+## [6.1.1] - 2026-12-10
+
 ### Sửa
 
 - Dev dùng `Section` trong Inspector và Project Settings giữ đúng cột giá trị

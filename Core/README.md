@@ -51,7 +51,7 @@ lỗi từ `RiseOn.Utils.Requirements`.
     }
   ],
   "dependencies": {
-    "com.riseon.utils": "6.1.0"
+    "com.riseon.utils": "6.1.1"
   }
 }
 ```
