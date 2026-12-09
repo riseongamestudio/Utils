@@ -52,3 +52,19 @@ tách hierarchy tương tự; gỡ raycaster nếu nó trùng nhiệm vụ với
 Dev cần sửa cấu hình trước khi nhận sự kiện: truy vấn gặp xung đột sẽ báo lỗi
 trước khi thêm hit collider. Kiểm tra cũng áp dụng khi bật hoặc đổi cha raycaster
 trong lúc chạy.
+
+## Subclass sắp lại hit
+
+Dev override `Raycast` và sắp lại các hit sau `base.Raycast` phải cập nhật
+`RaycastResult.depth` (giảm dần theo thứ tự ưu tiên mới) và `index` cho đoạn hit
+của raycaster này. Chỉ đổi vị trí trong `resultAppendList` hoặc chỉ ghi lại
+`index` chưa đủ: EventSystem so sorting layer, sorting order, `depth` khi cùng
+root raycaster, rồi `distance` và cuối cùng mới tới `index`.
+
+Khi chuyển một hit sang vị trí khác để thay thứ tự ưu tiên, dev mang theo bộ
+`sortingLayer`, `sortingOrder`, `distance` của **vị trí đích** cùng `depth` và
+`index` mới; giữ thông tin object, điểm/normal va chạm của hit được chuyển.
+Nếu giữ sorting layer/order của object cũ, các khóa đó vẫn có thể thắng `depth`
+và đảo lại thứ tự vừa sắp. Base ghi `depth = hitCount - i`, `distance` là
+khoảng cách va chạm thật; subclass chỉ thay các khóa ưu tiên khi chủ đích
+ghi đè thứ tự tương tác, không diễn giải lại chúng thành khoảng cách vật lý.

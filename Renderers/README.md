@@ -23,7 +23,7 @@ trên [RiseOn.Utils](https://github.com/riseongamestudio/Utils/blob/main/Core/RE
 |---|---|---|
 | Unity 6000.3 | | Bản đang dùng để phát triển |
 | [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Attribute và Inspector của các component |
-| [`com.riseon.utils`](https://github.com/riseongamestudio/Utils/blob/main/Core/README.md) 5.1.1 | Tự cài theo `package.json` | Undo, extension |
+| [`com.riseon.utils`](https://github.com/riseongamestudio/Utils/blob/main/Core/README.md) 5.1.3 | Tự cài theo `package.json` | Undo, extension |
 | `com.unity.ugui` 2.0.0 | Tự cài theo `package.json` | EventSystem và BaseRaycaster |
 | `com.unity.modules.physics2d` 1.0.0 | Tự cài theo `package.json` | Truy vấn Collider2D |
 
@@ -49,7 +49,7 @@ project trước. Thiếu Odin thì project báo một lỗi từ
     }
   ],
   "dependencies": {
-    "com.riseon.utils.renderers": "1.1.2"
+    "com.riseon.utils.renderers": "1.1.3"
   }
 }
 ```
@@ -81,6 +81,10 @@ component rồi chọn *Pivot* (9 điểm hoặc tùy chỉnh).
 **Click đúng object nằm trên cùng**: thay `Physics2DRaycaster` trên Camera bằng
 `RenderOrder2DRaycaster`. Sự kiện đi tới Collider2D được vẽ trên cùng, xét cả
 SortingGroup, sorting layer và *Order in Layer*.
+
+Dev kế thừa và sắp lại hit sau `base.Raycast` phải cập nhật `depth`/`index`
+và bộ khóa ưu tiên của vị trí đích; chỉ đổi `index` không giữ được thứ tự mới
+khi EventSystem sắp lại. Xem [quy tắc subclass](Runtime/RenderOrder2DRaycaster/README.md#subclass-sắp-lại-hit).
 
 ## Thành phần
 

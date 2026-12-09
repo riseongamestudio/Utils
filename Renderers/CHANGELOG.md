@@ -6,6 +6,10 @@ theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-12-09
+
+- Dev cài Utils tối thiểu 5.1.3 cho các extension dùng trong module. Dev kế thừa RenderOrder2DRaycaster đọc quy tắc cập nhật depth/index và bộ khóa ưu tiên khi sắp lại hit.
+
 ## [1.1.2] - 2026-12-07
 
 ### Phụ thuộc
