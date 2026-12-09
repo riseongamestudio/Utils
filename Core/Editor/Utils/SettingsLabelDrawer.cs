@@ -1,5 +1,4 @@
 ﻿using Sirenix.OdinInspector.Editor;
-using Sirenix.Utilities.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -8,7 +7,7 @@ namespace RiseOn.Utils.Editor {
     [DrawerPriority(0, 0, 2004)]
     internal sealed class SettingsLabelDrawer : OdinDrawer {
         protected override void DrawPropertyLayout(GUIContent label) {
-            var width = GUIHelper.ActualLabelWidth - EditorGUI.indentLevel * Section.Indent - Section.LabelGap;
+            var width = EditorGUIUtility.labelWidth - EditorGUI.indentLevel * Section.Indent - Section.LabelGap;
             CallNextDrawer(SettingsLabels.Applies(Property.Tree) ? SettingsLabels.Fit(label, width) : label);
         }
     }

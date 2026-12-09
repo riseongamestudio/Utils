@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Sirenix.OdinInspector;
@@ -17,7 +16,6 @@ namespace RiseOn.Utils.Editor {
             "forceVisible", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.FlattenHierarchy);
 
         private static readonly Type animationClipEditorType = typeof(UnityEditor.Editor).Assembly.GetType("UnityEditor.AnimationClipEditor");
-        private static readonly Stack<LayoutSettings> layoutSettingsStack = new Stack<LayoutSettings>();
         private static readonly GUIContent hiddenLabel = new GUIContent(" ");
 
         private readonly bool isGameObjectType;
@@ -53,8 +51,11 @@ namespace RiseOn.Utils.Editor {
                     SirenixEditorGUI.EndToolbarBoxHeader();
 
                     GUIHelper.PushHierarchyMode(false);
-                    DrawEditor(this, property, valueEntry, attr, obj);
-                    GUIHelper.PopHierarchyMode();
+                    try {
+                        DrawEditor(this, property, valueEntry, attr, obj);
+                    } finally {
+                        GUIHelper.PopHierarchyMode();
+                    }
 
                     SirenixEditorGUI.EndToolbarBox();
                     break;
@@ -69,9 +70,12 @@ namespace RiseOn.Utils.Editor {
                         drawBaseFieldAction(foldoutHeaderRect, label);
                     }
 
-                    EditorGUI.indentLevel++;
-                    DrawEditor(this, property, valueEntry, attr, obj);
-                    EditorGUI.indentLevel--;
+                    GUIHelper.PushIndentLevel(EditorGUI.indentLevel + 1);
+                    try {
+                        DrawEditor(this, property, valueEntry, attr, obj);
+                    } finally {
+                        GUIHelper.PopIndentLevel();
+                    }
                     break;
 
                 case InlineEditorObjectFieldModes.Hidden:
@@ -108,13 +112,12 @@ namespace RiseOn.Utils.Editor {
                         context.scrollPos = EditorGUILayout.BeginScrollView(context.scrollPos, GUILayout.MaxHeight(attr.MaxHeight));
                     }
 
-                    bool showMixedValue = EditorGUI.showMixedValue;
-                    EditorGUI.showMixedValue = false;
+                    using var change = new EditorGUI.ChangeCheckScope();
+                    using (new EditorGUI.MixedValueScope(false)) {
+                        DoTheDrawing(context, attr);
+                    }
 
-                    EditorGUI.BeginChangeCheck();
-                    DoTheDrawing(context, attr);
-
-                    if (EditorGUI.EndChangeCheck()) {
+                    if (change.changed) {
                         property.RecordForUndo();
                         valueEntry.ApplyChanges();
 
@@ -125,7 +128,6 @@ namespace RiseOn.Utils.Editor {
                         });
                     }
 
-                    EditorGUI.showMixedValue = showMixedValue;
                     if (attr.MaxHeight > 0f) EditorGUILayout.EndScrollView();
 
                 } else if (context.cachedEditor != null) {
@@ -143,11 +145,17 @@ namespace RiseOn.Utils.Editor {
 
                     if (context.cachedEditor == null) return;
 
-                    SaveLayoutSettings();
+                    using var layout = InspectorLayoutScope.Capture();
+                    var skin = GUI.skin;
+                    var color = GUI.color;
+                    var contentColor = GUI.contentColor;
+                    var backgroundColor = GUI.backgroundColor;
+                    var enabled = GUI.enabled;
+                    var fieldWidth = EditorGUIUtility.fieldWidth;
+                    var wideMode = EditorGUIUtility.wideMode;
+                    GUI.enabled = enabled && context.targetIsOpenForEdit;
 
                     try {
-                        if (!context.targetIsOpenForEdit) GUIHelper.PushGUIEnabled(false);
-
                         bool drawHeader = attr.DrawHeader;
                         bool drawGui = !context.isGameObjectType && attr.DrawGUI;
                         bool drawPreview = attr.DrawPreview || (context.isGameObjectType && attr.DrawGUI);
@@ -194,8 +202,13 @@ namespace RiseOn.Utils.Editor {
                     catch (Exception ex) when (ex.IsExitGUIException()) { throw ex.AsExitGUIException(); }
                     catch (Exception ex) { Debug.LogException(ex); }
                     finally {
-                        if (!context.targetIsOpenForEdit) GUIHelper.PopGUIEnabled();
-                        RestoreLayout();
+                        GUI.skin = skin;
+                        GUI.color = color;
+                        GUI.contentColor = contentColor;
+                        GUI.backgroundColor = backgroundColor;
+                        GUI.enabled = enabled;
+                        EditorGUIUtility.fieldWidth = fieldWidth;
+                        EditorGUIUtility.wideMode = wideMode;
                     }
 
                     static void DrawGameObjectFallbackButtons(InlineEditorImitator context) {
@@ -236,15 +249,15 @@ namespace RiseOn.Utils.Editor {
                         bool prevShowScript = config.ShowMonoScriptInEditor;
                         try {
                             config.ShowMonoScriptInEditor = false;
-                            EditorGUILayout.BeginVertical();
-
-                            bool inspectorExpanded = InternalEditorUtility.GetIsInspectorExpanded(context.cachedEditor.target);
-                            if (!drawHeader) InternalEditorUtility.SetIsInspectorExpanded(context.cachedEditor.target, true);
-
-                            context.cachedEditor.OnInspectorGUI();
-
-                            if (!drawHeader) InternalEditorUtility.SetIsInspectorExpanded(context.cachedEditor.target, inspectorExpanded);
-                            EditorGUILayout.EndVertical();
+                            using var vertical = new EditorGUILayout.VerticalScope();
+                            var target = drawHeader ? null : context.cachedEditor.target;
+                            bool inspectorExpanded = target != null && InternalEditorUtility.GetIsInspectorExpanded(target);
+                            try {
+                                if (target != null) InternalEditorUtility.SetIsInspectorExpanded(target, true);
+                                context.cachedEditor.OnInspectorGUI();
+                            } finally {
+                                if (target != null) InternalEditorUtility.SetIsInspectorExpanded(target, inspectorExpanded);
+                            }
                         } finally {
                             config.ShowMonoScriptInEditor = prevShowScript;
                         }
@@ -293,26 +306,6 @@ namespace RiseOn.Utils.Editor {
 
                             context.previewEditor.DrawPreview(rect);
                         }
-                    }
-
-                    static void SaveLayoutSettings() {
-                        layoutSettingsStack.Push(new LayoutSettings {
-                            Skin = GUI.skin, Color = GUI.color, ContentColor = GUI.contentColor,
-                            BackgroundColor = GUI.backgroundColor, Enabled = GUI.enabled,
-                            IndentLevel = EditorGUI.indentLevel, FieldWidth = EditorGUIUtility.fieldWidth,
-                            LabelWidth = GUIHelper.ActualLabelWidth, HierarchyMode = EditorGUIUtility.hierarchyMode,
-                            WideMode = EditorGUIUtility.wideMode
-                        });
-                    }
-
-                    static void RestoreLayout() {
-                        if (layoutSettingsStack.Count == 0) return;
-                        var layout = layoutSettingsStack.Pop();
-                        GUI.skin = layout.Skin; GUI.color = layout.Color; GUI.contentColor = layout.ContentColor;
-                        GUI.backgroundColor = layout.BackgroundColor; GUI.enabled = layout.Enabled;
-                        EditorGUI.indentLevel = layout.IndentLevel; EditorGUIUtility.fieldWidth = layout.FieldWidth;
-                        GUIHelper.BetterLabelWidth = layout.LabelWidth; EditorGUIUtility.hierarchyMode = layout.HierarchyMode;
-                        EditorGUIUtility.wideMode = layout.WideMode;
                     }
                 }
 
@@ -384,13 +377,6 @@ namespace RiseOn.Utils.Editor {
 
         public void Dispose() {
             DestroyEditors();
-        }
-
-        private struct LayoutSettings {
-            public GUISkin Skin; public Color Color; public Color ContentColor;
-            public Color BackgroundColor; public bool Enabled; public int IndentLevel;
-            public float FieldWidth; public float LabelWidth; public bool HierarchyMode;
-            public bool WideMode;
         }
     }
 }

@@ -37,21 +37,18 @@ namespace RiseOn.Utils.Editor {
         /// </summary>
         public static void Draw(InspectorProperty property, Rect rect) {
             var serialized = property.Tree.UnitySerializedObject?.FindProperty(property.UnityPropertyPath);
-            if (serialized != null) EditorGUI.BeginProperty(rect, GUIContent.none, serialized);
-
+            // BeginProperty sets mixed value as well. Capture the caller before opening it.
+            using var mixed = new EditorGUI.MixedValueScope(EditorGUI.showMixedValue);
+            using var propertyScope = serialized != null ? new EditorGUI.PropertyScope(rect, GUIContent.none, serialized) : null;
             var entry = property.ValueEntry;
             EditorGUI.showMixedValue = entry.ValueState is PropertyValueState.PrimitiveValueConflict or PropertyValueState.ReferenceValueConflict;
             if (entry.WeakSmartValue is Enum) {
                 ChoiceFieldUtils.Enum(rect, property);
             } else {
-                EditorGUI.BeginChangeCheck();
+                using var change = new EditorGUI.ChangeCheckScope();
                 var edited = Field(rect, entry.WeakSmartValue, entry.TypeOfValue);
-                if (EditorGUI.EndChangeCheck()) entry.WeakSmartValue = edited;
+                if (change.changed) entry.WeakSmartValue = edited;
             }
-
-            EditorGUI.showMixedValue = false;
-
-            if (serialized != null) EditorGUI.EndProperty();
 
             static object Field(Rect rect, object value, Type type) {
                 return value switch {

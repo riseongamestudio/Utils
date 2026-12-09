@@ -439,7 +439,7 @@ namespace RiseOn.Utils.Tests {
     }
 
     // Use the production tree and renderer with a predictable fixture tree.
-    public sealed class SearchWindowTestHost : SearchWindow {
+    internal sealed class SearchWindowTestHost : SearchWindow {
         private SearchNode tree;
         private static int anchorIndex;
 

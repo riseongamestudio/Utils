@@ -24,13 +24,14 @@ namespace RiseOn.Utils.Editor {
 
         // False for a page made with new SettingsPage(), which C# builds without a constructor, so its Dispose leaves the layout alone.
         private readonly bool begun;
-        private readonly float labelWidth;
+        private readonly InspectorLayoutScope layout;
         private readonly SettingsLabels labels;
 
-        private SettingsPage(bool begun, float labelWidth) {
-            this.begun      = begun;
-            this.labelWidth = labelWidth;
-            labels          = new SettingsLabels();
+        private SettingsPage(float labelWidth) {
+            layout = InspectorLayoutScope.Capture();
+            labels = new SettingsLabels();
+            begun = true;
+            EditorGUIUtility.labelWidth = labelWidth;
         }
 
         /// <summary>Begins the page's margins and its label column; disposing the page ends them.</summary>
@@ -38,9 +39,7 @@ namespace RiseOn.Utils.Editor {
             var page = EditorGUILayout.BeginVertical(margins);
             if (Event.current.type is EventType.Repaint && page.width > 1) width = page.width;
 
-            var previous = EditorGUIUtility.labelWidth;
-            EditorGUIUtility.labelWidth = LabelWidth;
-            return new SettingsPage(true, previous);
+            return new SettingsPage(LabelWidth);
         }
 
         /// <summary>
@@ -53,9 +52,12 @@ namespace RiseOn.Utils.Editor {
         public void Dispose() {
             if (!begun) return;
 
-            labels.Dispose();
-            GUILayout.EndVertical();
-            EditorGUIUtility.labelWidth = labelWidth;
+            try {
+                labels.Dispose();
+                GUILayout.EndVertical();
+            } finally {
+                layout.Dispose();
+            }
         }
     }
 }

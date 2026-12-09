@@ -6,6 +6,19 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
+### Sửa
+
+- Dev dùng `Section` trong Inspector và Project Settings giữ đúng cột giá trị
+  giữa các hàng. `Section` và `SettingsPage` khôi phục chế độ bề rộng nhãn của
+  caller, kể cả khi context đổi độ rộng trong cùng lượt vẽ.
+- Dev dùng danh sách section, inspector lồng và `DirectionExt` nhận lại bố cục
+  của vùng vẽ bao ngoài khi drawer con thoát GUI sớm. Các trường chọn enum,
+  dropdown và trường vẽ qua `RectFieldUtils` giữ trạng thái hiển thị giá trị
+  hỗn hợp của vùng vẽ bao ngoài.
+
+- Dev dùng inspector lồng ẩn tiêu đề giữ trạng thái gập ban đầu của
+  đối tượng khi object picker kết thúc sớm lượt vẽ.
+
 ## [6.1.0] - 2026-12-09
 
 - Dev mở DropdownField nhận đúng palette light/dark trên overlay của Unity, kể cả panel dùng chung; đổi theme khi menu mở cũng cập nhật menu và bỏ scope khi đóng.

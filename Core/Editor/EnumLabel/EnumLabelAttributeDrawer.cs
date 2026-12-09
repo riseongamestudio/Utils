@@ -175,8 +175,7 @@ namespace RiseOn.Utils.Editor {
             }
 
             static void DrawEnumTypeField(EnumLabelAttributeDrawer context, Type enumType, bool hasMixedValue) {
-                var previousMixedValue = EditorGUI.showMixedValue;
-                EditorGUI.showMixedValue = hasMixedValue;
+                using var mixed = new EditorGUI.MixedValueScope(hasMixedValue);
 
                 var buttonLabel = hasMixedValue
                     ? MixedValueLabel
@@ -192,8 +191,6 @@ namespace RiseOn.Utils.Editor {
                 if (GUI.Button(buttonPosition, buttonLabel, EditorStyles.popup)) {
                     ChoiceSearchWindow.Open(buttonPosition, "", context.enumTypes.Select(type => new SearchChoice<Type>(type.FullName, type)), (Type picked) => SetSelectedEnumType(context, picked), selected: enumType);
                 }
-
-                EditorGUI.showMixedValue = previousMixedValue;
 
                 static void DrawEnumTypeContextMenu(EnumLabelAttributeDrawer context, Rect position
                   , Type enumType

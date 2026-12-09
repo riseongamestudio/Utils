@@ -492,17 +492,13 @@ namespace RiseOn.Utils.Editor {
             static void DrawItem(SectionRows context, Slot slot, bool isNested) {
                 var isRepaint = Event.current.type is EventType.Repaint;
                 slots.Push(slot);
-                GUIHelper.PushHierarchyMode(false);
-                GUIHelper.PushLabelWidth(EditorGUIUtility.labelWidth - (isNested ? context.bodyInset : context.bodyInset - Section.Inset));
-                // A control in the item may end the event with ExitGUI, as an object field opening its picker does: the stacks still come back,
-                // or the next list would take itself for one nested in this item. Unity drops the layout groups itself.
+                // A child can end the GUI event while opening an object picker. Restore the row context as it unwinds.
                 try {
+                    using var layout = InspectorLayoutScope.Narrow(isNested ? context.bodyInset : context.bodyInset - Section.Inset);
                     GUILayout.BeginVertical(context.content);
                     context.drawItem(slot.Index);
                     GUILayout.EndVertical();
                 } finally {
-                    GUIHelper.PopLabelWidth();
-                    GUIHelper.PopHierarchyMode();
                     slots.Pop();
                     if (isRepaint) context.sectionFrames[(root.view, slot.Index)] = slot.Frames;
                 }

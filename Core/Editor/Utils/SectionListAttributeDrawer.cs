@@ -130,18 +130,13 @@ namespace RiseOn.Utils.Editor {
                 }
 
                 // With its label, whose column is as wide as the label's text, so the value keeps the room.
-                var label      = context.barField.Label;
-                var indent     = EditorGUI.indentLevel;
-                var labelWidth = EditorGUIUtility.labelWidth;
-                EditorGUI.indentLevel        = 0;
+                var label = context.barField.Label;
+                using var layout = InspectorLayoutScope.Capture();
+                EditorGUI.indentLevel = 0;
                 EditorGUIUtility.labelWidth = EditorStyles.label.CalcSize(label).x + Section.Inset;
-                GUI.BeginGroup(rect);
-                GUILayout.BeginArea(new Rect(Vector2.zero, size));
+                using var group = new GUI.GroupScope(rect);
+                using var area = new GUILayout.AreaScope(new Rect(Vector2.zero, size));
                 context.barField.Draw(label);
-                GUILayout.EndArea();
-                GUI.EndGroup();
-                EditorGUIUtility.labelWidth = labelWidth;
-                EditorGUI.indentLevel        = indent;
             }
 
             static void DrawSection(SectionListAttributeDrawer<TList, TElement> context, Section section) {

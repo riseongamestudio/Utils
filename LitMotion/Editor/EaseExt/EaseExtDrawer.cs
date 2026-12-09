@@ -25,15 +25,17 @@ namespace RiseOn.Utils.LitMotion.Editor {
             if (label != null) GUI.Label(prefix, label, Section.CutLabel);
 
             GUIHelper.PushIndentLevel(0);
-            if (ValueEntry.SmartValue.IsCustom) {
-                RectFieldUtils.Split(value, out var left, out var right);
-                RectFieldUtils.Draw(ease, left);
-                RectFieldUtils.Draw(curve, right);
-            } else {
-                RectFieldUtils.Draw(ease, value);
+            try {
+                if (ValueEntry.SmartValue.IsCustom) {
+                    RectFieldUtils.Split(value, out var left, out var right);
+                    RectFieldUtils.Draw(ease, left);
+                    RectFieldUtils.Draw(curve, right);
+                } else {
+                    RectFieldUtils.Draw(ease, value);
+                }
+            } finally {
+                GUIHelper.PopIndentLevel();
             }
-
-            GUIHelper.PopIndentLevel();
         }
     }
 }

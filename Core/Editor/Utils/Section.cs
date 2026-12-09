@@ -105,15 +105,11 @@ namespace RiseOn.Utils.Editor {
         private readonly Rect barValue;
         private readonly bool folds;
         private readonly bool padded;
-        private readonly float labelWidth;
+        private readonly InspectorLayoutScope layout;
         private readonly string fadeKey;
         private readonly bool expanded;
         private bool begun;
         private bool open;
-
-        // An Inspector's hierarchy mode, which moves every foldout's arrow out to the left of its rect, past the box's edge; off within the section,
-        // as a settings page has it, so the foldouts of the fields inside keep their arrows in the box.
-        private readonly bool hierarchyMode = EditorGUIUtility.hierarchyMode;
 
         /// <summary>A section that stays open.</summary>
         /// <param name="buttons">How many buttons <see cref="Button"/> puts at the bar's right end.</param>
@@ -121,7 +117,6 @@ namespace RiseOn.Utils.Editor {
         /// <param name="barValue">As <see cref="Foldout(string,string,string,bool,int,bool,bool,Action{bool,bool})"/>'s.</param>
         /// <param name="barOnly">The section is its bar, with no content under it, shaped as a folded section is: for one among foldouts of its kind.</param>
         public Section(string title, string tooltip = null, int buttons = 0, bool padded = true, bool barValue = false, bool barOnly = false) {
-            EditorGUIUtility.hierarchyMode = false;
             Begin(out bar);
             var titleRect = Title(bar, buttons, barValue);
             GUI.Label(titleRect, SettingsLabels.Fit(new GUIContent(title, tooltip), titleRect.width), CutLabel);
@@ -133,11 +128,10 @@ namespace RiseOn.Utils.Editor {
             open        = !barOnly;
             folds       = false;
             this.padded = padded;
-            labelWidth  = Narrow();
+            layout = InspectorLayoutScope.Narrow(Inset);
         }
 
         private Section(Rect bar, Rect barValue, string fadeKey, bool expanded, bool padded) {
-            EditorGUIUtility.hierarchyMode = false;
             this.bar      = bar;
             barOnScreen   = GUIUtility.GUIToScreenRect(bar);
             drawing.Push(this);
@@ -146,7 +140,7 @@ namespace RiseOn.Utils.Editor {
             this.expanded = expanded;
             folds         = true;
             this.padded   = padded;
-            labelWidth    = Narrow();
+            layout = InspectorLayoutScope.Narrow(Inset);
         }
 
         /// <summary>A section the bar folds.</summary>
@@ -230,12 +224,11 @@ namespace RiseOn.Utils.Editor {
                 property.State.Expanded = open;
 
                 using (new EditorGUI.DisabledScope(locked)) GUI.Label(text, SettingsLabels.Fit(title, text.width), CutLabel);
-                EditorGUI.showMixedValue = mixed;
-                EditorGUI.BeginChangeCheck();
+                using var change = new EditorGUI.ChangeCheckScope();
                 bool next;
+                using (new EditorGUI.MixedValueScope(mixed))
                 using (new EditorGUI.DisabledScope(locked)) next = EditorGUI.Toggle(check, on);
-                EditorGUI.showMixedValue = false;
-                if (EditorGUI.EndChangeCheck()) {
+                if (change.changed) {
                     entry.WeakSmartValue = next;
                     if (next) property.State.Expanded = true;
                     else if (shuts) property.State.Expanded = false;
@@ -258,14 +251,16 @@ namespace RiseOn.Utils.Editor {
                 var value  = entry.WeakSmartValue as string ?? "";
                 var width  = Mathf.Max(0, Mathf.Min(Mathf.Max(EditorStyles.textField.CalcSize(new GUIContent(value)).x + Inset, Least), line.xMax - Inset - line.x - Arrow));
                 var rect   = new Rect(line.x + Arrow, line.y, width, line.height);
-                var indent = EditorGUI.indentLevel;
-                EditorGUI.indentLevel    = 0;
-                EditorGUI.showMixedValue = entry.ValueState is PropertyValueState.PrimitiveValueConflict;
-                EditorGUI.BeginChangeCheck();
-                var text = EditorGUI.TextField(rect, value);
-                EditorGUI.showMixedValue = false;
-                if (EditorGUI.EndChangeCheck()) entry.WeakSmartValue = text;
-                EditorGUI.indentLevel = indent;
+                GUIHelper.PushIndentLevel(0);
+                try {
+                    using var change = new EditorGUI.ChangeCheckScope();
+                    string text;
+                    using (new EditorGUI.MixedValueScope(entry.ValueState is PropertyValueState.PrimitiveValueConflict))
+                        text = EditorGUI.TextField(rect, value);
+                    if (change.changed) entry.WeakSmartValue = text;
+                } finally {
+                    GUIHelper.PopIndentLevel();
+                }
                 if (field.GetAttribute<TooltipAttribute>() is { } tip) GUI.Label(rect, new GUIContent("", tip.tooltip));
 
                 var rest = Rect.MinMaxRect(rect.xMax, title.y, title.xMax, title.yMax);
@@ -497,20 +492,20 @@ namespace RiseOn.Utils.Editor {
         }
 
         public void Dispose() {
-            EditorGUIUtility.labelWidth = labelWidth;
-            // Begins the content of a section nothing drew in, so its fade runs as any other's.
-            if (Open) {
-                // The box's border is drawn over the end of the content, where the bar's line above lies inside the bar: a point,
-                // whole as the rest of the layout. Padded content needs nothing more: its last control's own margin is the space between two fields.
-                GUILayout.Space(1);
+            try {
+                // Begins the content of a section nothing drew in, so its fade runs as any other's.
+                if (Open) {
+                    // The box's border overlaps the last point of content, matching the line under the bar.
+                    GUILayout.Space(1);
+                    GUILayout.EndVertical();
+                }
+
+                if (folds) EndFade();
                 GUILayout.EndVertical();
+            } finally {
+                layout.Dispose();
+                if (drawing.Count > 0 && drawing.Peek() == this) drawing.Pop();
             }
-
-            if (folds) EndFade();
-
-            GUILayout.EndVertical();
-            EditorGUIUtility.hierarchyMode = hierarchyMode;
-            if (drawing.Count > 0 && drawing.Peek() == this) drawing.Pop();
             // The border goes over the content, so rows meet it rather than cover it. On the pixel grid, as the bar and the
             // background are, so the space to the next section is as many whole pixels as the space between two fields.
             if (Event.current.type is not EventType.Repaint) return;
@@ -559,22 +554,16 @@ namespace RiseOn.Utils.Editor {
             if (below >= 1) EditorGUI.DrawRect(new Rect(shown.x, shown.yMax - PixelUtils.Pixel, shown.width, PixelUtils.Pixel), SirenixGUIStyles.BorderColor);
         }
 
-        // Labels inside start an inset further in, so the label column narrows by as much: the fields then line up with the page's plain rows.
-        // Returns the width to restore.
-        private static float Narrow() {
-            var width = EditorGUIUtility.labelWidth;
-            EditorGUIUtility.labelWidth = width - Inset;
-            return width;
-        }
-
         // The bar's foldout, its arrow inside the rect: an Inspector turns hierarchy mode on, which moves a foldout's arrow out to the left of
         // its rect by the style's padding, past the bar's edge; a settings page has it off.
         private static bool Fold(Rect rect, bool open, GUIContent title) {
             var hierarchy = EditorGUIUtility.hierarchyMode;
             EditorGUIUtility.hierarchyMode = false;
-            open = EditorGUI.Foldout(rect, open, SettingsLabels.Fit(title, rect.width, EditorStyles.foldout), true);
-            EditorGUIUtility.hierarchyMode = hierarchy;
-            return open;
+            try {
+                return EditorGUI.Foldout(rect, open, SettingsLabels.Fit(title, rect.width, EditorStyles.foldout), true);
+            } finally {
+                EditorGUIUtility.hierarchyMode = hierarchy;
+            }
         }
 
         // With a value on the bar, the title keeps to the label column.

@@ -10,6 +10,7 @@ namespace RiseOn.Utils.Editor {
     [CustomPropertyDrawer(typeof(Enum), true)]
     internal sealed class ChoiceEnumPropertyDrawer : PropertyDrawer {
         public override void OnGUI(Rect position, SerializedProperty property, GUIContent label) {
+            using var mixed = new EditorGUI.MixedValueScope(EditorGUI.showMixedValue);
             using var scope = new EditorGUI.PropertyScope(position, label, property);
             var rect = EditorGUI.PrefixLabel(position, scope.content);
             var type = ElementType(fieldInfo.FieldType);
@@ -21,7 +22,6 @@ namespace RiseOn.Utils.Editor {
             // The pick comes after this draw, so it reads and writes the object on its own.
             var serialized = property.serializedObject;
             var path       = property.propertyPath;
-            EditorGUI.showMixedValue = property.hasMultipleDifferentValues;
             ChoiceFieldUtils.Enum(rect, (Enum) Enum.ToObject(type, property.longValue), picked => {
                 if (serialized.targetObject == null) return;
 
@@ -29,7 +29,6 @@ namespace RiseOn.Utils.Editor {
                 serialized.FindProperty(path).longValue = Convert.ToInt64(picked);
                 serialized.ApplyModifiedProperties();
             });
-            EditorGUI.showMixedValue = false;
 
             // The field's own type, or what its array or list holds.
             static Type ElementType(Type type) {

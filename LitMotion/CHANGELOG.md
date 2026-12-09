@@ -6,6 +6,14 @@ Mọi thay đổi đáng kể của `com.riseon.utils.litmotion` được ghi �
 
 ## [Unreleased]
 
+### Sửa
+
+- Dev chỉnh `EaseExt` trong Inspector thấy các hàng sau giữ đúng thụt lề khi trường Ease hoặc Curve thoát GUI sớm.
+
+### Phụ thuộc
+
+- Dev cài Utils tối thiểu `6.1.0` khi dùng module LitMotion.
+
 ## [2.0.2] - 2026-12-09
 
 - Dev cài Utils tối thiểu 5.1.3 cho các extension dùng trong module.

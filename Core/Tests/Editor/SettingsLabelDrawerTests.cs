@@ -38,7 +38,7 @@ namespace RiseOn.Utils.Tests {
         }
     }
 
-    public sealed class SettingsLabelTestAsset : ScriptableObject {
+    internal sealed class SettingsLabelTestAsset : ScriptableObject {
         [LabelText("Debug in Dev Builds"), Tooltip("Existing explanation")]
         public bool debug;
 
@@ -47,7 +47,7 @@ namespace RiseOn.Utils.Tests {
         private static int[] Choices => new[] { 1, 2 };
     }
 
-    public sealed class SettingsLabelTestWindow : EditorWindow {
+    internal sealed class SettingsLabelTestWindow : EditorWindow {
         internal SettingsLabelTestAsset asset;
         internal int indent;
         internal bool settings;
@@ -73,7 +73,7 @@ namespace RiseOn.Utils.Tests {
 
     // Observe both labels after fitting and before the terminal ValueDropdown drawer (2003).
     [DrawerPriority(0, 0, 2003.5)]
-    public sealed class SettingsLabelTestObserver : OdinDrawer {
+    internal sealed class SettingsLabelTestObserver : OdinDrawer {
         internal static readonly Dictionary<string, GUIContent> labels = new();
 
         protected override void DrawPropertyLayout(GUIContent label) {

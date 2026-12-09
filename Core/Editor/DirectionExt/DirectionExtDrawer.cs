@@ -24,31 +24,31 @@ namespace RiseOn.Utils.Editor {
         protected override void DrawPropertyLayout(GUIContent label) {
             SirenixEditorGUI.BeginHorizontalPropertyLayout(label);
             GUIHelper.PushIndentLevel(0);
+            try {
+                using (new EditorGUI.MixedValueScope(direction.ValueEntry.ValueState is PropertyValueState.PrimitiveValueConflict)) {
+                    ChoiceFieldUtils.Enum(EditorGUILayout.GetControlRect(false), ValueEntry.SmartValue.direction, picked => Property.Tree.DelayActionUntilRepaint(() => {
+                        for (var i = 0; i < ValueEntry.Values.Count; i++) ValueEntry.Values[i] = Pick(ValueEntry.Values[i], (Direction)picked);
+                    }));
+                }
+                if (ValueEntry.SmartValue.IsCustom) {
+                    // Sized by a constant, since the layout pass reserves the space before any rect is known.
+                    var size = EditorGUIUtility.singleLineHeight;
+                    var field = GUILayoutUtility.GetLastRect();
 
-            var mixed = EditorGUI.showMixedValue;
-            EditorGUI.showMixedValue = direction.ValueEntry.ValueState is PropertyValueState.PrimitiveValueConflict;
-            ChoiceFieldUtils.Enum(EditorGUILayout.GetControlRect(false), ValueEntry.SmartValue.direction, picked => Property.Tree.DelayActionUntilRepaint(() => {
-                for (var i = 0; i < ValueEntry.Values.Count; i++) ValueEntry.Values[i] = Pick(ValueEntry.Values[i], (Direction)picked);
-            }));
-            EditorGUI.showMixedValue = mixed;
-            if (ValueEntry.SmartValue.IsCustom) {
-                // Sized by a constant, since the layout pass reserves the space before any rect is known.
-                var size = EditorGUIUtility.singleLineHeight;
-                var field = GUILayoutUtility.GetLastRect();
+                    // A space takes no part in the row's margins, so the row keeps the spacing of its fields.
+                    GUILayout.Space(ArrowGap + size + ArrowGap - FieldMargin);
+                    var space = GUILayoutUtility.GetLastRect();
 
-                // A space takes no part in the row's margins, so the row keeps the spacing of its fields.
-                GUILayout.Space(ArrowGap + size + ArrowGap - FieldMargin);
-                var space = GUILayoutUtility.GetLastRect();
+                    // Centered between the fields on both sides, and level with them.
+                    var left = (field.xMax + space.xMax + FieldMargin - size) * .5f;
+                    DrawArrow(customAngle, new Rect(left, field.center.y - size * .5f, size, size));
 
-                // Centered between the fields on both sides, and level with them.
-                var left = (field.xMax + space.xMax + FieldMargin - size) * .5f;
-                DrawArrow(customAngle, new Rect(left, field.center.y - size * .5f, size, size));
-
-                customAngle.Draw(null);
+                    customAngle.Draw(null);
+                }
+            } finally {
+                GUIHelper.PopIndentLevel();
+                SirenixEditorGUI.EndHorizontalPropertyLayout();
             }
-
-            GUIHelper.PopIndentLevel();
-            SirenixEditorGUI.EndHorizontalPropertyLayout();
 
             static DirectionExt Pick(DirectionExt value, Direction picked) {
                 if (picked is Direction.Custom && value.direction is not Direction.Custom) {

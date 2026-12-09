@@ -32,9 +32,8 @@ namespace RiseOn.Utils.Editor {
 
             var rect = EditorGUILayout.GetControlRect(label != null);
             if (label != null) rect = EditorGUI.PrefixLabel(rect, label);
-            EditorGUI.showMixedValue = ValueEntry.ValueState is PropertyValueState.PrimitiveValueConflict or PropertyValueState.ReferenceValueConflict;
+            using var mixed = new EditorGUI.MixedValueScope(ValueEntry.ValueState is PropertyValueState.PrimitiveValueConflict or PropertyValueState.ReferenceValueConflict);
             ChoiceFieldUtils.Value(rect, Choices(this), ValueEntry.SmartValue, picked => Property.Tree.DelayActionUntilRepaint(() => ValueEntry.SmartValue = picked));
-            EditorGUI.showMixedValue = false;
 
             // An item named by the member, else by its value.
             static List<(string Name, T Value)> Choices(ValueDropdownChoiceDrawer<T> context) {
