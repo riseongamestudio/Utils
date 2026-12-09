@@ -1,0 +1,48 @@
+.riseon-controls-light {
+    --riseon-text: rgb(25, 25, 25);
+    --riseon-control: rgb(235, 241, 252);
+    --riseon-control-text: rgb(26, 86, 177);
+    --riseon-border: rgb(140, 160, 190);
+    --riseon-track: rgb(224, 227, 232);
+    --riseon-thumb: rgb(145, 153, 166);
+    --riseon-hover: rgb(210, 225, 247);
+}
+.riseon-controls-dark {
+    --riseon-text: rgb(238, 238, 240);
+    --riseon-control: rgb(51, 64, 83);
+    --riseon-control-text: rgb(170, 205, 255);
+    --riseon-border: rgb(100, 125, 155);
+    --riseon-track: rgb(32, 34, 39);
+    --riseon-thumb: rgb(92, 101, 115);
+    --riseon-hover: rgb(67, 83, 106);
+}
+.riseon-controls, .riseon-controls Label, .riseon-controls TextElement { color: var(--riseon-text); }
+.riseon-controls .unity-base-dropdown__item { background-color: var(--riseon-control); }
+.riseon-controls Button, .riseon-controls .unity-base-text-field__input,
+.riseon-controls .unity-base-popup-field__input, .riseon-controls .unity-base-dropdown__container-outer,
+.riseon-controls .unity-base-dropdown__container-inner {
+    color: var(--riseon-control-text); background-color: var(--riseon-control); border-color: var(--riseon-border);
+}
+.riseon-controls Button:hover, .riseon-controls Button:active, .riseon-controls .unity-base-dropdown__item:hover { background-color: var(--riseon-hover); }
+.riseon-controls Toggle > .unity-toggle__input > .unity-toggle__checkmark {
+    background-color: var(--riseon-control); border-color: var(--riseon-border);
+    -unity-background-image-tint-color: var(--riseon-control-text);
+}
+.riseon-controls Toggle:hover > .unity-toggle__input > .unity-toggle__checkmark { background-color: var(--riseon-hover); }
+.riseon-controls Toggle:focus > .unity-toggle__input > .unity-toggle__checkmark { border-color: rgb(70, 140, 235); }
+.riseon-controls .unity-base-dropdown__checkmark, .riseon-controls .unity-base-popup-field__arrow,
+.riseon-controls .unity-foldout__toggle > .unity-toggle__input > .unity-toggle__checkmark { -unity-background-image-tint-color: var(--riseon-text); }
+.riseon-controls .unity-scroller, .riseon-controls .unity-base-slider__tracker {
+    background-color: var(--riseon-track); border-color: var(--riseon-border);
+}
+.riseon-controls .unity-scroller__slider .unity-base-slider__dragger {
+    background-color: var(--riseon-thumb); border-color: var(--riseon-border);
+}
+.riseon-controls .unity-scroller__low-button, .riseon-controls .unity-scroller__high-button {
+    background-color: var(--riseon-control); -unity-background-image-tint-color: var(--riseon-text);
+}
+.riseon-controls .unity-scroller__slider .unity-base-slider__dragger:hover,
+.riseon-controls .unity-scroller__low-button:hover, .riseon-controls .unity-scroller__high-button:hover { background-color: var(--riseon-hover); }
+.riseon-controls Button:focus, .riseon-controls .unity-base-text-field__input:focus { border-color: rgb(70, 140, 235); }
+.riseon-controls Button:disabled, .riseon-controls Toggle:disabled, .riseon-controls TextField:disabled { opacity: 0.55; }
+.riseon-controls .unity-base-text-field__input { --unity-cursor-color: var(--riseon-text); --unity-selection-color: rgb(70, 140, 235); }

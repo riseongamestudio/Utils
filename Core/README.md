@@ -18,6 +18,7 @@ Package `com.riseon.utils`, namespace `RiseOn.Utils`.
   - [Sửa dữ liệu trong Editor](#sửa-dữ-liệu-trong-editor)
   - [Tool Editor](#tool-editor)
 - [Thành phần](#thành-phần)
+- [Theme control UI Toolkit](#theme-control-ui-toolkit)
 - [Lịch sử thay đổi](#lịch-sử-thay-đổi)
 - [Giấy phép](#giấy-phép)
 
@@ -50,7 +51,7 @@ lỗi từ `RiseOn.Utils.Requirements`.
     }
   ],
   "dependencies": {
-    "com.riseon.utils": "6.0.0"
+    "com.riseon.utils": "6.1.0"
   }
 }
 ```
@@ -216,6 +217,18 @@ Cách dùng từng tool: [Tool trong Editor](Editor/Tools/README.md).
 | Utils Editor | `PrefabUtils`, `InspectorPropertyUtils`, `RectFieldUtils`, `InlineEditorImitator` cho người viết drawer; `SettingsPage`, `SettingsTree`, `SettingsAssetUtils`, `SettingsAssetInspector`, `Section`, `SectionRows`, `SectionTabs`, các ô dùng chung (`PlatformFieldUtils`, `PlatformMarks`, `HelpBoxUtils`, `ScriptUtils`, `SpinnerUtils`), `RepaintUtils`, `SettingsIssue`, `SettingsFocus`, `PackAdapters`, `PackageRow`, `PackageJobs`, `DeferredSave`, `AssetFindUtils` cho trang settings và inspector; `PixelUtils` cho control vẽ tay | [Editor/Utils](Editor/Utils/README.md) |
 
 Người viết test tham chiếu assembly Editor `RiseOn.Utils.TestSupport`, rồi dùng `using var guard = new RiseOn.Utils.TestSupport.FileGuard(paths);` cho các file dưới Assets. Assembly hỗ trợ nằm ngoài Tests; consumer không cần thêm Utils vào manifest.testables. Người bảo trì chạy `tools/test_code_rename.py` và `tools/test_code_rename_conditions.py` với `--unity-data <Editor/Data> --workdir <thư mục thử ngoài repo>`, sau đó chạy EditMode `RiseOn.Utils.Tests` và PlayMode theo quy trình pack.
+
+## Theme control UI Toolkit
+
+Dev viết view runtime của pack gọi `UIToolkitTheme.Apply(root, dark)` khi dựng
+view và khi theme đổi. Stylesheet dùng chung phủ text, button, input, popup,
+toggle/foldout, scroller/track/thumb/mũi tên và các trạng thái tương tác;
+control con tạo thêm sau đó cũng nhận theme. Menu dropdown mở ra dưới panel root
+nhận palette của view khi focus chuyển vào menu, kể cả khi nhiều view dùng chung
+panel. Dev gọi Apply lại để đổi màu menu đang mở; helper bỏ scope popup khi menu
+hoặc view rời panel. View vẫn sở hữu màu card và layout.
+Helper không chọn theme hệ thống, không tạo EventSystem và báo lỗi rõ nếu thiếu
+stylesheet. Người bảo trì các view giả lập dùng cùng helper thay vì tô từng nút.
 
 ## Lịch sử thay đổi
 

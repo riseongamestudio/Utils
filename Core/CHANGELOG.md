@@ -6,6 +6,11 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
+## [6.1.0] - 2026-12-09
+
+- Dev mở DropdownField nhận đúng palette light/dark trên overlay của Unity, kể cả panel dùng chung; đổi theme khi menu mở cũng cập nhật menu và bỏ scope khi đóng.
+- Dev dùng UIToolkitTheme cho toàn bộ control con của view runtime, bao gồm thanh cuộn và checkbox khi đổi light/dark. View giả lập không còn phụ thuộc màu mặc định sáng của theme Unity.
+
 ## [6.0.0] - 2026-12-08
 
 ### Sửa
