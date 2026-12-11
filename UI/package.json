@@ -17,5 +17,10 @@
     "type": "git",
     "url": "https://github.com/riseongamestudio/Utils.git",
     "directory": "UI"
-  }
+  },
+  "keywords": [
+    "ui",
+    "unity",
+    "graphics"
+  ]
 }

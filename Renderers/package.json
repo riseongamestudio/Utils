@@ -17,5 +17,10 @@
     "type": "git",
     "url": "https://github.com/riseongamestudio/Utils.git",
     "directory": "Renderers"
-  }
+  },
+  "keywords": [
+    "rendering",
+    "raycasting",
+    "sorting"
+  ]
 }
