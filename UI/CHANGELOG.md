@@ -1,147 +1,147 @@
-# Lịch sử thay đổi
+# Change history
 
-Mọi thay đổi đáng kể của `com.riseon.utils.ui` được ghi ở đây. Định dạng theo
-[Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo
-[Semantic Versioning](https://semver.org/lang/vi/).
+Any significant changes to `com.riseon.utils.ui` are noted here. Format according
+[Keep a Changelog]( https://keepachangelog.com/vi/1.1.0/ ), numbered accordingly
+[Semantic Versioning]( https://semver.org/lang/vi/ ).
 
 ## [Unreleased]
 
 ## [2.1.2] - 2026-12-09
 
-- Dev cài Utils tối thiểu 5.1.3 cho các extension dùng trong module.
+- Dev installs Utils at least 5.1.3 for extensions used in the module.
 
 ## [2.1.1] - 2026-12-07
 
-### Phụ thuộc
+### Depends
 
-- Dev cài Utils 5.1.1 từ registry để dùng cùng bản tích hợp đã được compile và kiểm trong đợt này.
+- Dev installs Utils 5.1.1 from the registry to use the same integrated version compiled and tested in this round.
 
 ## [2.1.0] - 2026-12-05
 
-### Thêm
+### More
 
-- Dev cần icon uGUI dùng `IconGraphic` với `IconShape`, `color` và `DiskColor`;
-  shader đọc path của Core, khử răng cưa theo pixel và hỗ trợ Mask/RectMask2D.
-- Dev cài Core **4.2.0** từ registry để dùng bộ icon chung; UI thêm API tương thích
-  nên dùng minor **2.1.0**.
+- Dev needs uGUI icon to use `IconGraphic` with `IconShape`, `color` and `DiskColor`;
+  Core path reading shader, pixel-wise anti-aliasing and Mask/RectMask2D support.
+- Dev installs Core **4.2.0** from the registry to use the common icon set; UI adds compatibility API
+  minor **2.1.0** should be used.
 
-### Kiểm
+### Check
 
-- Người bảo trì chạy test PlayMode có graphics để đối chiếu alpha tại giao điểm
-  và giữa nhánh icon UI Toolkit/uGUI trên nền sáng/tối.
+- Maintainer runs PlayMode test with graphics to compare alpha at intersections
+  and in the middle of the UI Toolkit/uGUI icon branch on a light/dark background.
 
 ## [2.0.0] - 2026-12-04
 
-### Thêm
+### More
 
-- Dev đặt `SafeArea` trên container nội dung kéo giãn để tránh safe area theo từng
-  cạnh, Reference Orientation và Alignment tương ứng component uGUI 2.6. Poll
-  `UnityEngine.Device.Screen` mỗi frame nhận cả xoay 180° và đổi kích thước;
-  anchors theo tỉ lệ dùng được với các chế độ CanvasScaler.
-- SafeArea con tiêu thụ inset đã được cha áp, kể cả Alignment; các cạnh còn lại
-  tính theo phần màn hình của cha. Có test EditMode/PlayMode giả lập thiết bị,
-  lifecycle, nesting, driver, serialization và CanvasScaler.
-- README ghi rõ component tạm cho Unity 6000.3 và cách thay bằng
-  `UnityEngine.UI.SafeArea` khi lên Unity 6.7, gồm lưu ý prefab override và nesting.
+- Dev places `SafeArea` on stretchable content container to avoid safe area in each
+  Edge, Reference Orientation and Alignment correspond to uGUI 2.6 components. Poll
+   `UnityEngine.Device.Screen` each frame receives both 180° rotation and resizing;
+  Scaled anchors are available with CanvasScaler modes.
+- SafeArea consumes the applied inset, including Alignment; remaining edges
+  calculated according to the father's screen portion. There is an EditMode/PlayMode test that simulates the device,
+  lifecycle, nesting, driver, serialization and CanvasScaler.
+- README clearly states the temporary component for Unity 6000.3 and how to replace it
+   `UnityEngine.UI.SafeArea` when upgraded to Unity 6.7, including prefab override and nesting notes.
 
-### Sửa
+### Edit
 
-- SafeArea giữ cạnh đã tắt theo biên panel cha khi panel trượt, kể cả khi Edges và
-  Alignment đều bằng 0. Chỉ các cạnh hiệu dụng chưa được cha tiêu thụ mới quy đổi
-  từ màn hình sang rect cha; cạnh do Alignment phản chiếu vẫn được áp dụng.
-- Test EditMode/PlayMode kiểm panel trượt hai chiều ngang/dọc, Top và không chọn
-  cạnh, Alignment, bridge chuyển động và Unity tìm custom editor của RaycastBlocker.
+- SafeArea keeps the disabled edge according to the parent panel boundary when the panel slides, even when Edges and
+  Alignments are all equal to 0. Only effective edges that have not been consumed by the father are converted
+  from screen to parent rect; The edge reflected by Alignment is still applied.
+- Test EditMode/PlayMode checks whether the panel slides horizontally/vertically, Top and unchecked
+  edge, Alignment, motion bridge and Unity find RaycastBlocker's custom editor.
 
-### Đổi
+### Change
 
-- `RaycastBlockerEditor` là chi tiết nội bộ (`internal`). Đây là thay đổi API nên
-  version nâng major; Unity vẫn tự chọn Inspector cho `RaycastBlocker`. Dev có
-  editor riêng cần kế thừa `UnityEditor.UI.GraphicEditor` và đăng ký CustomEditor
-  cho component của mình, thay vì tham chiếu hoặc kế thừa editor nội bộ của pack.
+- `RaycastBlockerEditor` is internal detail (`internal`). This is a recommended API change
+  upgraded major version; Unity still chooses its own Inspector for `RaycastBlocker`. Dev does
+  Private editor needs to inherit `UnityEditor.UI.GraphicEditor` and register CustomEditor
+  for your component, instead of referencing or inheriting the package's internal editor.
 
-- Phụ thuộc `com.riseon.utils` lên 4.0.2, bản Utils 4 mới nhất trên registry RiseOn
-  tại ngày 2026-12-04. Dev dùng project cài local/git cần cho phép resolve Utils 4;
-  các pack khác đang dùng Utils cũng cần tương thích API Utils 4.
+- Depends on `com.riseon.utils` to 4.0.2, latest Utils 4 version on RiseOn registry
+  at 2026-12-04. Devs using projects installed locally/git need to allow resolve Utils 4;
+  Other packs using Utils also need to be compatible with the Utils 4 API.
 
 ## [1.1.0] - 2026-12-03
 
-### Đồng bộ chung
+### General synchronization
 
-- Người bảo trì dùng launcher, checklist và workflow lint/release cùng revision UPM có kiểm SHA/digest. Dev chạy `python tools/riseon.py check` theo CONTRIBUTING; repo nguồn giữ tooling ngoài archive package.
+- Maintainers use the launcher, checklist and lint/release workflow along with UPM revisions with SHA/digest checks. Dev runs `python tools/riseon.py check` under CONTRIBUTING; The source repo holds tooling outside the archive package.
 
-- Người dùng tra repository nguồn từ metadata package và cài đúng version của manifest trong ví dụ README. Người bảo trì kiểm bytes C# trong worktree, Git blob và archive trước khi phát hành; version giữ nguyên tới bước phát hành.
+- Users look up the source repository from the metadata package and install the correct version of the manifest in the README example. Maintainers check C# bytes in worktree, Git blob and archive before release; version remains the same until release.
 
-### Bảo trì
+### Maintenance
 
-- Người bảo trì xuất tarball từ thư mục con vẫn giữ định dạng source nhờ attributes của từng package; link tài liệu giữa các package dùng URL độc lập.
+- Maintainers exporting tarballs from subfolders still retain source format thanks to each package's attributes; Document links between packages use independent URLs.
 
-- Người bảo trì nhận metadata repository đúng thư mục và source C# có BOM, CRLF, không newline cuối; tài liệu cài đặt dùng phiên bản trong manifest.
+- Maintainer receives metadata repository in correct directory and C# source with BOM, CRLF, no last newline; The installation documentation uses the version in the manifest.
 
-### Thêm
+### More
 
-- Dev kế thừa RebuildLayoutFixer có thể override Update; gọi base.Update để giữ thao tác sửa layout.
+- Dev inheriting RebuildLayoutFixer can override Update; Call base.Update to keep the layout editing operation.
 
-### Đổi
+### Change
 
-- Helper chờ layout ở frame sau nằm trong Start; tài liệu con giữ hướng dẫn chọn thời điểm rebuild.
+- Helper waits for layout in the next frame in Start; The child document holds instructions for choosing when to rebuild.
 
 ## [1.0.6] - 2026-11-20
 
-### Đổi
+### Change
 
-- Cần Unity 6000.3, bản đang dùng để phát triển: `package.json` ghi `unity`, nên Package
-  Manager không cài pack vào project Unity cũ hơn.
-- Phụ thuộc RiseOn lên bản phát hành cùng đợt: `com.riseon.utils` 1.0.18.
+- Need Unity 6000.3, the version being used for development: `package.json` write `unity` , so Package
+  Manager does not install packs into older Unity projects.
+- RiseOn depends on the same release: `com.riseon.utils` 1.0.18.
 
 ## [1.0.5] - 2026-10-21
 
-### Đổi
+### Change
 
-- Inspector của `RaycastBlocker` bỏ luôn ô Script, chỉ còn *Raycast Target* và *Raycast Padding*.
+- Inspector of `RaycastBlocker` removed the Script box, leaving only *Raycast Target* and *Raycast Padding*.
 
 ## [1.0.4] - 2026-10-21
 
-### Sửa
+### Edit
 
-- `RaycastBlocker` bắt buộc có `CanvasRenderer`. UGUI 2.0 chỉ thêm component này lúc Graphic cần tới,
-  nên blocker đang tắt nằm trong prefab không có nó, và Prefab Mode không coi prefab đó là UI.
+- `RaycastBlocker` is required to have `CanvasRenderer`. UGUI 2.0 only adds this component when Graphics is needed,
+  so the disabled blocker is in a prefab that doesn't have it, and Prefab Mode doesn't consider that prefab a UI.
 
-### Thêm
+### More
 
-- Inspector của `RaycastBlocker` chỉ hiện *Raycast Target* và *Raycast Padding*, bỏ Color và Material
-  vì blocker không vẽ gì. Nằm trong assembly mới `RiseOn.Utils.UI.Editor`.
+- Inspector of `RaycastBlocker` only shows *Raycast Target* and *Raycast Padding*, removing Color and Material
+  because the blocker doesn't draw anything. Located in the new assembly `RiseOn.Utils.UI.Editor`.
 
 ## [1.0.3] - 2026-10-14
 
-### Thêm
+### More
 
-- `RaycastBlocker`: vùng trong suốt nhận raycast nhưng không vẽ gì, để chặn cú bấm xuống các phần tử phía sau.
+- `RaycastBlocker`: transparent area receives raycast but does not draw anything, to block clicks on elements behind.
 
-### Đổi
+### Change
 
-- Tên hiển thị trong Package Manager thành `RiseOn Utils UI`.
+- The name displayed in Package Manager is `RiseOn Utils UI` .
 
 ## [1.0.2] - 2026-09-25
 
-### Sửa
+### Edit
 
-- Pack tự dùng Odin nên có assembly `RiseOn.Utils.UI.Requirements` của riêng nó: thiếu Odin Inspector,
-  hoặc thiếu define `ODIN_INSPECTOR` ở nền tảng đang chọn, thì báo một lỗi nói rõ pack này cần Odin.
+- The package itself uses Odin so it has its own assembly `RiseOn.Utils.UI.Requirements`: missing Odin Inspector,
+  or is missing define `ODIN_INSPECTOR` on the selected platform, an error is reported stating that this pack requires Odin.
 
 ## [1.0.1] - 2026-09-25
 
-### Sửa
+### Edit
 
-- Các assembly dùng Odin có thêm `defineConstraints: ODIN_INSPECTOR`: thiếu Odin thì chúng
-  được bỏ qua, và lỗi giải thích nằm ở `RiseOn.Utils.Requirements`.
-- Phụ thuộc tối thiểu `com.riseon.utils` 1.0.1.
+- Assemblies using Odin have the addition of `defineConstraints: ODIN_INSPECTOR`: if Odin is missing, then they are
+  is ignored, and the error interpretation lies at `RiseOn.Utils.Requirements` .
+- Minimum dependencies `com.riseon.utils` 1.0.1.
 
 ## [1.0.0] - 2026-09-23
 
-### Thêm
+### More
 
-- `AspectRatioFitterElement`: layout element giữ tỉ lệ khung trong layout group.
-- `RebuildLayoutFixer`: ép layout dựng lại khi được bật.
-- `ImageUtils` (`SetColorR/G/B/A`, `SetColor(index, value)`).
-- Phụ thuộc UniTask (`com.cysharp.unitask` 2.5.11), dùng để chờ frame trong
-  `AspectRatioFitterElement`.
+- `AspectRatioFitterElement` : layout element keeps aspect ratio in layout group.
+- `RebuildLayoutFixer`: force layout to rebuild when enabled.
+- `ImageUtils` ( `SetColorR/G/B/A` , `SetColor(index, value)` ).
+- Depends on UniTask (`com.cysharp.unitask` 2.5.11), used to wait for frames in
+   `AspectRatioFitterElement` .

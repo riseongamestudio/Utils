@@ -1,70 +1,70 @@
-# RenderOrder2DRaycaster
+#RenderOrder2DRaycaster
 
 [← RiseOn.Utils.Renderers](../../README.md)
 
-Raycaster cho EventSystem, dùng thay `Physics2DRaycaster`. Khi nhiều Collider2D
-chồng lên nhau dưới con trỏ, object được **vẽ trên cùng** nhận sự kiện trước,
-thay vì thứ tự mà `Physics2DRaycaster` trả về.
+Raycaster for EventSystem, used instead of `Physics2DRaycaster` . When multiple Collider2D
+overlap under the cursor, the object that is **drawn on top** receives the event first,
+instead of the order that `Physics2DRaycaster` returns.
 
-## Cách dùng
+## How to use
 
-1. Scene có `EventSystem`; object cần nhận click có `Collider2D` và script cài
-   `IPointerClickHandler`, `IPointerDownHandler`...
-2. Thêm `RenderOrder2DRaycaster` vào Camera.
-3. Gỡ `Physics2DRaycaster` trên Camera đó nếu có, không thì mỗi hit bị trả hai
-   lần.
+1. Scene has `EventSystem` ; The object that needs to receive clicks has `Collider2D` and the installed script
+    `IPointerClickHandler` , `IPointerDownHandler` ...
+2. Add `RenderOrder2DRaycaster` to Camera.
+3. Remove `Physics2DRaycaster` on that Camera if any, otherwise each hit will be returned two
+   times.
 
-Trigger có được tính hay không theo `Physics2D.queriesHitTriggers`, theo truy vấn ray của Physics2D. Dev dùng Camera perspective hoặc orthographic đều được;
-chỉ layer thuộc cả Event Mask và Camera Culling Mask mới nhận hit.
+Whether or not the trigger is calculated according to `Physics2D.queriesHitTriggers` , according to Physics2D's rails query. Devs can use Camera perspective or orthographic;
+Only layers belonging to both Event Mask and Camera Culling Mask will receive hits.
 
-## Thứ tự so sánh
+## Comparison order
 
-Hai object được so theo đúng cách Unity quyết định cái nào vẽ sau:
+The two objects are compared in the correct way. Unity decides which one to draw later:
 
-1. Chuỗi `SortingGroup` từ gốc xuống (tôn trọng *Sort At Root*), so ở cấp đầu
-   tiên khác nhau.
-2. Sorting layer, rồi *Order in Layer*, rồi vị trí z.
-3. Hòa hết: object con nhận trước object chứa nó; object có
-   `SpriteRenderer` nhận trước object không có.
-4. Vẫn hòa: Unity không định nghĩa thứ tự vẽ cho trường hợp này, nên hàm trả 0.
-   Đặt *Order in Layer* khác nhau để phân định.
+1. String `SortingGroup` from root down (respecting *Sort At Root*), compared at first level
+   different fairies.
+2. Sorting layer, then *Order in Layer*, then z position.
+3. Tied all: the child object receives before the containing object; object has
+    `SpriteRenderer` pre-received object is not available.
+4. Still tied: Unity does not define the drawing order for this case, so the function returns 0.
+   Set different *Order in Layer* to identify.
 
-Hàm so sánh dùng lại được cho việc khác:
+The comparison function can be reused for other purposes:
 
-```csharp
-// âm nếu a vẽ sau b (a nằm trên)
+ ```csharp
+// negative if a is drawn after b (a is on top)
 int order = RenderOrder2DRaycaster.Compare(a.transform, b.transform);
-```
+``` 
 
-## Dùng cùng UI hoặc raycaster khác
+## Use with other UI or raycaster
 
-Dev dùng UI Screen Space Camera hoặc World Space đặt Canvas có `GraphicRaycaster`
-ở hierarchy riêng với Camera chứa `RenderOrder2DRaycaster`, rồi gán Camera đó vào
-`Canvas.worldCamera`. Các raycaster vẫn dùng chung camera. Với camera priority và
-sorting layer/order bằng nhau, hit UI gần hơn được xét trước collider phía sau;
-thứ tự các collider vẫn theo renderer và SortingGroup.
+Dev uses UI Screen Space Camera or World Space to set Canvas with `GraphicRaycaster` 
+In a separate hierarchy with Camera containing `RenderOrder2DRaycaster` , then assign that Camera
+ `Canvas.worldCamera` . Raycasters still share the same camera. With camera priority and
+sorting layer/order equally, the closer UI hit is considered before the rear collider;
+The order of colliders still follows the renderer and SortingGroup.
 
-Dev nhận lỗi `require separate hierarchy roots` khi một raycaster đang hoạt động
-chia sẻ root với `RenderOrder2DRaycaster`. Đưa Canvas ra ngoài hierarchy Camera
-(ví dụ đặt cả hai làm object gốc của scene) và giữ camera đã gán. Nếu một object
-cha chung có raycaster, đưa Canvas ra ngoài cả nhánh cha đó. Với raycaster khác,
-tách hierarchy tương tự; gỡ raycaster nếu nó trùng nhiệm vụ với raycaster này.
-Dev cần sửa cấu hình trước khi nhận sự kiện: truy vấn gặp xung đột sẽ báo lỗi
-trước khi thêm hit collider. Kiểm tra cũng áp dụng khi bật hoặc đổi cha raycaster
-trong lúc chạy.
+Dev gets error `require separate hierarchy roots` when a raycaster is active
+share root with `RenderOrder2DRaycaster`. Take the Canvas outside of the Camera hierarchy
+(i.e. set both as the scene's root objects) and keep the assigned camera. If an object
+The common parent has raycaster, taking Canvas outside that parent branch. With other raycaster,
+separation of similar hierarchy; Remove the raycaster if it has the same mission as this raycaster.
+Dev needs to fix the configuration before receiving the event: if the query encounters a conflict, it will report an error
+before adding hit collider. The test also applies when turning on or changing the raycaster parent
+while running.
 
-## Subclass sắp lại hit
+## Subclass is about to hit again
 
-Dev override `Raycast` và sắp lại các hit sau `base.Raycast` phải cập nhật
-`RaycastResult.depth` (giảm dần theo thứ tự ưu tiên mới) và `index` cho đoạn hit
-của raycaster này. Chỉ đổi vị trí trong `resultAppendList` hoặc chỉ ghi lại
-`index` chưa đủ: EventSystem so sorting layer, sorting order, `depth` khi cùng
-root raycaster, rồi `distance` và cuối cùng mới tới `index`.
+Dev overrides `Raycast` and rearranges hits after `base.Raycast` must update
+ `RaycastResult.depth` (descending in new priority order) and `index` for hits
+of this raycaster. Just reposition in `resultAppendList` or just record
+ `index` is not enough: EventSystem compared sorting layer, sorting order, `depth` when together
+root raycaster, then `distance` and finally `index` .
 
-Khi chuyển một hit sang vị trí khác để thay thứ tự ưu tiên, dev mang theo bộ
-`sortingLayer`, `sortingOrder`, `distance` của **vị trí đích** cùng `depth` và
-`index` mới; giữ thông tin object, điểm/normal va chạm của hit được chuyển.
-Nếu giữ sorting layer/order của object cũ, các khóa đó vẫn có thể thắng `depth`
-và đảo lại thứ tự vừa sắp. Base ghi `depth = hitCount - i`, `distance` là
-khoảng cách va chạm thật; subclass chỉ thay các khóa ưu tiên khi chủ đích
-ghi đè thứ tự tương tác, không diễn giải lại chúng thành khoảng cách vật lý.
+When moving a hit to another position to change the priority order, the dev takes the set with him
+ `sortingLayer` , `sortingOrder` , `distance` of **target position** and `depth` and
+ New `index`; holds object information, collision point/normal of the transferred hit.
+If you keep the old object's sorting layer/order, those keys can still overcome `depth` 
+and reverse the order you just sorted. Base records `depth = hitCount - i` , `distance` as
+actual collision distance; subclass only replaces priority keys when intended
+override the order of interactions, do not reinterpret them as physical distance.

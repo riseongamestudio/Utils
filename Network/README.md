@@ -1,46 +1,46 @@
 # RiseOn.Utils.Network
 
-Tiện ích mạng: lấy giờ hiện tại từ mạng, không phụ thuộc đồng hồ của máy, và
-kiểm tra máy có vào được internet thật hay không.
+Network utility: get the current time from the network, regardless of the device's clock, and
+Check if the device can actually access the internet or not.
 
-Package `com.riseon.utils.network`, namespace `RiseOn.Utils.Network`. Ngoài
-Odin, không phụ thuộc package nào khác, chỉ dùng module có sẵn của Unity.
+Package `com.riseon.utils.network` , namespace `RiseOn.Utils.Network` . Outside
+Odin, does not depend on any other packages, only uses Unity's available modules.
 
-## Mục lục
+## Table of contents
 
-- [Yêu cầu](#yêu-cầu)
-- [Cài đặt](#cài-đặt)
-- [Tổng quan](#tổng-quan)
-- [Hướng dẫn nhanh](#hướng-dẫn-nhanh)
-- [Thành phần](#thành-phần)
-- [Lịch sử thay đổi](#lịch-sử-thay-đổi)
-- [Giấy phép](#giấy-phép)
+- [Request](#request)
+- [Settings](#settings)
+- [Overview](#overview)
+- [Quick Guide](#quick-guide)
+- [Ingredients](#ingredients)
+- [Change history](#change-history)
+- [License](#license)
 
-## Yêu cầu
+## Request
 
-| Phụ thuộc | Cách có | Dùng cho |
+| Depends | How to have | Used for |
 |---|---|---|
-| Unity 6000.3 | | Bản đang dùng để phát triển |
-| [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Pack không dùng Odin, nhưng mọi pack RiseOn đều cần nó, để cài đặt như nhau |
-| `com.unity.modules.unitywebrequest` 1.0.0 | Tự cài theo `package.json`, có sẵn trong Unity | Gửi request qua trình duyệt trên WebGL |
+| Unity 6000.3 | | Version being used for development |
+| [Odin Inspector]( https://odininspector.com ) | Handset from Asset Store | The pack does not use Odin, but all RiseOn packs need it, to install the same |
+|  `com.unity.modules.unitywebrequest` 1.0.0 | Self-installed under `package.json`, available in Unity | Send request via browser on WebGL |
 
-Odin không có trên UPM nên phải cài vào project trước. Thiếu Odin thì project báo một
-lỗi từ `RiseOn.Utils.Network.Requirements`.
+Odin is not available on UPM so it must be installed into the project first. If Odin is missing, the project reports error
+error from `RiseOn.Utils.Network.Requirements` .
 
-Trên WebGL, trình duyệt không có UDP (NTP) và chỉ cho đọc response của domain
-cho phép (CORS), nên cả hai hàm đi qua HTTPS tới các endpoint cho phép đọc. Trên
-WebGL phải gọi từ main thread.
+On WebGL, the browser does not have UDP (NTP) and only reads domain responses
+permission (CORS), so both functions go over HTTPS to the read-permission endpoints. Above
+WebGL must be called from the main thread.
 
-Android cần quyền `INTERNET`. Project có SDK quảng cáo hay Firebase thì đã có
-sẵn; nếu không, đặt *Internet Access* = *Require* trong Player Settings.
+Android needs `INTERNET` permission. The project already has an advertising SDK or Firebase
+available; otherwise, set *Internet Access* = *Require* in Player Settings.
 
-## Cài đặt
+## Install
 
-**Registry RiseOn** (khuyên dùng): thêm registry RiseOn với scope `com.riseon` vào
-`Packages/manifest.json`, rồi thêm package:
+**Registry RiseOn** (recommended): add Registry RiseOn with scope `com.riseon`
+ `Packages/manifest.json` , then add package:
 
-<!-- riseon:self-install -->
-```json
+ <!-- riseon:self-install --> 
+ ```json
 {
   "scopedRegistries": [
     {
@@ -53,57 +53,57 @@ sẵn; nếu không, đặt *Internet Access* = *Require* trong Player Settings.
     "com.riseon.utils.network": "2.0.3"
   }
 }
-```
-<!-- /riseon:self-install -->
+``` 
+ <!-- /riseon:self-install --> 
 
 **Git URL**: *Package Manager → + → Add package from git URL*:
 
-```
+ ```
 https://github.com/riseongamestudio/Utils.git?path=/Network
-```
+``` 
 
-**Thư mục local**: `"com.riseon.utils.network": "file:D:/path/to/Utils/Network"`.
+**Local directory**: `"com.riseon.utils.network": "file:D:/path/to/Utils/Network"` .
 
-## Tổng quan
+## Overview
 
-Caller chọn kiểm kết nối khi cần biết request có thể ra internet, hoặc lấy giờ mạng khi không thể tin đồng hồ thiết bị.
+Callers choose to check the connection when they need to know if the request can go to the internet, or get the network time when they cannot trust the device clock.
 
-## Hướng dẫn nhanh
+## Quick guide
 
-**Lấy giờ từ mạng**, cho những chỗ người chơi có thể chỉnh giờ máy để gian lận
-(quà theo ngày, thời gian hồi, sự kiện có hạn):
+**Get time from the internet**, for places where players can adjust the computer time to cheat
+(gifts by day, cooldown time, limited event):
 
-```csharp
+ ```csharp
 using RiseOn.Utils.Network;
 
 try {
     DateTime utcNow = await NetworkTime.NowAsync();
 } catch (TimeoutException) {
-    // Không nguồn nào trả lời trong 2 giây
+    // No source responded for 2 seconds
 }
-```
+``` 
 
-**Kiểm tra internet**:
+**Check the internet**:
 
-```csharp
+ ```csharp
 if (!Connectivity.IsNetworkReachable) {
-    // Máy không có kết nối nào, khỏi gửi request
+    // The machine does not have any connection, do not send requests
 }
 
 bool online = await Connectivity.HasNetworkAsync();
-```
+``` 
 
-## Thành phần
+## Ingredients
 
-| Thành phần | Việc | Chi tiết |
+| Ingredients | Jobs | Details |
 |---|---|---|
-| `NetworkTime` | Giờ UTC từ NTP, dự phòng bằng header `Date` của HTTPS | [Runtime/NetworkTime](Runtime/NetworkTime/README.md) |
-| `Connectivity` | Máy có mạng không, vào được internet không | [Runtime/Connectivity](Runtime/Connectivity/README.md) |
+|  `NetworkTime` | UTC time from NTP, backed up by HTTPS header `Date` | [Runtime/NetworkTime](Runtime/NetworkTime/README.md) |
+|  `Connectivity` | Does the device have a network, can it access the internet? [Runtime/Connectivity](Runtime/Connectivity/README.md) |
 
-## Lịch sử thay đổi
+## Change history
 
-Xem [CHANGELOG.md](CHANGELOG.md).
+See [CHANGELOG.md](CHANGELOG.md).
 
-## Giấy phép
+## License
 
-MIT, xem [LICENSE.md](LICENSE.md).
+MIT, see [LICENSE.md](LICENSE.md).

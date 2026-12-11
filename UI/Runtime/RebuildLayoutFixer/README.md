@@ -2,8 +2,8 @@
 
 [← RiseOn.Utils.UI](../../README.md)
 
-Dev đặt component ở RectTransform gốc của cụm layout lồng nhau khi kích thước frame
-đầu chưa ổn định. Với layout đổi nhiều frame, dev nên sửa thứ tự cập nhật hoặc gọi
-rebuild ở thời điểm dữ liệu đã sẵn sàng, thay vì bật component liên tục.
+Dev places the component in the root RectTransform of the nested layout cluster when the frame size
+Head is not stable. With layouts that change multiple frames, developers should change the order of updates or calls
+rebuild at the moment the data is ready, instead of turning on the component continuously.
 
-Dev kế thừa component và ghi đè `Update` phải gọi `base.Update()` để giữ thao tác sửa layout.
+The dev who inherits the component and overrides `Update` must call `base.Update()` to keep the layout editing operation.

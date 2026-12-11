@@ -2,31 +2,31 @@
 
 [← RiseOn.Utils](../../README.md)
 
-MonoBehaviour chỉ có một bản trong game, truy cập qua lớp hoặc qua interface.
+MonoBehaviour only has one version in the game, accessible via class or interface.
 
-## Dùng qua lớp
+## Used in class
 
-Kế thừa `Singleton<T>` với `T` là chính lớp đó:
+Inherit `Singleton<T>` with `T` as the class itself:
 
-```csharp
+ ```csharp
 public class GameManager : Singleton<GameManager> {
-    protected override void OnAwake() { /* khởi tạo, thay cho Awake */ }
+    protected override void OnAwake() { /* initialize, instead of Awake */ }
 
     protected override void OnDestroy() {
-        base.OnDestroy();   // bắt buộc: hủy đăng ký
+        base.OnDestroy();   // required: unsubscribe
     }
 }
 
-// nơi khác
+// elsewhere
 GameManager.Ins.StartLevel();
-```
+``` 
 
-## Dùng qua interface
+## Used via interface
 
-Cho interface kế thừa `ISingleton<I>`, rồi lấy chính interface làm `T`. Nơi dùng
-chỉ cần biết interface:
+Let the interface inherit from `ISingleton<I>` , then take the interface itself as `T` . Place of use
+just need to know the interface:
 
-```csharp
+ ```csharp
 public interface IAudio : ISingleton<IAudio> {
     void Play(string id);
 }
@@ -36,40 +36,40 @@ public class AudioManager : Singleton<IAudio>, IAudio {
 }
 
 IAudio.Ins.Play("click");
-```
+``` 
 
-## Lưu ý
+## Note
 
-- `Awake` dùng nội bộ để đăng ký và không virtual; code khởi tạo đặt trong
-  `OnAwake`.
-- `T.Ins` tìm cả object đang tắt. Tìm thấy thì phần đăng ký và `OnAwake` của
-  object đó chạy ngay, trước cả khi nó được bật.
-- Một lớp có thể đăng ký dưới nhiều kiểu cùng lúc (lớp và các interface
-  `ISingleton<>` nó cài). Kiểu đăng ký phải gán được từ lớp đó, sai thì báo lỗi.
+- `Awake` is for internal use for registration and is not virtual; Initialization code placed inside
+   `OnAwake` .
+- `T.Ins` finds objects that are turned off. Found then the registration section and `OnAwake` of
+  That object runs immediately, before it is even turned on.
+- A class can be registered as many types at the same time (class and interfaces
+   `ISingleton<>` it installed). The registration type must be assignable from that class, otherwise an error will be reported.
 
-## Đăng ký có kiểu
+## Registration has type
 
-Dev dùng DLL source generator đi kèm package. Khi compile mỗi assembly, generator
-tìm các key `ISingleton<T>` qua cả lớp cha và interface cha, rồi sinh lời gọi
-`ISingleton<T>.RegisterGenerated()`. Method này dành cho code được sinh; dev dùng
-`Ins`, `HasIns`, `ExistIns` và các lifecycle ở trên.
+Dev uses the DLL source generator included with the package. When compiling each assembly, generator
+Find the keys `ISingleton<T>` through both the parent class and parent interface, then generate the call
+ `ISingleton<T>.RegisterGenerated()` . This method is for generated code; dev uses
+ `Ins` , `HasIns` , `ExistIns` and the above lifecycles.
 
-Dev đặt key `T` và các lớp chứa key ở mức `internal` hoặc `public`, để lớp đăng ký
-top-level trong cùng assembly truy cập được. Component private vẫn dùng được nếu
-key của nó truy cập được. Key phải là kiểu đóng; base generic trừu tượng dùng được
-khi component con đóng các tham số kiểu. Dev không cần khai `partial`.
+Dev sets the key `T` and the classes containing the key at `internal` or `public` , so that the class can register
+top-level within the same accessible assembly. Private components can still be used if
+Its key is accessible. Key must be closed type; Abstract generic base can be used
+when the child component closes the style parameters. Dev does not need to declare `partial`.
 
-Dev sửa lỗi `RISEONUTILS004` bằng cách cho component thực sự cài hoặc kế thừa key
-đã chọn. Với `RISEONUTILS005`, dev mở accessibility của key/lớp chứa hoặc dùng key
-đóng. Các lỗi này chặn compile, có vị trí tại khai báo component hoặc base.
+Dev fixes error `RISEONUTILS004` by letting the component actually install or inherit the key
+selected. With `RISEONUTILS005` , developers open accessibility of keys/classes containing or using keys
+close. These errors block compilation, located at the component or base declaration.
 
-Trong Editor, đăng ký chạy khi load assembly. Khi vào Play Mode hoặc chạy Player,
-đăng ký chạy ở `SubsystemRegistration`, trước `Awake`. Runtime kiểm bằng `is T`
-và `is ISingleton<T>`, không dò interface hay generic argument bằng reflection.
-Đăng ký key lặp lại là idempotent; reset phiên chơi chỉ xóa instance, giữ danh sách
-key có kiểu để không phụ thuộc thứ tự callback khi tắt domain reload.
+In the Editor, register runs when the assembly loads. When entering Play Mode or running Player,
+registered to run at `SubsystemRegistration` , before `Awake` . Runtime tested with `is T` 
+and `is ISingleton<T>` , do not detect interfaces or generic arguments by reflection.
+Repeat key registration is idempotent; Resetting the session only deletes the instance, keeping the list
+The key has a type that does not depend on the callback order when turning off domain reload.
 
-Dev có nhiều key nhận một lần đăng ký nguyên tử: một key đang có instance sống
-thì cả instance mới bị coi là trùng, không chiếm các key còn lại. `OnDestroy`
-hủy mọi key của đúng instance đó. Lookup và đăng ký xử lý cả cache của Unity object
-đã bị hủy.
+Devs with multiple keys receive one atomic registration: one key has a live instance
+then the entire instance will be considered duplicate, not occupying the remaining keys.  `OnDestroy` 
+destroy all keys of that exact instance. Lookup and registration handle both Unity object caches
+has been cancelled.

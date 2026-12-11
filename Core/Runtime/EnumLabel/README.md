@@ -2,19 +2,19 @@
 
 [← RiseOn.Utils](../../README.md)
 
-Attribute cho Odin: đặt nhãn phần tử mảng theo tên các giá trị của một enum.
+Attribute for Odin: label array elements according to the names of the values of an enum.
 
-```csharp
+ ```csharp
 public enum Sfx { Click, Win, Lose }
 
 [EnumLabel(typeof(Sfx))]
-[SerializeField] private AudioClip[] clips;   // phần tử 0, 1, 2 hiện nhãn Click, Win, Lose
-```
+[SerializeField] private AudioClip[] clips;   // elements 0, 1, 2 display the labels Click, Win, Lose
+``` 
 
-- Chỉ áp cho mảng một chiều.
-- Phía trên mảng có ô *Enum Type* để đổi sang enum khác ngay trong Inspector.
-  Lựa chọn đó được nhớ riêng cho từng object ở phía Editor, không ghi vào asset;
-  kiểu truyền vào attribute (có thể bỏ trống) là giá trị mặc định.
-- Inspector cảnh báo khi độ dài mảng khác số giá trị của enum.
-- Attribute chỉ tồn tại trong Editor, không tốn gì lúc chạy. Cần Odin Inspector
-  để vẽ; drawer nằm ở `Editor/EnumLabel`.
+- Only applies to one-dimensional arrays.
+- Above the array there is an *Enum Type* box to change to another enum right in the Inspector.
+  That choice is remembered separately for each object on the Editor side, not written to the asset;
+  The type passed in the attribute (can be left blank) is the default value.
+- Inspector warns when the array length is different from the number of enum values.
+- Attribute only exists in the Editor, does not cost anything when running. Need Odin Inspector
+  to draw; drawer is located at `Editor/EnumLabel` .

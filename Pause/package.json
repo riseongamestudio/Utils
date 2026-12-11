@@ -16,5 +16,11 @@
     "type": "git",
     "url": "https://github.com/riseongamestudio/Utils.git",
     "directory": "Pause"
-  }
+  },
+  "keywords": [
+    "pause",
+    "riseon",
+    "unity",
+    "utils"
+  ]
 }

@@ -1,75 +1,75 @@
-# Tool trong Editor
+# Tools in Editor
 
 [← RiseOn.Utils](../../README.md)
 
 ## Capture Game View
 
-Chụp Game view ra file PNG, đúng độ phân giải đang đặt cho Game view trong Unity Editor.
+Capture Game view to PNG file, at the correct resolution set for Game view in Unity Editor.
 
-1. Mở Game view.
-2. Bấm `Alt+Shift+C`, hoặc chọn *RiseOn → Utils → Capture Game View*.
-3. Chọn nơi lưu (mặc định thư mục Downloads).
+1. Open Game view.
+2. Press `Alt+Shift+C` , or select *RiseOn → Utils → Capture Game View*.
+3. Choose where to save (default Downloads folder).
 
 ## Find References In Scene BETTER
 
-Tìm mọi component đang tham chiếu tới một đối tượng.
+Find all components that are referencing an object.
 
-1. Chuột phải header một component trong Inspector, hoặc chuột phải GameObject
-   trong Hierarchy.
-2. Chọn *Find References In Scene BETTER*.
+1. Right-click a component's header in the Inspector, or right-click GameObject
+   in Hierarchy.
+2. Select *Find References In Scene BETTER*.
 
-- Phạm vi tìm: prefab đang mở nếu đối tượng thuộc prefab đó, còn không thì các
-  scene đang mở.
-- Console log từng component tìm được kèm đường dẫn property. Hierarchy chọn và
-  ping các GameObject đó.
+- Search scope: prefab is open if the object belongs to that prefab, otherwise
+  scene is open.
+- Console logs each found component with property path. Hierarchy selects and
+  ping those GameObjects.
 
 ## Replace Component
 
-Đổi một component sang kiểu khác mà không mất dữ liệu và tham chiếu.
+Convert a component to another type without losing data and references.
 
-1. Chọn một hoặc nhiều GameObject.
-2. Chuột phải header component cần đổi, chọn *Replace Component*.
-3. Chọn kiểu mới trong cửa sổ tìm kiếm (ô tìm kiếm điền sẵn tên kiểu cũ).
+1. Select one or more GameObjects.
+2. Right-click the header component that needs to be changed, select *Replace Component*.
+3. Select the new style in the search window (the search box is filled with the old style name).
 
-Kết quả:
+Results:
 
-- Component mới nằm đúng vị trí của component cũ trong danh sách.
-- Field cùng tên, cùng kiểu được chép sang.
-- Tham chiếu tới component cũ trong scene đang mở, và trong prefab chứa nó,
-  được trỏ sang component mới. Tham chiếu từ scene hay prefab khác thì không.
-- Một lần `Ctrl+Z` hoàn tác cả thao tác.
-- Chọn đúng kiểu cũ thì bỏ qua, có cảnh báo.
+- The new component is in the correct position of the old component in the list.
+- Fields with the same name and type are copied.
+- Refers to the old component in the open scene, and in the prefab containing it,
+  is pointed to the new component. References from scenes or other prefabs are not.
+- Once `Ctrl+Z` undoes the entire operation.
+- If you choose the correct old style then skip it, there is a warning.
 
 ## Replace Type
 
-Đổi giá trị của một field `[SerializeReference]` sang kiểu khác mà không mất phần dữ
-liệu hai kiểu có chung. Chọn kiểu qua menu thường của Odin thì tạo instance mới, mất
-sạch dữ liệu cũ.
+Convert the value of a field `[SerializeReference]` to another type without losing data
+whether the two types have anything in common? Selecting the type via Odin's regular menu will create a new instance and lose it
+clean old data.
 
-1. Chọn một hoặc nhiều object.
-2. Chuột phải field cần đổi, chọn *Replace Type*. Có ở field `[SerializeReference]`
-   thường, giá trị trong `SerRef<T>`, từng phần tử của `ListSerRef<T>` hay của list có
-   `[SerializeReference]`, kể cả field lồng bên trong một giá trị khác. Field đang là
-   *None* (mọi object được chọn) thì mục này bị làm mờ vì không có gì để thay; chọn kiểu
-   đầu tiên bằng ô chọn của field.
-3. Chọn kiểu mới trong [cửa sổ tìm kiếm](../SearchWindow/README.md) dạng drop-down, mở ngay dưới
-   ô giá trị của field và rộng bằng nó. Danh
-   sách gồm đúng các kiểu ô chọn của Odin đưa ra cho field đó; field có
-   [AllowGenerics](../../Runtime/AllowGenerics/README.md) thì có thêm lớp generic và áp luật
-   lọc của nó. Chọn *None* thì xóa giá trị.
+1. Select one or more objects.
+2. Right-click the field to be changed, select *Replace Type*. Available in field `[SerializeReference]` 
+   Normally, the value in `SerRef<T>` , each element of `ListSerRef<T>` or of the list has
+    `[SerializeReference]` , including fields nested within another value. Field is
+   *None* (every object is selected), this item is dimmed because there is nothing to replace; choose style
+   First with the field's check box.
+3. Select the new style in the [search window](../SearchWindow/README.md) drop-down, open right below
+   field's value cell and its width. Name
+   The list includes the exact checkbox types Odin provides for that field; field has
+   [AllowGenerics](../../Runtime/AllowGenerics/README.md) has a generic class and applies the rules
+   its filter. Select *None* to delete the value.
 
-Field hay kiểu không đổi được bằng cách chép field (một lớp generic mà field khác giữ giá trị theo
-tham số kiểu của nó, chẳng hạn) gắn `[HideReplaceType]` để bỏ mục này khỏi menu: ở field thì áp
-cho field đó, ở class hay interface thì áp cho mọi field khai kiểu đó.
+A field or type cannot be changed by copying the field (a generic class that another field holds the value of
+its type parameter, for example) attach `[HideReplaceType]` to remove this item from the menu: in field it applies
+for that field, in the class or interface, it applies to all fields declaring that type.
 
-Kết quả:
+Results:
 
-- Field được serialize của kiểu mới mà cùng tên với field được serialize của giá trị cũ,
-  và nhận được giá trị đó, được chuyển sang **nguyên như cũ**. Giá trị
-  `[SerializeReference]` con đi theo đúng instance, không bị tạo lại: đổi một Parallel
-  thành Stagger vẫn giữ nguyên danh sách con.
-- Field khác trong cùng object đang dùng chung giá trị cũ được trỏ sang giá trị mới.
-  `[SerializeReference]` không dùng chung được giữa hai object, nên không có tham chiếu
-  nào ở ngoài.
-- Một lần `Ctrl+Z` hoàn tác cả thao tác.
-- Chọn đúng kiểu đang có thì bỏ qua, có cảnh báo.
+- The serialized field of the new type has the same name as the serialized field of the old value,
+  and get that value, converted to **as is**. Value
+   The child `[SerializeReference]` follows the correct instance and is not recreated: change to a Parallel
+  to Stagger still retains the child list.
+- Other fields in the same object that are sharing the old value are pointed to the new value.
+   `[SerializeReference]` cannot be shared between two objects, so there is no reference
+  Which one is outside?
+- Once `Ctrl+Z` undoes the entire operation.
+- If you choose the correct type, you can skip it, there will be a warning.

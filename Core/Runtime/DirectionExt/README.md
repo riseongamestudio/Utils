@@ -2,17 +2,17 @@
 
 [← RiseOn.Utils](../../README.md)
 
-Một hướng serialize được: `Left`, `Right`, `Up`, `Down`, hoặc `Custom` với một góc tính bằng độ.
+A serializable direction: `Left` , `Right` , `Up` , `Down` , or `Custom` with an angle in degrees.
 
-```csharp
+ ```csharp
 [SerializeField] private DirectionExt shadow = new(Direction.Down);
 
-var vector = shadow.ToVector2();   // độ dài 1
-```
+var vector = shadow.ToVector2();   // length 1
+``` 
 
-- Góc theo quy ước toán học và Unity: 0° là bên phải, tăng ngược chiều kim đồng hồ.
-- `ToVector2()` trả về vector độ dài 1: 45° ra (0.71, 0.71).
-- Trong Inspector (Odin), cả field nằm trên một dòng. `Custom` hiện thêm một mũi tên: nhấn
-  hay kéo chuột trên nó để xoay theo chuột, góc làm tròn tới độ nguyên; cạnh đó là ô nhập số
-  độ. Đổi từ hướng có sẵn sang `Custom` thì góc bắt đầu từ hướng cũ. Drawer nằm ở
-  `Editor/DirectionExt`.
+- Angle according to mathematical convention and Unity: 0° is right, increasing counterclockwise.
+- `ToVector2()` returns vector length 1: 45° output (0.71, 0.71).
+- In Inspector (Odin), the entire field is on one line.  `Custom` shows an additional arrow: press
+  Or drag the mouse over it to rotate with the mouse, the corner is rounded to integer degrees; Next to it is the number input box
+  degree. Changing from the existing direction to `Custom`, the angle starts from the old direction. Drawer located
+   `Editor/DirectionExt` .

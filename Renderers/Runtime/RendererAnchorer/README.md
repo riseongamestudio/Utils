@@ -1,38 +1,38 @@
-# RendererAnchorer
+#RendererAnchorer
 
 [← RiseOn.Utils.Renderers](../../README.md)
 
-Đặt Transform của object vào một điểm neo trên khung của renderer khác, và giữ
-nguyên điểm đó khi renderer di chuyển, đổi sprite hay lật. Dùng để gắn icon,
-hiệu ứng hay collider vào góc / cạnh của một sprite.
+Set the object's Transform to an anchor point on the other renderer's frame, and hold
+stays at that point when the renderer moves, changes sprites or flips. Used to attach icons,
+effect or collider on the corner/edge of a sprite.
 
-Hai bản cụ thể: `SpriteRendererAnchorer` (bám `SpriteRenderer`, tính cả
-`flipX` / `flipY`) và `SpriteMaskAnchorer` (bám `SpriteMask`).
+Two specific versions: `SpriteRendererAnchorer` (following `SpriteRenderer`, including
+ `flipX` / `flipY` ) and `SpriteMaskAnchorer` (following `SpriteMask` ).
 
-## Cách dùng
+## How to use
 
-1. Thêm `SpriteRendererAnchorer` (hoặc `SpriteMaskAnchorer`) vào object cần bám.
-2. Kéo renderer đích vào *Target*.
-3. Chọn *Anchor*: một trong 9 điểm của `SpriteAlignment`, hoặc `Custom` rồi nhập
-   *Custom Anchor* theo tỉ lệ 0–1 của khung (0, 0 là góc dưới trái).
+1. Add `SpriteRendererAnchorer` (or `SpriteMaskAnchorer` ) to the object you want to stick to.
+2. Drag the target renderer to *Target*.
+3. Select *Anchor*: one of the 9 points of `SpriteAlignment` , or `Custom` and enter
+   *Custom Anchor* follows the 0–1 scale of the frame (0, 0 is the bottom left corner).
 
-Component chạy cả trong Edit mode, nên object bám theo ngay khi chỉnh trong
+The component runs in Edit mode, so the object follows immediately when edited
 Scene view.
 
-Nút *Update Pos From Anchor* căn lại ngay. Từ code:
+The *Update Pos From Anchor* button realigns immediately. From code:
 
-```csharp
+ ```csharp
 anchorer.Target = iconRenderer;
-anchorer.Anchor = SpriteAlignment.TopRight;   // setter tự căn lại vị trí
-anchorer.UpdatePosFromAnchor();               // căn lại khi cần
-```
+anchorer.Anchor = SpriteAlignment.TopRight;   // setter repositions itself
+anchorer.UpdatePosFromAnchor();               // realign as needed
+``` 
 
-## Lưu ý
+## Note
 
-- Chỉ đặt vị trí, không đụng rotation hay scale của object bám.
-- Mỗi lần đổi vị trí trong Edit mode đều ghi Undo.
-- Tự làm bản cho renderer khác: kế thừa `RendererAnchorer<TRenderer>`, cài
-  `GetTargetL2WMatrix()` (ma trận từ góc dưới trái khung ra world) và
-  `GetTargetSize()`.
+- Only set the position, not touching the rotation or scale of the attached object.
+- Every time you change position in Edit mode, it says Undo.
+- Make your own copy for another renderer: inherit `RendererAnchorer<TRenderer>`, install
+   `GetTargetL2WMatrix()` (matrix from the bottom left corner of the frame to world) and
+   `GetTargetSize()` .
 
-Dev kế thừa và ghi đè `OnEnable` hoặc `LateUpdate` phải gọi hàm base để giữ cập nhật điểm neo.
+Devs that inherit and override `OnEnable` or `LateUpdate` must call the base function to keep the anchor point updated.

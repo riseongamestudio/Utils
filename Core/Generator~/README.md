@@ -1,34 +1,34 @@
-# Generator của Utils
+# Generator of Utils
 
-Người bảo trì sửa `RiseOnUtilsGenerator.cs`, rồi build lại
-`Core/Runtime/Generator/RiseOnUtilsGenerator.dll` trước khi commit. Unity nạp DLL
-có nhãn `RoslynAnalyzer`; thư mục `Generator~` chứa source và kiểm thử, không vào
-compilation của game.
+The maintainer fixed `RiseOnUtilsGenerator.cs`, then rebuilt it
+ `Core/Runtime/Generator/RiseOnUtilsGenerator.dll` before committing. Unity loads the DLL
+labeled `RoslynAnalyzer` ; The folder `Generator~` contains source and tests, but is not accessible
+compilation of the game.
 
-Người bảo trì chạy từ gốc repo bằng Git Bash:
+Maintainer runs from the repo root using Git Bash:
 
-```bash
+ ```bash
 bash Core/Generator~/build.sh
-```
+``` 
 
-Script dùng compiler/runtime của Unity 6000.3.19f1 và reference netstandard 2.0,
-Microsoft.CodeAnalysis 4.3.0, System.Collections.Immutable 6.0.0 trong cache NuGet.
-Người bảo trì chuẩn bị các package cache trước; có thể đặt `UNITY` tới thư mục
-Editor khác hoặc `NUGET` tới cache package khác khi kiểm toolchain.
+Script uses Unity 6000.3.19f1 compiler/runtime and reference netstandard 2.0,
+Microsoft.CodeAnalysis 4.3.0, System.Collections.Immutable 6.0.0 in NuGet cache.
+Maintainers prepare package caches in advance; can set `UNITY` to folder
+Another editor or `NUGET` to another cache package when checking the toolchain.
 
-Người bảo trì kiểm DLL vừa build bằng Python 3.11+ và runtime/compiler đi kèm Unity,
-không cần cài .NET SDK:
+The maintainer checks the newly built DLL using Python 3.11+ and the runtime/compiler that comes with Unity,
+No need to install .NET SDK:
 
-```text
+ ```text
 python -I tools/test_utils_generator.py --unity-data "C:/Program Files/Unity/Hub/Editor/6000.3.19f1/Editor/Data" --workdir D:/Temp/utils-generator-checks
-```
+``` 
 
-Người bảo trì truyền `--nuget-packages` nếu cache không ở `~/.nuget/packages`.
-Runner dùng Roslyn 4.3.0 từ cache, ghi lệnh, exit code và log vào thư mục kiểm
-ngoài repo. Kiểm gồm emission Editor/Player, nhiều key, kế thừa/generic/nested,
-nhiều assembly, diagnostic Singleton/Editor pause và không sinh assembly linker attribute trùng với generator khác.
+The maintainer transmits `--nuget-packages` if the cache is not at `~/.nuget/packages` .
+Runner uses Roslyn 4.3.0 from cache, writes commands, exit code and log to the test directory
+outside the repo. Control includes emission Editor/Player, multiple keys, inherited/generic/nested,
+multiple assemblies, diagnostic Singleton/Editor pauses and does not generate duplicate assembly linker attributes with other generators.
 
-Người bảo trì chạy thêm assembly `RiseOn.Utils.Tests` bằng Unity batchmode: fixture
-Singleton kiểm vòng đời, instance trùng, cache object bị hủy và hai phiên Play Mode
-tắt domain reload. Compile Player Android/iOS có component tiêu thụ để kiểm đường
-sinh code ngoài Editor. Dev dùng Singleton đọc [hướng dẫn](../Runtime/Singleton/README.md).
+The maintainer runs additional assembly `RiseOn.Utils.Tests` using Unity batchmode: fixture
+Singleton checks lifecycle, duplicate instances, destroyed cache objects and two Play Mode sessions
+Turn off domain reload. Compile Player Android/iOS has a consumer component for testing
+Generate code outside the Editor. Devs using Singleton read [instructions](../Runtime/Singleton/README.md).

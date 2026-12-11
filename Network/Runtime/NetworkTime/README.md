@@ -2,48 +2,48 @@
 
 [← RiseOn.Utils.Network](../../README.md)
 
-Lấy giờ hiện tại từ mạng, không phụ thuộc đồng hồ của máy. Dùng cho những chỗ
-người chơi có thể chỉnh giờ máy để gian lận: quà theo ngày, thời gian hồi, sự
-kiện có hạn.
+Get the current time from the network, regardless of the device's clock. Used for places
+Players can adjust the computer time to cheat: rewards by day, cooldown time, events
+limited event.
 
-## Cách dùng
+## How to use
 
-```csharp
+ ```csharp
 using RiseOn.Utils.Network;
 
 DateTime utcNow = await NetworkTime.NowAsync();
 DateTime utcNow = await NetworkTime.NowAsync(timeoutSeconds: 5f, cancellationToken: token);
-```
+``` 
 
-- Trả về `DateTime` có `Kind` là `Utc`. Cần giờ địa phương thì tự đổi, ví dụ
-  `utcNow.ToLocalTime()`.
-- Hết `timeoutSeconds` (mặc định 2 giây) mà không nguồn nào trả lời thì ném
-  `TimeoutException`. `Message` liệt kê lỗi của từng lần thử, `InnerException` là
-  `AggregateException` chứa các lỗi gốc.
-- Hủy `cancellationToken` thì ném `OperationCanceledException`.
-- `timeoutSeconds` không dương hoặc không hữu hạn thì ném
-  `ArgumentOutOfRangeException` ngay lúc gọi.
+- Returns `DateTime` with `Kind` as `Utc` . If you need local time, change it automatically, for example
+   `utcNow.ToLocalTime()` .
+- When `timeoutSeconds` runs out (default 2 seconds) and no source answers, throw it
+   `TimeoutException` .  `Message` lists the error of each attempt, `InnerException` is
+   `AggregateException` contains original errors.
+- If you cancel `cancellationToken`, throw `OperationCanceledException`.
+- `timeoutSeconds` is not positive or finite then throw
+   `ArgumentOutOfRangeException` at the time of calling.
 
-## Cách lấy giờ
+## How to get time
 
-Mỗi vòng thử lần lượt:
+Each round tries in turn:
 
-1. **NTP** qua UDP cổng 123: `time.google.com`, `time.cloudflare.com`,
-   `pool.ntp.org`, `time.windows.com`. Mỗi server tối đa 350 ms, chính xác tới
-   mili giây.
-2. **Header `Date`** của response HTTPS: `www.google.com/generate_204`,
-   `www.cloudflare.com/cdn-cgi/trace`. Mỗi lần tối đa 600 ms, chính xác tới giây.
-   Dùng khi mạng chặn UDP, như một số wifi công ty hay trường học.
+1. **NTP** over UDP port 123: `time.google.com` , `time.cloudflare.com` ,
+    `pool.ntp.org` , `time.windows.com` . Each server maximum 350 ms, to be exact
+   milliseconds.
+2. **Header `Date` ** of HTTPS response: `www.google.com/generate_204` ,
+    `www.cloudflare.com/cdn-cgi/trace` . Each time up to 600 ms, accurate to the second.
+   Used when the network blocks UDP, like some corporate or school wifi.
 
-Hết một vòng mà chưa có kết quả thì nghỉ 50 ms rồi thử lại từ đầu, tới khi hết
-thời gian. Địa chỉ IP của từng server NTP được nhớ lại sau lần phân giải DNS đầu.
+At the end of a round, if there are no results, rest for 50 ms and then try again from the beginning until the end
+time. The IP address of each NTP server is remembered after the first DNS resolution.
 
-Giờ trả về chưa trừ thời gian gói tin đi về, thường vài chục mili giây. Đủ cho
-logic game, không dùng để đồng bộ chính xác.
+The return time does not subtract the time it takes for the packet to return, usually a few tens of milliseconds. Enough for
+Game logic, not used for precise synchronization.
 
-## Nền tảng
+## Platform
 
-Chạy trên Editor, Android, iOS, desktop và WebGL. Trình duyệt không có UDP nên
-WebGL bỏ NTP, đọc giờ từ `ts=` trong `cdn-cgi/trace` của Cloudflare
-(`www.cloudflare.com`, `1.1.1.1`), dự phòng bằng `dateTime` của `timeapi.io`, rồi
-cộng thêm nửa thời gian đi về. Trên WebGL phải gọi từ main thread.
+Runs on Editor, Android, iOS, desktop and WebGL. Browsers don't have UDP so
+WebGL abandons NTP, reads time from `ts=` in Cloudflare's `cdn-cgi/trace`
+( `www.cloudflare.com` , `1.1.1.1` ), backup with `dateTime` of `timeapi.io` , then
+plus half the return travel time. On WebGL, it must be called from the main thread.

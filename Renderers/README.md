@@ -1,45 +1,45 @@
 # RiseOn.Utils.Renderers
 
-Tiện ích cho SpriteRenderer, SpriteMask và thứ tự vẽ 2D: bám theo điểm neo của
-renderer khác, đổi pivot sprite ngay trên object, raycaster cho EventSystem
-sắp theo thứ tự vẽ thật, và hàm đổi từng kênh màu của `SpriteRenderer`.
+Widget for SpriteRenderer, SpriteMask and 2D drawing order: follows anchor point of
+different renderer, change pivot sprite right on the object, raycaster for EventSystem
+arranged in the actual drawing order, and the function changes each color channel of `SpriteRenderer` .
 
-Package `com.riseon.utils.renderers`, namespace `RiseOn.Utils.Renderers`. Xây
-trên [RiseOn.Utils](https://github.com/riseongamestudio/Utils/blob/main/Core/README.md).
+Package `com.riseon.utils.renderers` , namespace `RiseOn.Utils.Renderers` . Build
+on [RiseOn.Utils]( https://github.com/riseongamestudio/Utils/blob/main/Core/README.md ).
 
-## Mục lục
+## Table of contents
 
-- [Yêu cầu](#yêu-cầu)
-- [Cài đặt](#cài-đặt)
-- [Tổng quan](#tổng-quan)
-- [Hướng dẫn nhanh](#hướng-dẫn-nhanh)
-- [Thành phần](#thành-phần)
-- [Lịch sử thay đổi](#lịch-sử-thay-đổi)
-- [Giấy phép](#giấy-phép)
+- [Request](#request)
+- [Settings](#settings)
+- [Overview](#overview)
+- [Quick Guide](#quick-guide)
+- [Ingredients](#ingredients)
+- [Change history](#change-history)
+- [License](#license)
 
-## Yêu cầu
+## Request
 
-| Phụ thuộc | Cách có | Dùng cho |
+| Depends | How to have | Used for |
 |---|---|---|
-| Unity 6000.3 | | Bản đang dùng để phát triển |
-| [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Attribute và Inspector của các component |
-| [`com.riseon.utils`](https://github.com/riseongamestudio/Utils/blob/main/Core/README.md) 5.1.3 | Tự cài theo `package.json` | Undo, extension |
-| `com.unity.ugui` 2.0.0 | Tự cài theo `package.json` | EventSystem và BaseRaycaster |
-| `com.unity.modules.physics2d` 1.0.0 | Tự cài theo `package.json` | Truy vấn Collider2D |
+| Unity 6000.3 | | Version being used for development |
+| [Odin Inspector]( https://odininspector.com ) | Handset from Asset Store | Attribute and Inspector of components |
+| [ `com.riseon.utils` ]( https://github.com/riseongamestudio/Utils/blob/main/Core/README.md ) 5.1.3 | Self-install according to `package.json` | Undo, extension |
+|  `com.unity.ugui` 2.0.0 | Self-install according to `package.json` | EventSystem and BaseRaycaster |
+|  `com.unity.modules.physics2d` 1.0.0 | Self-install according to `package.json` | Collider2D Query |
 
-"Tự cài" là Package Manager tự lấy theo version từ Unity Registry và các registry khai
-trong manifest, cả khi cài pack bằng git URL. Odin không có trên UPM nên phải cài vào
-project trước. Thiếu Odin thì project báo một lỗi từ
-`RiseOn.Utils.Renderers.Requirements`.
+"Auto-install" means the Package Manager automatically gets the version from the Unity Registry and declared registry entries
+in the manifest, even when installing the package using git URL. Odin is not available on UPM so it must be installed
+previous project. If Odin is missing, the project reports a word error
+ `RiseOn.Utils.Renderers.Requirements` .
 
-## Cài đặt
+## Install
 
-**Registry RiseOn** (khuyên dùng): thêm registry RiseOn với scope `com.riseon` vào
-`Packages/manifest.json`, rồi thêm package. `com.riseon.utils` được kéo về tự
-động:
+**Registry RiseOn** (recommended): add Registry RiseOn with scope `com.riseon`
+ `Packages/manifest.json` , then add package.  `com.riseon.utils` is pulled back to order
+dynamic:
 
-<!-- riseon:self-install -->
-```json
+ <!-- riseon:self-install --> 
+ ```json
 {
   "scopedRegistries": [
     {
@@ -52,53 +52,53 @@ project trước. Thiếu Odin thì project báo một lỗi từ
     "com.riseon.utils.renderers": "1.1.3"
   }
 }
-```
-<!-- /riseon:self-install -->
+``` 
+ <!-- /riseon:self-install --> 
 
-**Git URL**: phụ thuộc vẫn lấy theo version từ registry: `com.riseon.utils` lấy từ
-registry RiseOn như ví dụ trên, hoặc cài bằng git URL trước. Rồi *Package Manager → + →
+**Git URL**: dependencies still taken by version from registry: `com.riseon.utils` taken from
+RiseOn registry like the example above, or install using git URL first. Then *Package Manager → + →
 Add package from git URL*:
 
-```
+ ```
 https://github.com/riseongamestudio/Utils.git?path=/Renderers
-```
+``` 
 
-**Thư mục local**: `"com.riseon.utils.renderers": "file:D:/path/to/Utils/Renderers"`.
+**Local directory**: `"com.riseon.utils.renderers": "file:D:/path/to/Utils/Renderers"` .
 
-## Tổng quan
+## Overview
 
-Dev dùng renderer controller khi cần đổi pivot ở object cha; dev dùng anchorer để gắn object khác vào sprite và raycaster để nhận click theo thứ tự vẽ.
+Devs use the renderer controller when they need to change the pivot on the parent object; Developers use anchorers to attach other objects to sprites and raycasters to receive clicks in drawing order.
 
-## Hướng dẫn nhanh
+## Quick guide
 
-**Gắn một object vào góc của sprite khác**: thêm `SpriteRendererAnchorer`, kéo
-sprite đích vào *Target*, chọn *Anchor*. Object bám theo cả trong Edit mode.
+**Attach an object to the corner of another sprite**: add `SpriteRendererAnchorer` , drag
+target sprite in *Target*, select *Anchor*. Objects follow even in Edit mode.
 
-**Đổi pivot sprite mà không sửa sprite**: thêm `SpriteRendererExt` vào một
-GameObject; nó tạo sẵn con `Renderer`. Chọn sprite ngay trong Inspector của
-component rồi chọn *Pivot* (9 điểm hoặc tùy chỉnh).
+**Change pivot sprite without editing sprite**: add `SpriteRendererExt` to one
+GameObject; it creates `Renderer`. Select the sprite now in the Inspector
+component then select *Pivot* (9 points or custom).
 
-**Click đúng object nằm trên cùng**: thay `Physics2DRaycaster` trên Camera bằng
-`RenderOrder2DRaycaster`. Sự kiện đi tới Collider2D được vẽ trên cùng, xét cả
-SortingGroup, sorting layer và *Order in Layer*.
+**Click on the correct object at the top**: replace `Physics2DRaycaster` on Camera with
+ `RenderOrder2DRaycaster` . Events going to Collider2D are plotted on top, in total
+SortingGroup, sorting layer and *Order in Layer*.
 
-Dev kế thừa và sắp lại hit sau `base.Raycast` phải cập nhật `depth`/`index`
-và bộ khóa ưu tiên của vị trí đích; chỉ đổi `index` không giữ được thứ tự mới
-khi EventSystem sắp lại. Xem [quy tắc subclass](Runtime/RenderOrder2DRaycaster/README.md#subclass-sắp-lại-hit).
+Dev inherits and rearranges the hit after `base.Raycast` and must update `depth` / `index` 
+and the priority key set of the target location; Only changed to `index`, it doesn't keep the new order
+when EventSystem reorders. See [subclass rules](Runtime/RenderOrder2DRaycaster/README.md#subclass-coming-again).
 
-## Thành phần
+## Ingredients
 
-| Thành phần | Việc | Chi tiết |
+| Ingredients | Jobs | Details |
 |---|---|---|
-| `SpriteRendererAnchorer`, `SpriteMaskAnchorer` | Bám điểm neo trên khung renderer khác | [Runtime/RendererAnchorer](Runtime/RendererAnchorer/README.md) |
-| `SpriteRendererExt`, `SpriteMaskExt` | Pivot ghi đè, chỉnh renderer con từ object cha | [Runtime/RendererExt](Runtime/RendererExt/README.md) |
-| `RenderOrder2DRaycaster` | Raycaster 2D theo thứ tự vẽ | [Runtime/RenderOrder2DRaycaster](Runtime/RenderOrder2DRaycaster/README.md) |
-| `SpriteRendererUtils` | Đổi một kênh màu | [Runtime/Utils](Runtime/Utils/README.md) |
+|  `SpriteRendererAnchorer` , `SpriteMaskAnchorer` | Snap anchor point on another renderer frame | [Runtime/RendererAnchorer](Runtime/RendererAnchorer/README.md) |
+|  `SpriteRendererExt` , `SpriteMaskExt` | Pivot overrides and adjusts the child renderer from the parent object | [Runtime/RendererExt](Runtime/RendererExt/README.md) |
+|  `RenderOrder2DRaycaster` | Raycaster 2D in drawing order | [Runtime/RenderOrder2DRaycaster](Runtime/RenderOrder2DRaycaster/README.md) |
+|  `SpriteRendererUtils` | Change a color channel | [Runtime/Utils](Runtime/Utils/README.md) |
 
-## Lịch sử thay đổi
+## Change history
 
-Xem [CHANGELOG.md](CHANGELOG.md).
+See [CHANGELOG.md](CHANGELOG.md).
 
-## Giấy phép
+## License
 
-MIT, xem [LICENSE.md](LICENSE.md).
+MIT, see [LICENSE.md](LICENSE.md).

@@ -1,43 +1,43 @@
 # RiseOn.Utils.LitMotion
 
-Tiện ích cho [LitMotion](https://github.com/annulusgames/LitMotion): một ease chọn được
-trong Inspector, hoặc một curve tự vẽ.
+Utility for [LitMotion]( https://github.com/annulusgames/LitMotion ): a selectable ease
+in the Inspector, or a self-drawn curve.
 
-Package `com.riseon.utils.litmotion`, namespace `RiseOn.Utils.LitMotion`. Xây trên
-[RiseOn.Utils](https://github.com/riseongamestudio/Utils/blob/main/Core/README.md).
+Package `com.riseon.utils.litmotion` , namespace `RiseOn.Utils.LitMotion` . Build on
+[RiseOn.Utils]( https://github.com/riseongamestudio/Utils/blob/main/Core/README.md ).
 
-## Mục lục
+## Table of contents
 
-- [Yêu cầu](#yêu-cầu)
-- [Cài đặt](#cài-đặt)
-- [Tổng quan](#tổng-quan)
-- [Hướng dẫn nhanh](#hướng-dẫn-nhanh)
-- [Thành phần](#thành-phần)
-- [Lịch sử thay đổi](#lịch-sử-thay-đổi)
-- [Giấy phép](#giấy-phép)
+- [Request](#request)
+- [Settings](#settings)
+- [Overview](#overview)
+- [Quick Guide](#quick-guide)
+- [Ingredients](#ingredients)
+- [Change history](#change-history)
+- [License](#license)
 
-## Yêu cầu
+## Request
 
-| Phụ thuộc | Cách có | Dùng cho |
+| Depends | How to have | Used for |
 |---|---|---|
-| Unity 6000.3 | | Bản đang dùng để phát triển |
-| [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Drawer |
-| [`com.riseon.utils`](https://github.com/riseongamestudio/Utils/blob/main/Core/README.md) 6.1.0 | Tự cài theo `package.json` | `RectFieldUtils` và `Section.CutLabel` cho drawer |
-| [`com.annulusgames.lit-motion`](https://github.com/annulusgames/LitMotion) 2.0.2 | Tự cài theo `package.json`, từ OpenUPM | `Ease`, `EaseUtility` |
+| Unity 6000.3 | | Version being used for development |
+| [Odin Inspector]( https://odininspector.com ) | Handset from Asset Store | Drawers |
+| [ `com.riseon.utils` ]( https://github.com/riseongamestudio/Utils/blob/main/Core/README.md ) 6.1.0 | Self-install according to `package.json` |  `RectFieldUtils` and `Section.CutLabel` for drawer |
+| [ `com.annulusgames.lit-motion` ]( https://github.com/annulusgames/LitMotion ) 2.0.2 | Self-installed according to `package.json`, from OpenUPM |  `Ease` , `EaseUtility` |
 
-"Tự cài" là Package Manager tự lấy theo version từ Unity Registry và các registry khai
-trong manifest, cả khi cài pack bằng git URL. Odin không có trên UPM nên phải cài vào
-project trước. Thiếu Odin thì project báo một lỗi từ
-`RiseOn.Utils.LitMotion.Requirements`.
+"Auto-install" means the Package Manager automatically gets the version from the Unity Registry and declared registry entries
+in the manifest, even when installing the package using git URL. Odin is not available on UPM so it must be installed
+previous project. If Odin is missing, the project reports a word error
+ `RiseOn.Utils.LitMotion.Requirements` .
 
-## Cài đặt
+## Install
 
-**Registry RiseOn** (khuyên dùng): thêm registry RiseOn với scope `com.riseon`, và
-registry OpenUPM với scope `com.annulusgames` vào `Packages/manifest.json`, rồi thêm
-package. `com.riseon.utils` và LitMotion được kéo về tự động:
+**Registry RiseOn** (recommended): add Registry RiseOn with scope `com.riseon` , and
+OpenUPM registry with scope `com.annulusgames` into `Packages/manifest.json` , then add
+package. package.  `com.riseon.utils` and LitMotion are pulled back automatically:
 
-<!-- riseon:self-install -->
-```json
+ <!-- riseon:self-install --> 
+ ```json
 {
   "scopedRegistries": [
     {
@@ -55,57 +55,57 @@ package. `com.riseon.utils` và LitMotion được kéo về tự động:
     "com.riseon.utils.litmotion": "2.0.2"
   }
 }
-```
-<!-- /riseon:self-install -->
+``` 
+ <!-- /riseon:self-install --> 
 
-**Git URL**: phụ thuộc vẫn lấy theo version từ registry, nên manifest cần OpenUPM như ví
-dụ trên; `com.riseon.utils` lấy từ registry RiseOn, hoặc cài bằng git URL trước. Rồi
+**Git URL**: dependencies are still taken by version from the registry, so the manifest needs OpenUPM as an example
+above example;  `com.riseon.utils` taken from RiseOn registry, or installed using git URL first. Okay
 *Package Manager → + → Add package from git URL*:
 
-```
+ ```
 https://github.com/riseongamestudio/Utils.git?path=/LitMotion
-```
+``` 
 
-**Thư mục local**: `"com.riseon.utils.litmotion": "file:D:/path/to/Utils/LitMotion"`.
+**Local directory**: `"com.riseon.utils.litmotion": "file:D:/path/to/Utils/LitMotion"` .
 
-## Tổng quan
+## Overview
 
-Dev serialize EaseExt trong dữ liệu cần chọn easing bằng Inspector; curve tùy chỉnh đi cùng dữ liệu của field.
+Dev serialize EaseExt in data needs to select easing with Inspector; custom curve to accompany field data.
 
-## Hướng dẫn nhanh
+## Quick guide
 
-Một `Ease` của LitMotion, kèm `AnimationCurve` khi chọn `CustomAnimationCurve`.
+A `Ease` from LitMotion, plus a `AnimationCurve` when choosing the `CustomAnimationCurve`.
 
-```csharp
+ ```csharp
 using LitMotion;
 using RiseOn.Utils.LitMotion;
 using UnityEngine;
 
 [SerializeField] private EaseExt ease = new(Ease.OutCubic);
-// Ease là CustomAnimationCurve, curve tự đặt:
+// Ease is CustomAnimationCurve, the curve is set automatically:
 [SerializeField] private EaseExt bounce = new(Ease.CustomAnimationCurve, new AnimationCurve(
     new Keyframe(0f, 0f),
     new Keyframe(.6f, 1.1f),
     new Keyframe(1f, 1f)));
 
-var eased = ease.Evaluate(t);   // t từ 0 tới 1
-```
+var eased = ease.Evaluate(t);   // t from 0 to 1
+``` 
 
-Trong Inspector (Odin), cả field nằm trên một dòng; ô curve chỉ hiện cùng hàng, chia đôi
-cột giá trị, khi chọn `CustomAnimationCurve`. Ô ease mở drop-down có ô tìm, cuộn tới
-ease đang chọn. `new EaseExt(ease)` gán curve `EaseInOut` từ (0, 0) tới (1, 1);
-`new EaseExt(ease, curve)` dùng curve truyền vào, `null` thì ném `ArgumentNullException`.
+In Inspector (Odin), the entire field is on one line; The curve box only shows the same row, divided in half
+value column, when selecting `CustomAnimationCurve` . The drop-down opening ease box has a search box, scroll to
+ease is selected.  `new EaseExt(ease)` assigns curve `EaseInOut` from (0, 0) to (1, 1);
+ `new EaseExt(ease, curve)` uses curve input, `null` throws `ArgumentNullException`.
 
-## Thành phần
+## Ingredients
 
-| Thành phần | Chọn khi nào |
+| Ingredients | Choose when |
 |---|---|
-| [EaseExt](Runtime/EaseExt/EaseExt.cs) | Dev cần lưu easing hoặc curve trong cùng một field |
+| [EaseExt](Runtime/EaseExt/EaseExt.cs) | Dev needs to save easing or curve in the same | field
 
-## Lịch sử thay đổi
+## Change history
 
-Xem [CHANGELOG.md](CHANGELOG.md).
+See [CHANGELOG.md](CHANGELOG.md).
 
-## Giấy phép
+## License
 
-MIT, xem [LICENSE.md](LICENSE.md).
+MIT, see [LICENSE.md](LICENSE.md).

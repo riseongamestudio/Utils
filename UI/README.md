@@ -1,45 +1,45 @@
 # RiseOn.Utils.UI
 
-Tiện ích cho UGUI: container safe area, giữ tỉ lệ khung trong layout group, ép layout
-lồng nhau dựng lại cho đúng, vùng chặn raycast và extension cho `Image`.
+Utilities for UGUI: container safe area, keep aspect ratio in layout group, force layout
+Nested and reconstructed correctly, raycast blocking area and extension for `Image` .
 
-Package `com.riseon.utils.ui`, namespace `RiseOn.Utils.UI`. Xây trên
-[RiseOn.Utils](https://github.com/riseongamestudio/Utils/blob/main/Core/README.md).
+Package `com.riseon.utils.ui` , namespace `RiseOn.Utils.UI` . Build on
+[RiseOn.Utils]( https://github.com/riseongamestudio/Utils/blob/main/Core/README.md ).
 
-## Mục lục
+## Table of contents
 
-- [Yêu cầu](#yêu-cầu)
-- [Cài đặt](#cài-đặt)
-- [Tổng quan](#tổng-quan)
-- [Hướng dẫn nhanh](#hướng-dẫn-nhanh)
-- [Thành phần](#thành-phần)
-- [Lịch sử thay đổi](#lịch-sử-thay-đổi)
-- [Giấy phép](#giấy-phép)
+- [Request](#request)
+- [Settings](#settings)
+- [Overview](#overview)
+- [Quick Guide](#quick-guide)
+- [Ingredients](#ingredients)
+- [Change history](#change-history)
+- [License](#license)
 
-## Yêu cầu
+## Request
 
-| Phụ thuộc | Cách có | Dùng cho |
+| Depends | How to have | Used for |
 |---|---|---|
-| Unity 6000.3 | | Bản đang dùng để phát triển |
-| [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Attribute Inspector của các component |
-| [`com.riseon.utils`](https://github.com/riseongamestudio/Utils/blob/main/Core/README.md) 5.1.3 | Tự cài theo `package.json`, từ registry RiseOn | Undo, extension và công cụ Inspector |
-| `com.unity.ugui` 2.0.0 | Tự cài theo `package.json` | UGUI |
-| [`com.cysharp.unitask`](https://github.com/Cysharp/UniTask) 2.5.11 | Tự cài theo `package.json`, từ OpenUPM | Chờ frame trong `AspectRatioFitterElement` |
+| Unity 6000.3 | | Version being used for development |
+| [Odin Inspector]( https://odininspector.com ) | Handset from Asset Store | Attribute Inspector of components |
+| [ `com.riseon.utils` ]( https://github.com/riseongamestudio/Utils/blob/main/Core/README.md ) 5.1.3 | Self-installed by `package.json`, from RiseOn | registry Undo, extensions and Inspector tools |
+|  `com.unity.ugui` 2.0.0 | Self-install according to `package.json` | UGUI |
+| [ `com.cysharp.unitask` ]( https://github.com/Cysharp/UniTask ) 2.5.11 | Self-installed according to `package.json`, from OpenUPM | Wait for frame in `AspectRatioFitterElement` |
 
-"Tự cài" là Package Manager tự lấy theo version từ Unity Registry và các registry khai
-trong manifest, cả khi cài pack bằng git URL. Project đã cài UniTask bằng git URL thì
-bản đó được dùng luôn, không cần scope `com.cysharp`. Odin không có trên UPM nên phải
-cài vào project trước. Thiếu Odin thì project báo một lỗi từ
-`RiseOn.Utils.UI.Requirements`.
+"Auto-install" means the Package Manager automatically gets the version from the Unity Registry and declared registry entries
+in the manifest, even when installing the package using git URL. The project has installed UniTask using git URL
+That version can be used immediately, no need for scope `com.cysharp`. Odin is not on UPM so yes
+Install it into the project first. If Odin is missing, the project reports a word error
+ `RiseOn.Utils.UI.Requirements` .
 
-## Cài đặt
+## Install
 
-**Registry RiseOn** (khuyên dùng): thêm registry RiseOn với scope `com.riseon`, và
-registry OpenUPM với scope `com.cysharp` vào `Packages/manifest.json`, rồi thêm package.
-`com.riseon.utils` và UniTask được kéo về tự động:
+**Registry RiseOn** (recommended): add Registry RiseOn with scope `com.riseon` , and
+OpenUPM registry with scope `com.cysharp` to `Packages/manifest.json` , then add package.
+ `com.riseon.utils` and UniTask are pulled back automatically:
 
-<!-- riseon:self-install -->
-```json
+ <!-- riseon:self-install --> 
+ ```json
 {
   "scopedRegistries": [
     {
@@ -57,95 +57,95 @@ registry OpenUPM với scope `com.cysharp` vào `Packages/manifest.json`, rồi 
     "com.riseon.utils.ui": "2.1.2"
   }
 }
-```
-<!-- /riseon:self-install -->
+``` 
+ <!-- /riseon:self-install --> 
 
-**Git URL**: phụ thuộc vẫn lấy theo version từ registry, nên manifest cần OpenUPM như ví
-dụ trên; `com.riseon.utils` lấy từ registry RiseOn, hoặc cài bằng git URL trước. Rồi
+**Git URL**: dependencies are still taken by version from the registry, so the manifest needs OpenUPM as an example
+above example;  `com.riseon.utils` taken from RiseOn registry, or installed using git URL first. Okay
 *Package Manager → + → Add package from git URL*:
 
-```
+ ```
 https://github.com/riseongamestudio/Utils.git?path=/UI
-```
+``` 
 
-**Thư mục local**: `"com.riseon.utils.ui": "file:D:/path/to/Utils/UI"`.
+**Local directory**: `"com.riseon.utils.ui": "file:D:/path/to/Utils/UI"` .
 
-## Tổng quan
+## Overview
 
-Dev dùng các component UI cho layout lồng nhau, vùng chặn raycast không cần hình và tiện ích RectTransform.
-`SafeArea` là component **tạm cho Unity 6000.3**. Khi project lên Unity 6.7,
-dev chuyển sang `UnityEngine.UI.SafeArea` của uGUI 2.6 theo
-[hướng dẫn migration](Runtime/SafeArea/README.md#chuyển-sang-unity-67--ugui-26).
+Dev uses UI components for nested layouts, imageless raycast blocks, and RectTransform widgets.
+ `SafeArea` is a **temporary component for Unity 6000.3**. When projecting to Unity 6.7,
+dev switched to uGUI 2.6's `UnityEngine.UI.SafeArea` accordingly
+[migration instructions](Runtime/SafeArea/README.md#switch-to-unity-67--ugui-26).
 
-## Hướng dẫn nhanh
+## Quick guide
 
-**Nội dung tránh tai thỏ**: gắn `RiseOn.Utils.UI.SafeArea` lên container con kéo
-giãn kín cha, chọn Reference Orientation và bật các cạnh trong Edges. Giữ nền và
-lớp tối ở sibling tràn màn hình. Ví dụ thanh Widget chỉ bật Top cho nội dung;
-nền vẫn phủ vùng notch. SafeArea cha tiêu thụ từng cạnh để con không áp hai lần;
-CanvasScaler dùng được cả ba chế độ. [Cấu hình và giới hạn](Runtime/SafeArea/README.md).
+**Content to avoid rabbit ears**: attach `RiseOn.Utils.UI.SafeArea` to the towing container
+Expand the parent, select Reference Orientation and turn on the edges in Edges. Keep the background and
+The dark layer in the sibling overflows the screen. For example, the Widget bar only turns on Top for content;
+The background still covers the notch area. The parent SafeArea consumes each edge so that the child does not apply it twice;
+CanvasScaler can be used in all three modes. [Configuration and limitations](Runtime/SafeArea/README.md).
 
-**Giữ tỉ lệ khung trong layout group**: thêm `AspectRatioFitterElement` vào
-phần tử con, đặt *Aspect Ratio*, bật *Control Child Size* cho trục bị điều khiển
-ở layout group cha. Khác `AspectRatioFitter` có sẵn, nó không giằng co với
+**Keep aspect ratio in layout group**: add `AspectRatioFitterElement`
+child element, set *Aspect Ratio*, enable *Control Child Size* for the controlled axis
+in the parent layout group. Other `AspectRatioFitter` available, it does not compete with
 layout group.
 
-**Layout lồng nhau sai kích thước khi vừa bật**: thêm `RebuildLayoutFixer` vào
-RectTransform gốc của cụm layout; nó dựng lại layout một lần ở frame đầu rồi tự
-tắt.
+**Nested layout has wrong size when enabled**: add `RebuildLayoutFixer`
+Original RectTransform of layout assembly; It rebuilds the layout once on the first frame and then repeats itself
+off.
 
-**Chặn cú bấm xuống phần tử phía sau**: thêm `RaycastBlocker` vào một RectTransform
-phủ vùng cần chặn. Nó nhận raycast nhưng không vẽ gì.
+**Suppress back element clickdown**: add `RaycastBlocker` to a RectTransform
+cover the area to be blocked. It receives raycast but doesn't draw anything.
 
-**Đổi alpha của Image**:
+**Change image alpha**:
 
-```csharp
+ ```csharp
 using RiseOn.Utils.UI;
 
 icon.SetColorA(0.5f);
-```
+``` 
 
-## Icon vector
+## Vector icons
 
-Dev viết uGUI gắn `RiseOn.Utils.UI.IconGraphic` vào RectTransform, chọn `Shape`
-và đặt `color` cho nét. Dev đặt `DiskColor` để thêm nền đĩa tròn; màu trong suốt
-chỉ vẽ nét. Icon giữ hình tròn khi RectTransform rộng/cao khác nhau.
+Dev writes uGUI and attaches `RiseOn.Utils.UI.IconGraphic` to RectTransform, selects `Shape` 
+and set `color` for sharpness. Dev set `DiskColor` to add round disk background; transparent color
+just draw lines. The icon stays circular when the RectTransform width/height is different.
 
-```csharp
+ ```csharp
 var icon = gameObject.AddComponent<IconGraphic>();
 icon.Shape = IconShape.Close;
 icon.color = Color.white;
 icon.DiskColor = Color.red;
 icon.raycastTarget = false;
-```
+``` 
 
-Dev dùng `using RiseOn.Utils; using RiseOn.Utils.UI;` cho ví dụ trên. Dev đặt icon
-trong Button khi cần tương tác; pack không tạo EventSystem. Dev có sẵn Mask hoặc
-RectMask2D tiếp tục dùng chúng. Icon tự cấp material/shader; mỗi component có
-material riêng để đổi hình/màu nền độc lập, nên dev cân nhắc số lượng icon khi
-tối ưu batching Canvas. Shader được đóng gói trong Resources để có trong build.
+Dev uses `using RiseOn.Utils; using RiseOn.Utils.UI;` for the above example. Dev sets the icon
+in Button when interaction is needed; pack does not create an EventSystem. Dev has available Mask or
+RectMask2D continues to use them. Icon self-leveling material/shader; each component has
+separate material to change the image/background color independently, so the dev should consider the number of icons when
+Optimize batching Canvas. Shaders are packaged in Resources to be included in the build.
 
-Dev viết UI Toolkit dùng `IconElement` từ Core
-([hướng dẫn Core](https://github.com/riseongamestudio/Utils/blob/main/Core/README.md#icon-vector));
-dev viết IMGUI dùng Section.Icon/IconButton có sẵn. Người bảo trì giữ định nghĩa
-path ở Core, để hai renderer có cùng hình học. Dev local dùng dependency Core
-`file:` trong checkout này; người phát hành đổi sang version Core chứa API icon.
+Dev writes UI Toolkit using `IconElement` from Core
+([Core instructions]( https://github.com/riseongamestudio/Utils/blob/main/Core/README.md#icon-vector ));
+dev writes IMGUI using the available Section.Icon/IconButton. The maintainer keeps the definition
+path in Core, so that the two renderers have the same geometry. Dev local uses Core dependency
+ `file:` in this checkout; The publisher changes to the Core version containing the icon API.
 
-## Thành phần
+## Ingredients
 
-| Thành phần | Việc | Chi tiết |
+| Ingredients | Jobs | Details |
 |---|---|---|
-| `IconGraphic` | Icon vector chung với Core, màu nét và đĩa tròn tùy chọn | [Icon vector](#icon-vector) |
-| `SafeArea` (tạm) | Container theo safe area, từng cạnh, xoay hướng, căn giữa và tiêu thụ inset cha | [Runtime/SafeArea](Runtime/SafeArea/README.md) |
-| `AspectRatioFitterElement` | Layout element giữ tỉ lệ khung | [Runtime/AspectRatioFitterElement](Runtime/AspectRatioFitterElement/README.md) |
-| `RebuildLayoutFixer` | Ép layout dựng lại khi bật | [Runtime/RebuildLayoutFixer](Runtime/RebuildLayoutFixer/README.md) |
-| `RaycastBlocker` | Vùng trong suốt chặn raycast | [Runtime/RaycastBlocker](Runtime/RaycastBlocker/README.md) |
-| `ImageUtils` | Đổi một kênh màu của `Image` | [Runtime/Utils](Runtime/Utils/README.md) |
+|  `IconGraphic` | Generic vector icon with Core, stroke color and optional circular disc | [Icon vector](#icon-vector) |
+|  `SafeArea` (temporary) | Container by safe area, each edge, rotate, center and consume inset parent | [Runtime/SafeArea](Runtime/SafeArea/README.md) |
+|  `AspectRatioFitterElement` | Layout element keeps aspect ratio | [Runtime/AspectRatioFitterElement](Runtime/AspectRatioFitterElement/README.md) |
+|  `RebuildLayoutFixer` | Force layout to rebuild when | is enabled [Runtime/RebuildLayoutFixer](Runtime/RebuildLayoutFixer/README.md) |
+|  `RaycastBlocker` | Transparent area blocks raycast | [Runtime/RaycastBlocker](Runtime/RaycastBlocker/README.md) |
+|  `ImageUtils` | Change a color channel of `Image` | [Runtime/Utils](Runtime/Utils/README.md) |
 
-## Lịch sử thay đổi
+## Change history
 
-Xem [CHANGELOG.md](CHANGELOG.md).
+See [CHANGELOG.md](CHANGELOG.md).
 
-## Giấy phép
+## License
 
-MIT, xem [LICENSE.md](LICENSE.md).
+MIT, see [LICENSE.md](LICENSE.md).

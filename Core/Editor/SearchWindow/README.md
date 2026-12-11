@@ -1,17 +1,17 @@
-﻿# Cửa sổ tìm kiếm
+# Search window
 
 [← RiseOn.Utils](../../README.md)
 
-Ba cửa sổ tìm kiếm dạng cây, gọi được từ drawer hay editor window tự viết. Viết
-bằng UI Toolkit: danh sách chỉ dựng những dòng đang hiện, nên vài nghìn mục vẫn
-cuộn mượt. Namespace `RiseOn.Utils.Editor.SearchWindow`.
+Three tree-shaped search windows, callable from the drawer or self-written editor window. Write
+using UI Toolkit: the list only builds the currently visible rows, so several thousand entries remain
+Smooth scrolling. Namespace `RiseOn.Utils.Editor.SearchWindow` .
 
-Người viết picker có thể truyền `tooltip:` vào `SearchChoice<T>` để giải thích
-từng dòng bằng văn bản thuần. Tooltip dùng chung khi duyệt cây và tìm kiếm; bỏ
-qua tham số thì dùng label đã loại thẻ định dạng. Tooltip riêng không diễn giải
+The picker writer can pass `tooltip:` into `SearchChoice<T>` for interpretation
+line by line in plain text. Tooltip is shared when browsing trees and searching; cancel
+Through parameters, use label with formatting tags removed. The individual tooltip is not interpreted
 rich text.
 
-Gán metadata tùy chọn bằng object initializer; các constructor hiện có giữ nguyên:
+Assign optional metadata using object initializer; Existing constructors stay the same:
 
 ```csharp
 var choice = new SearchChoice<int>("Position", 1, tooltip: "Actor.Position") {
@@ -23,27 +23,27 @@ var node = new SearchNode {
 };
 ```
 
-Hai property chứa văn bản thuần. Utils hiển thị cột phụ với chữ nhỏ, mờ hơn tên
-và chip nhãn chung cao 16 pt (góc bo 3 pt, đệm ngang 6 pt mỗi bên). Mỗi trang
-đo giá trị rộng nhất; cột phụ chiếm tối đa 35% vùng danh sách. Tên rút gọn bằng
-dấu ba chấm trước, sau đó mới co cột phụ; chip giữ nguyên bề rộng. Trang không
-có metadata không chừa chỗ cho hai cột này. Khi đổi metadata của `SearchNode`,
-gọi `RefreshRows()` để cập nhật dòng, bề rộng cột và lọc lại kết quả theo truy vấn
-đang giữ. Chữ phụ dùng độ rõ đầy đủ khi hover và màu chữ của dòng chọn khi chọn
-bằng bàn phím; cỡ chữ vẫn là 10 pt, không in đậm.
-Tìm kiếm giữ cách xếp hạng theo tên, nhận thêm metadata và chỉ tô đậm tên.
-Tooltip thêm kiểu và nhãn vào tên đầy đủ hoặc tooltip riêng. Di chuột dùng màu
-hover của Unity; phím mũi tên dùng màu chọn riêng.
+The two properties contain plain text. Utils displays the extra column in small, dimmer text than the name
+and the generic label chip is 16 pt high (3 pt corner fill, 6 pt horizontal padding on each side). Every page
+measure the widest value; Secondary columns take up a maximum of 35% of the list area. Name shortened by
+Ellipsis first, then sub-column; chip maintains the same width. Page no
+There's metadata that doesn't leave room for these two columns. When changing the metadata of `SearchNode` ,
+call `RefreshRows()` to update the row and column width and filter the results according to the query
+holding. Secondary text uses full legibility when hovering and the text color of the selected line when selecting
+by keyboard; Font size is still 10 pt, not bold.
+Search keeps ranking by name, gets additional metadata, and only highlights names.
+Tooltip adds style and label to the full name or individual tooltip. Hover using color
+Unity's hover; Arrow keys use a custom color.
 
 ```csharp
 using RiseOn.Utils.Editor.SearchWindow;
 
-// Chọn một kiểu component, cùng danh sách và thư mục với Add Component của Unity.
+// Select a component type, same list and folder as Unity's Add Component.
 if (GUI.Button(buttonRect, "Add")) {
     ComponentSearchWindow.Open(buttonRect, type => Debug.Log(type), searchText: "Collider");
 }
 
-// Chọn một object: tab Scene và tab Assets, lọc theo kiểu.
+// Select an object: Scene tab and Assets tab, filter by style.
 if (GUI.Button(buttonRect, "Pick")) {
     ObjectSearchWindow.Open(buttonRect, "Material",
         node => Debug.Log(node.Data as Material),
@@ -52,90 +52,90 @@ if (GUI.Button(buttonRect, "Pick")) {
 }
 ```
 
-`rect` là vùng của nút bấm, tính trong `OnGUI` như `GUILayoutUtility.GetLastRect()`.
-Cửa sổ mở ngay dưới nút, hoặc phía trên khi bên dưới không đủ chỗ, theo một trong hai
-kiểu (`SearchWindowMode`):
+`rect` is the area of ​​the button, counted in `OnGUI` as `GUILayoutUtility.GetLastRect()` .
+The window opens just below the button, or above when there isn't enough room below, either way
+model ( `SearchWindowMode` ):
 
-| Kiểu | Trông thế nào | Dùng bởi |
+| Type | How does it look | Used by |
 |---|---|---|
-| `Window` | Aux window như cửa sổ Select Object của Unity: có thanh tiêu đề, dời và đổi cỡ được, nhớ cỡ theo từng loại cửa sổ | Mặc định của `ComponentSearchWindow`, `ObjectSearchWindow` |
-| `DropDown` | Chỉ có nội dung, viền 1px, góc bo bằng góc của field (`Section.Radius`; editor ngoài Windows thì góc vuông), viền vẽ đè lên cả dòng đang chọn sát góc nên góc vẫn liền nét, cách nút một khoảng bằng khoảng giữa hai field: dòng tiêu đề ở trên, bỏ khi `title` rỗng (mở dưới một field đã có tên thì không cần); đổi chiều cao thì chạy dần tới cỡ mới, danh sách dựng xong thì hiện mờ dần; rộng bằng nút; dòng dài nhất của trang đang hiện cần thêm chỗ để hiện đủ chữ thì rộng ra, tối đa bằng hai lần bề rộng nút mở và không vượt vùng làm việc của màn hình chứa nút (kể cả host nổi trên màn hình phụ); quá giới hạn thì tên hiện dấu ba chấm, cột phụ và chip vẫn nằm trong dòng, và giữ bề rộng đó tới khi đóng; trang dựng xong ngay lúc mở thì rộng sẵn từ trước khi phóng ra; cao vừa đủ số dòng đang hiện, không giới hạn chiều cao ngoài màn hình; thanh cuộn chỉ hiện khi danh sách đã dừng phóng mà vẫn còn dòng chưa thấy. Vào thư mục khác thì cao theo thư mục đó; lúc gõ tìm thì cao theo số kết quả, chỉ cạnh xa thanh tìm kiếm co giãn, hết chỗ thì cuộn chứ không đẩy thanh tìm kiếm. Dòng điều khiển (tiêu đề, ô tìm, tab) và danh sách là hai cửa sổ ghép liền, bo chung như một; không có tiêu đề, ô tìm hay tab thì chỉ còn danh sách, phím mũi tên và Enter vẫn chọn. Mở thì phóng ra ngay tới chiều cao dự tính, đóng thì thu về, kể cả khi đóng vì bấm lại field hay bấm sang cửa sổ khác. Cạnh dòng điều khiển bám vào lúc mở là cạnh neo, đứng yên suốt chuỗi bước, chỉ cạnh đối diện co giãn; không đủ chỗ thì cạnh neo mới dời, và không dời về khi cửa sổ ngắn lại. Bên dưới nút không chứa hết danh sách thì mở lên trên, đảo cả khối: ô tìm ở dưới, danh sách xếp ngược; không bên nào chứa hết thì đè lên field, mở từ giữa field, cao tới hết màn hình, thứ tự như bên dưới. Bấm lại field đang mở thì chỉ đóng; bấm ra ngoài thì đóng ngay lúc nhấn chuột | Mặc định của `ChoiceSearchWindow` |
+|  `Window` | Aux window is like Unity's Select Object window: has a title bar, can be moved and resized, remembers size according to each type of window | Default of `ComponentSearchWindow` , `ObjectSearchWindow` |
+|  `DropDown` | Only content, 1px border, rounded corners equal to the corner of the field (`Section.Radius`; non-Windows editors have square corners), border drawn over the selected line close to the corner so the corner is still solid, distance from the button equal to the distance between the two fields: title line above, remove when `title` is empty (opening under a named field is not necessary); If you change the height, it will gradually move to the new size. Once the list is built, it will fade out; as wide as a button; The longest line of the page that currently needs more space to display enough text is widened to a maximum of twice the width of the open button and does not exceed the working area of ​​the screen containing the button (including the host floating on the secondary screen); If the limit is exceeded, the name displays ellipses, sub-columns and chips remain in the line, and maintain that width until closed; The page that has been built as soon as it opens is already wide open before it opens; tall enough for the number of lines currently displayed, with no limit to the height outside the screen; The scroll bar only appears when the list has stopped zooming and there are still invisible rows. If you go to another folder, the height will increase according to that folder; When typing in a search, the number of results increases. Only the far edge of the search bar expands. If it runs out of space, scroll instead of pushing the search bar. The control line (title, search box, tab) and list are two windows combined together as one; Without titles, search boxes or tabs, only the list, arrow keys and Enter are still selected. When opened, it immediately expands to the expected height, when closed, it retracts, even when closed by clicking the field again or clicking to another window. The edge the control line clings to when opening is the anchor edge, remaining stationary throughout the sequence of steps, only the opposite edge flexes; If there is not enough room, the anchor edge will move, and will not move when the window shortens. Below the button that does not contain the entire list, open it up, inverting the whole block: search box below, list arranged upside down; If neither side contains everything, then overlap the field, opening from the middle of the field, all the way to the top of the screen, in the order below. Clicking again on an open field will only close it; If you click out, it closes immediately when you click | Default of `ChoiceSearchWindow` |
 
-Cả ba cửa sổ nhận `mode` để mở theo kiểu kia.
+All three windows receive `mode` to open the other way.
 
-## Viết cửa sổ riêng
+## Write your own window
 
-Kế thừa `SearchWindow`, viết `RegisterSections` gọi `AddSection(label, builder)` cho mỗi tab,
-và mở bằng `Show(rect, title, onSelected, defaultSize, searchText, mode, onCanceled, search)`. `builder` dựng cây
-`SearchNode` rồi gọi `ctx.Complete(root)`, có thể báo tiến độ bằng `ctx.ReportProgress`.
-Dựng cây theo đường dẫn bằng `node.AddInFolder("Physics/2D", item)`: thư mục thiếu được tạo,
-thứ tự giữ như lúc thêm; `root.SortFoldersFirst()` xếp thư mục lên trước rồi theo tên, như
-Add Component. `ShowNext(title, onSelected)` thay nội dung trong cùng cửa sổ cho lần chọn
-nhiều bước.
+Inherit `SearchWindow` , write `RegisterSections` call `AddSection(label, builder)` for each tab,
+and open with `Show(rect, title, onSelected, defaultSize, searchText, mode, onCanceled, search)` .  `builder` builds a tree
+`SearchNode` then call `ctx.Complete(root)` , progress can be reported with `ctx.ReportProgress` .
+Build path tree using `node.AddInFolder("Physics/2D", item)` : missing directory created,
+The order is kept the same as when added;  `root.SortFoldersFirst()` sorts folders first and then by name, like
+Add Components.  `ShowNext(title, onSelected)` replaces the content in the same window for the selection
+many steps.
 
-## Dòng bị khóa
+## Line locked
 
-Gán `SearchNode.DisabledReason` thì dòng hiện mờ, lý do nằm cạnh tên, bấm hay Enter
-đều không chọn, và không tính vào số mục của tab. Dùng cho thứ hợp lệ về kiểu nhưng
-không dùng được lúc này, ví dụ một property đã có, hay một khối thiếu phép toán.
+Assigning `SearchNode.DisabledReason`, the line appears blurred, the reason is next to the name, press or Enter
+are not selected, and are not counted in the tab's item count. Used for something that is valid in type but
+cannot be used at this time, for example a property already exists, or a block is missing an operation.
 
-Lựa chọn nào cần làm gì trước mới dùng được (ví dụ một package chưa cài) thì đặt thêm
-`actionLabel` và `action` cho `SearchChoice<T>`: cuối dòng có nút mang chữ `actionLabel`, kể
-cả trên dòng bị khóa. Bấm nút thì chạy `action` rồi đóng cửa sổ như khi bấm Esc: không chọn
-gì, `onSelected` không chạy, `onCanceled` chạy.
+This document records the current behavior and integration contract.
+`actionLabel` and `action` for `SearchChoice<T>`: at the end of the line there is a button bearing the letters `actionLabel`, including
+both on the locked line. Pressing the button will run `action` and then close the window as if pressing Esc: do not select
+What, `onSelected` does not work, `onCanceled` works.
 
-## Dùng cửa sổ
+## Use windows
 
-- Đổi tab thì danh sách trượt sang, cùng hiệu ứng như khi vào hay ra một thư mục.
-- Gõ để tìm trên cả cây, mọi cấp. Các từ cách nhau bằng dấu cách, mục phải khớp đủ
-  mọi từ, không phân biệt hoa thường. Một từ khớp được ở tên mục hay ở tên các thư mục bên
-  trên nó, nên "counter canvas" ra CanvasGroup trong thư mục Counter; khớp ở tên xếp trên.
-- Kết quả ghi mờ đường dẫn thư mục phía trước tên (trừ khi `SearchNode.LabelSearch` ghi khác),
-  và tô đậm các chữ của tên đã khớp.
-- Thư mục khớp theo tên cũng nằm trong kết quả, có mũi tên; bấm hay Enter thì trượt thẳng vào
-  thư mục đó.
-- Tìm theo kiểu mờ của Unity Search (`FuzzySearch`): chữ của từ gõ chỉ cần xuất hiện
-  đúng thứ tự, không cần liền nhau, nên `pb` ra `PickableBehaviour`. Kết quả xếp theo
-  điểm: khớp ở tên xếp trên khớp ở đường dẫn; trong số đó, tên có một từ trùng hẳn
-  từ gõ xếp trước, điểm bằng nhau thì tên ngắn hơn trước. Dòng đầu được tô sẵn.
-- `ObjectSearchWindow` mở ra là tô sẵn giá trị field đang giữ: mở đúng tab, mở các
-  thư mục bên trên và cuộn tới nó. Field trống thì tô dòng None. Tab lần trước được
-  nhớ theo từng kiểu lọc.
-- Di chuột để chọn dòng, bấm để lấy. Bấm vào thư mục để mở nó.
-- ↑ ↓ chọn dòng, Enter lấy mục hoặc mở thư mục, → mở thư mục, ← hoặc Backspace
-  (khi ô tìm đang trống) quay ra, Esc đóng.
-- Kéo thanh tiêu đề để dời, kéo mép để đổi cỡ. Cỡ được nhớ theo từng loại cửa sổ,
-  lần mở sau giữ nguyên. Bấm ra ngoài thì cửa sổ đóng.
+- Changing tab will cause the list to slide, with the same effect as when entering or leaving a folder.
+- Type to search the whole tree, all levels. Words are separated by spaces and entries must match
+  every word, regardless of case. A word that matches either the section name or the names of side folders
+  above it, should "counter canvas" to CanvasGroup in the Counter folder; matches the name ranked above.
+- Result of watermarking the directory path before the name (unless `SearchNode.LabelSearch` says otherwise),
+  and highlight the letters of the matched name.
+- Folders matched by name are also in the results, with arrows; Press or Enter to slide straight in
+  that folder.
+- Unity Search's opaque search (`FuzzySearch`): the text of the typed word just needs to appear
+  correct order, no need to be adjacent, so `pb` produces `PickableBehaviour` . Results sorted by
+  score: match in name ranks above match in path; Among them, the name has an identical word
+  The typed word is ranked first, if the score is equal, the name is shorter than before. The first line is pre-filled.
+- When `ObjectSearchWindow` opens, the field value you are holding is pre-filled: open the correct tab, open the following fields
+  folder above and scroll to it. If the field is empty, highlight the line None. Tab last time okay
+  Remember each filter type.
+- Hover to select the line, click to get it. Click on the folder to open it.
+- ↑ ↓ selects line, Enter gets item or opens folder, → opens folder, ← or Backspace
+  (when the search box is empty) appears, Esc closes.
+- Drag the title bar to move, drag the edge to resize. Size is remembered according to each type of window,
+  Next time keep it the same. Click out to close the window.
 
-## Tốc độ
+## Speed
 
-- Danh sách dựng ngay khi mở. Dựng xong trong vòng 250 ms thì cửa sổ hiện thẳng danh sách, không
-  qua màn chờ, mở đúng cỡ. Lâu hơn thì màn chờ mới hiện, và giữ ít nhất 400 ms cho khỏi chớp; xong
-  thì danh sách hiện mờ dần và cửa sổ chạy dần tới cỡ thật.
-- Danh sách kiểu cho bộ chọn generic được dựng ở luồng nền sau mỗi lần biên dịch lại.
-- Tab Assets của `ObjectSearchWindow` nạp mọi prefab để xem component trên gốc lẫn
-  object con (kể cả đang tắt). Lần đầu, khi prefab chưa nạp, mất chừng nửa mili giây
-  mỗi prefab. Kết quả được giữ
-  theo kiểu lọc tới khi có asset được import, xóa hay đổi chỗ, nên mở lại gần như
-  tức thì.
-- Cây của `ComponentSearchWindow` chỉ dựng một lần sau mỗi lần domain reload.
-- Icon chỉ nạp khi dòng hiện ra trên màn hình.
+- List builds immediately upon opening. After completing the build within 250 ms, the window displays a list, no
+  Through the waiting screen, open the correct size. Longer for the waiting screen to appear, and hold for at least 400 ms to avoid flashing; finished
+  Then the list fades out and the window grows to full size.
+- The type list for the generic selector is built in the background thread after each recompilation.
+- The Assets tab of `ObjectSearchWindow` loads all prefabs to view the components on and off
+  child object (even if it is turned off). The first time, when the prefab is not loaded, it takes about half a millisecond
+  per prefab. The results are kept
+  filter until an asset is imported, deleted or relocated, so it should be reopened
+  instant.
+- `ComponentSearchWindow`'s tree is only built once after each domain reload.
+- The icon only loads when the line appears on the screen.
 
-## Tự làm cửa sổ khác
+## DIY another window
 
-Kế thừa `SearchWindow`, khai các tab trong `RegisterSections` bằng
-`AddSection(tên, builder)`. `builder` nhận `SectionBuildContext`, dựng cây
-`SearchNode`, báo tiến độ bằng `ctx.ReportProgress` rồi gọi `ctx.Complete(root)`.
-Mở cửa sổ bằng `Show(rect, title, onSelected, defaultSize, searchText, mode, onCanceled, search)` từ một hàm
-`Open` tĩnh như hai lớp có sẵn; `defaultSize` là cỡ của lần mở đầu tiên. Cho kéo đổi thứ tự thì gọi
-`AllowReorder(movable, reordered)` trước `Show`, cho danh sách hiện trọn, không ô tìm (lúc đang tìm thì không kéo được):
-dòng mà `movable` cho phép thì có tay cầm và kéo được giữa các dòng như nó;
-thả ra thì `reordered` nhận các node đó theo thứ tự mới, việc của nó là xếp lại con của thư mục theo đó, rồi các dòng trượt
-vào chỗ. Bấm mà không kéo thì vẫn là chọn, chỉ là chọn khi nhả chuột thay vì khi nhấn. Sửa thứ tự con của thư mục theo
-cách khác (như một lần chọn đưa dòng xuống cuối) thì gọi `MoveRows()` để các dòng trượt từ chỗ cũ tới chỗ mới. Gọi
-`PreselectOnOpen(data)` trước `Show` để tô sẵn mục có `Data` bằng `data`; ghi đè
-`StateKey` để nhớ tab riêng theo từng trường hợp. Giao diện nằm trong
-`SearchWindow.uss` cạnh script.
+Inherit `SearchWindow` , declare tabs in `RegisterSections` with
+`AddSection(tên, builder)` .  `builder` receives `SectionBuildContext` , builds tree
+`SearchNode` , report progress with `ctx.ReportProgress` and then call `ctx.Complete(root)` .
+Open a window with `Show(rect, title, onSelected, defaultSize, searchText, mode, onCanceled, search)` from a function
+`Open` is as static as the two classes available;  `defaultSize` is the size of the first opening. Call if you change the order
+`AllowReorder(movable, reordered)` before `Show` , so the list appears completely, without a search box (can't drag while searching):
+The line that `movable` allows has a handle and can be dragged between lines like it;
+When released, `reordered` receives those nodes in a new order, its job is to rearrange the children of the directory accordingly, then the lines slide.
+take your place. Clicking without dragging is still a selection, it's just a selection when you release the mouse instead of when you click. Fix suborder of folders by
+Alternatively (like a selection to move the line to the end), call `MoveRows()` to make the lines slide from the old place to the new place. Call
+`PreselectOnOpen(data)` before `Show` to pre-color the item with `Data` with `data` ; overwrite
+`StateKey` to remember separate tabs for each case. The interface is inside
+`SearchWindow.uss` next to the script.
 
-Tên lấy từ object có thể chứa dấu `<` bị hiểu nhầm là thẻ rich text. Bọc đoạn đó
-trong `<noparse>...</noparse>` để hiện đúng như gốc.
+Names taken from objects may contain `<` marks that are misunderstood as rich text tags. Wrap that section
+in `<noparse>...</noparse>` to display exactly as the original.

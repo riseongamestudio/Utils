@@ -1,9 +1,9 @@
-# Kiểm pause lifetime
+# Check pause lifetime
 
-Reviewer thêm `com.riseon.utils.pause` vào `testables` trong manifest của project thử và cài Odin, rồi chạy Unity Test Runner EditMode và PlayMode với filter `RiseOn.Utils.Pause.Tests`.
+Reviewer added `com.riseon.utils.pause` to `testables` in the project manifest to try and install Odin, then run Unity Test Runner EditMode and PlayMode with the filter `RiseOn.Utils.Pause.Tests` .
 
-EditMode kiểm mặc định, giá trị đã paused, các handle lồng/độc lập, Dispose lặp, reset và handle cũ, factory/transition lỗi, registration cố định và reentrancy. Reviewer cô lập state mặc định trước từng test PlayMode để không kế thừa handler do package Audio đăng ký. PlayMode kiểm lifetime đi qua các frame và reset phiên với static state còn sống. Bộ Roslyn riêng trong Generator~/Tests kiểm đăng ký sinh sẵn và analyzer.
+EditMode checks default, paused values, nested/independent handles, repeated Dispose, reset and old handles, factory/transition errors, fixed registration and reentrancy. The reviewer isolates the default state before each PlayMode test so as not to inherit the handler registered by the Audio package. PlayMode checks the lifetime of frames and resets the session with the static state alive. The separate Roslyn suite in Generator~/Tests tests the built-in registration and analyzer.
 
-Reviewer kiểm compile player bằng Unity cho Android/iOS; DLL Editor không được vào kết quả player. Không Odin phải chỉ còn lỗi requirements rõ ràng. Runtime native/gián đoạn của adapter thuộc pack sở hữu adapter.
+Reviewer checks compile player with Unity for Android/iOS; DLL Editor cannot access player results. No Odin, just obvious requirements error. The adapter's native/interrupt runtime belongs to the package that owns the adapter.
 
-[Về README chính](../README.md).
+[About main README](../README.md).

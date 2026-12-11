@@ -2,46 +2,46 @@
 
 [← RiseOn.Utils.Renderers](../../README.md)
 
-Đổi pivot của sprite ngay trên object, không phải sửa pivot trong Sprite Editor,
-và chỉnh renderer qua một component ở object cha.
+Change the sprite's pivot right on the object, without having to edit the pivot in the Sprite Editor,
+and adjust the renderer through a component in the parent object.
 
-Hai bản cụ thể: `SpriteRendererExt` và `SpriteMaskExt`.
+Two specific versions: `SpriteRendererExt` and `SpriteMaskExt`.
 
-## Cách dùng
+## How to use
 
-1. Thêm `SpriteRendererExt` (hoặc `SpriteMaskExt`) vào một GameObject. Component
-   tạo sẵn GameObject con tên `Renderer` chứa renderer; nếu đã có con tên
-   `Renderer` mang đúng loại renderer thì dùng luôn.
-2. Chỉnh renderer ngay trong Inspector của component: phần trên cùng vẽ lại
-   Inspector của renderer con (sprite, màu, sorting...).
-3. Chọn *Pivot*.
+1. Add `SpriteRendererExt` (or `SpriteMaskExt` ) to a GameObject. Component
+   Create a child GameObject named `Renderer` containing the renderer; If you already have a child named
+    If `Renderer` has the right type of renderer, you can use it.
+2. Adjust the renderer right in the component's Inspector: the top part is redrawn
+   Inspector of child renderer (sprite, color, sorting...).
+3. Select *Pivot*.
 
-Pivot tính cả khi sprite bị lật. Trong Editor, đổi sprite, pivot gốc hay
-pixels-per-unit của sprite thì vị trí tự cập nhật. Lúc chạy, đổi qua property của
-component (`Sprite`, `FlipX`...) để vị trí được căn lại theo.
+Pivot counts when the sprite is flipped. In the Editor, change the original sprite, pivot or
+pixels-per-unit of the sprite then the position updates automatically. At runtime, change to property of
+component ( `Sprite` , `FlipX` ...) so that the position is aligned accordingly.
 
-Từ code:
+From code:
 
-```csharp
+ ```csharp
 var ext = GetComponent<SpriteRendererExt>();
-ext.Sprite = newSprite;               // cập nhật vị trí theo pivot ngay
+ext.Sprite = newSprite;               // update position according to pivot now
 ext.Pivot  = PivotOverrideMode.Bottom;
 ext.FlipX  = true;
-ext.Size   = new Vector2(2, 1);       // SpriteRendererExt: kích thước khi Draw Mode là Sliced / Tiled
+ext.Size = new Vector2(2, 1);       // SpriteRendererExt: size when Draw Mode is Sliced ​​/ Tiled
 ext.Rdr.color = Color.red;            // renderer con
-```
+``` 
 
-## Lưu ý
+## Note
 
-- Transform của object con bị khóa trong Inspector: rotation luôn 0, scale đổi
-  ở con được dồn lên cha, vị trí do component đặt. Muốn xoay hay phóng to thì
-  làm trên object cha.
-- `SpriteMask` không có flip nên `SpriteMaskExt` tự lưu `FlipX` / `FlipY` và lật
-  bằng scale âm của object con.
-- Inspector báo lỗi khi thiếu renderer con (kèm nút tạo) và cảnh báo khi renderer
-  không phải con trực tiếp (kèm nút sửa).
+- Transform of child object is locked in Inspector: rotation is always 0, scale changes
+  The child is placed on the parent, the position is set by the component. If you want to rotate or zoom in
+  do it on the parent object.
+- `SpriteMask` does not have a flip, so the `SpriteMaskExt` automatically stores the `FlipX` / `FlipY` and flips
+  equal to the negative scale of the child object.
+- Inspector reports error when missing child renderer (with create button) and warns when rendering
+  not a direct child (with edit button).
 
-Dev kế thừa `RendererExt` và ghi đè `Reset`, `OnEnable`, `LateUpdate`, `OnDisable`
-phải gọi hàm base để giữ căn vị trí và thu hồi trạng thái Inspector. Dev có thể
-viết cùng subclass cho Editor và Player; xử lý theo dõi và Inspector trong base
-chỉ chạy ở Editor.
+Dev inherits `RendererExt` and overrides `Reset` , `OnEnable` , `LateUpdate` , `OnDisable` 
+must call the base function to maintain the position and revoke the Inspector state. Dev can
+write the same subclass for Editor and Player; Handles tracking and Inspector in the base
+only run in Editor.

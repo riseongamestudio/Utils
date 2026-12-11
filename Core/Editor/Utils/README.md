@@ -1,4 +1,4 @@
-# Utils trong Editor
+﻿# Utils trong Editor
 
 [← RiseOn.Utils](../../README.md)
 
@@ -7,67 +7,67 @@ Namespace `RiseOn.Utils.Editor`.
 - [PrefabUtils](#prefabutils)
 - [InspectorPropertyUtils](#inspectorpropertyutils)
 - [RectFieldUtils](#rectfieldutils)
-- [Foldout đệ quy](#foldout-đệ-quy)
+- [Recursive Foldout]
 - [InlineEditorImitator](#inlineeditorimitator)
-- [Chọn giá trị: ChoiceFieldUtils](#chọn-giá-trị-choicefieldutils)
+- [Select value: ChoiceFieldUtils](#select-value-choicefieldutils)
 - [Trang settings](#trang-settings)
-  - [Khung một trang](#khung-một-trang)
-  - [Attribute trong lớp dữ liệu](#attribute-trong-lớp-dữ-liệu)
+  - [One-page frame](#one-page-frame)
+  - [Attribute in data layer]
   - [Section](#section)
   - [SectionRows](#sectionrows)
   - [SectionTabs](#sectiontabs)
-- [Vẽ theo pixel: PixelUtils](#vẽ-theo-pixel-pixelutils)
+- [Draw by pixel: PixelUtils]
 
 ## PrefabUtils
 
 ```csharp
-var root = component.GetRootPrefab();             // null nếu không thuộc prefab
+var root = component.GetRootPrefab();             // null if not in prefab
 if (component.TryGetRootPrefab(out var prefabRoot)) { /* ... */ }
 ```
 
-Trả GameObject gốc của prefab chứa object: prefab đang mở trong prefab stage,
-hoặc prefab asset. Object nằm trong scene thì trả `null`.
+Returns the original GameObject of the prefab containing the object: prefab currently open in the prefab stage,
+or prefab assets. If the object is in the scene, return `null`.
 
 ## InspectorPropertyUtils
 
 ```csharp
-property.SetExpandedRecursively(true);   // mở property và mọi property bên dưới
+property.SetExpandedRecursively(true);   // open the property and all properties below
 ```
 
-Chỉ đổi trạng thái của các property. Trên trang settings thì dùng
-`Section.SetExpandedRecursively(property, true)`: bản này ghi luôn trạng thái gập mở
-mà mục `Section.Foldout(property, ...)` giữ trong phiên, nên mục chưa vẽ lần nào cũng
-mở đúng.
+Only change the state of the properties. On the settings page, use it
+`Section.SetExpandedRecursively(property, true)`: this record always records the folded and opened state
+item `Section.Foldout(property, ...)` is kept in the session, so the item has not been drawn at all
+open correctly.
 
 ## RectFieldUtils
 
-Vẽ giá trị của một `InspectorProperty` trên một dòng, trong rect cho sẵn chứ không theo
-layout, cho drawer tự chia dòng mà các phần phải thẳng hàng tới từng pixel.
+Plot the value of a `InspectorProperty` on a line, within the given rect, not according to it
+layout, for the drawer to divide itself so that the parts must line up to each pixel.
 
 ```csharp
-RectFieldUtils.Split(valueRect, out var left, out var right);   // chia cột giá trị làm hai nửa
+RectFieldUtils.Split(valueRect, out var left, out var right);   // divide the value column into two halves
 RectFieldUtils.Draw(easeProperty, left);
 RectFieldUtils.Draw(curveProperty, right);
 ```
 
-- `Draw` vẽ trong scope property của Unity, nên có dấu override của prefab; giá trị sửa xong
+- `Draw` draws in Unity's scope property, so it has the prefab override mark; corrected value
   ghi qua Odin, có Undo.
-- Enum vẽ bằng [`ChoiceFieldUtils`](#chọn-giá-trị-choicefieldutils).
-- `CanDraw(type)` cho biết kiểu có vẽ được không: số, `bool`, `string`, enum, vector, `Color`,
+- Enum drawn with [ `ChoiceFieldUtils` ](#select-value-choicefieldutils).
+- `CanDraw(type)` indicates whether the type is drawable: number, `bool` , `string` , enum, vector, `Color` ,
   `AnimationCurve`, `Gradient`, `UnityEngine.Object`.
-- `Split` để một khe giữa hai nửa vừa dấu override của prefab, nên các dòng chia đôi thẳng
-  cột với nhau.
+- `Split` leaves a gap between the two halves to mark the override of the prefab, so the lines divide straight
+  tied together.
 
-## Foldout đệ quy
+## Recursive foldout
 
-Alt+click một foldout bất kỳ trong Inspector của Odin thì mở hay gập cả nhánh bên dưới, như
-Inspector và Hierarchy của Unity. `RecursiveFoldoutDrawer` bọc ngoài mọi property: thấy trạng
-thái mở/gập của property vừa đổi trong lúc giữ Alt thì đặt cùng trạng thái cho mọi property
-con, qua `Section.SetExpandedRecursively`. Foldout của Odin, của list và mục
-`Section.Foldout(property, ...)` đều được mà drawer không phải làm gì.
+Alt+clicking any foldout in Odin's Inspector will open or fold the entire branch below, like
+Unity's Inspector and Hierarchy.  `RecursiveFoldoutDrawer` covers all properties: see status
+The opened/folded state of the property just changed while holding Alt will set the same state for all properties
+con, via `Section.SetExpandedRecursively` . Foldout of Odin, of lists and items
+`Section.Foldout(property, ...)` is fine but the drawer doesn't have to do anything.
 
-Drawer tự vẽ foldout cho một property con, không phải property của chính nó (như dòng provider
-trên trang Ads), thì tự chuyển Alt+click xuống:
+Drawer itself draws a foldout for a child property, not its own property (like the provider
+on the Ads page), then Alt+click down:
 
 ```csharp
 var expanded = EditorGUI.Foldout(rect, child.State.Expanded, title, true);
@@ -77,8 +77,8 @@ child.State.Expanded = expanded;
 
 ## InlineEditorImitator
 
-Dành cho người viết drawer Odin: vẽ editor lồng giống `[InlineEditor]` cho một
-`UnityEngine.Object` nằm bên trong kiểu wrapper, nơi Odin không tự vẽ được.
+For Odin drawer writers: draw a nested editor like `[InlineEditor]` for one
+`UnityEngine.Object` is inside the wrapper style, where Odin cannot draw it itself.
 
 ```csharp
 private InlineEditorImitator inline;
@@ -94,61 +94,61 @@ protected override void DrawPropertyLayout(GUIContent label) {
     inline.DrawLayout(Property, ValueEntry, attr, label, (rect, lbl) => DrawObjectField(rect, lbl));
 }
 
-public void Dispose() => inline.Dispose();   // hủy các editor đã tạo
+public void Dispose() => inline.Dispose();   // destroy created editors
 ```
 
-Tôn trọng các tùy chọn của `InlineEditorAttribute` (`ObjectFieldMode`, preview,
-...). `drawBaseFieldAction` vẽ ô chọn object ở vùng `rect` được đưa vào.
+Respect the options of `InlineEditorAttribute` ( `ObjectFieldMode` , preview,
+...).  `drawBaseFieldAction` draws the object selection box in the area `rect` is inserted.
 
-## Chọn giá trị: ChoiceFieldUtils
+## Select value: ChoiceFieldUtils
 
-Mọi ô enum, và mọi ô `[ValueDropdown]` của một giá trị, trong Editor mở cùng một cửa sổ chọn,
-drop-down `ChoiceSearchWindow`, thay cho menu hệ thống của Unity và ô chọn của Odin:
+Every enum cell, and every `[ValueDropdown]` cell of a value, in the Editor opens the same selection window,
+drop-down `ChoiceSearchWindow` , which replaces Unity's system menu and Odin's checkbox:
 
-- `ChoiceEnumDrawer` cho mọi enum Odin vẽ, `[DrawerPriority(0, 0, 0.9995)]`: ngay trên drawer enum
-  của Odin (0.999), dưới mọi drawer khác. Attribute tự vẽ enum theo cách riêng (`[EnumToggleButtons]`,
-  `[EnumPaging]`) và drawer viết cho một enum cụ thể (priority mặc định 1) vẫn vẽ theo cách của chúng.
-- `ValueDropdownChoiceDrawer` cho `[ValueDropdown]` của Odin trên một giá trị, mọi kiểu,
-  `[DrawerPriority(0, 0, 2003)]`, ngay trên drawer của Odin: danh sách của attribute (giá trị
-  thường hay `ValueDropdownItem` có tên) mở trong cửa sổ chọn. `[ValueDropdown]` trên list vẫn
-  là của Odin, vì ở đó nó chọn nhiều phần tử thêm vào list.
-- `ChoiceEnumPropertyDrawer` cho mọi enum Unity vẽ: Inspector không có Odin,
-  `EditorGUILayout.PropertyField`, phần tử của mảng và `List`.
+- `ChoiceEnumDrawer` for all enums Odin draws, `[DrawerPriority(0, 0, 0.9995)]` : right on the enum drawer
+  of Odin (0.999), below every other drawer. Attribute draws its own enum ( `[EnumToggleButtons]` ,
+  `[EnumPaging]` ) and drawers written to a specific enum (default priority 1) still draw the way they do.
+- Odin's `ValueDropdownChoiceDrawer` for `[ValueDropdown]` on a value, any type,
+  `[DrawerPriority(0, 0, 2003)]` , right on the Odin drawer: list of attributes (value
+  usually named `ValueDropdownItem`) opens in the selection window.  `[ValueDropdown]` is still on the list
+  is from Odin, because there it selects many elements to add to the list.
+- `ChoiceEnumPropertyDrawer` for every enum Unity draws: Inspector without Odin,
+  `EditorGUILayout.PropertyField` , element of the array, and `List` .
 
-Từ `SearchFrom` (11) lựa chọn trở lên thì cửa sổ có ô tìm. Enum `[Flags]` mở danh sách bật tắt
-từng cờ, cửa sổ vẫn mở. Nhiều object chọn cùng lúc mà giá trị khác nhau thì ô hiện `—`. Tên
-hiện là `[InspectorName]` nếu có, không thì tên enum tách chữ.
+From selection `SearchFrom` (11) upwards, the window has a search box. Enum `[Flags]` opens the toggles list
+each flag, the window remains open. Multiple objects selected at the same time with different values ​​will display `—`. Name
+is currently `[InspectorName]` if present, otherwise the enum name is case-separated.
 
-Người viết drawer hay trang settings vẽ tay một ô enum thì gọi nó:
+The writer of the drawer or settings page hand-draws an enum cell and calls it:
 
 ```csharp
 ChoiceFieldUtils.Enum(new GUIContent("Region"), serialized.FindProperty("region"));    // SerializedProperty, theo layout
-ChoiceFieldUtils.Enum(rect, property);                                                // InspectorProperty của Odin, trong rect
+ChoiceFieldUtils.Enum(rect, property);                                                // Odin's InspectorProperty, in rect
 ChoiceFieldUtils.Enum(new GUIContent("Access"), FirebaseAccess.Mode, mode => FirebaseAccess.Mode = mode);
 ```
 
-Danh sách giá trị có tên không phải enum (như sorting layer theo id) thì gọi
-`ChoiceFieldUtils.Value(label, choices, current, onPicked)`, hay bản nhận `rect`; `choices` là
-các cặp `(tên, giá trị)`, giá trị không có trong danh sách thì ô hiện chính nó.
+A list of values ​​with a name other than an enum (like sorting layer by id) is called
+`ChoiceFieldUtils.Value(label, choices, current, onPicked)` , or receipt `rect` ;  `choices` is
+This document records the current behavior and integration contract.
 
-Bản `SerializedProperty` vẽ qua `ChoiceEnumPropertyDrawer`, nên có đủ `[Flags]`, `—` và dấu
-override của prefab. Giá trị chọn đến sau khi trang đã vẽ xong, nên bản nhận callback
-(`Enum<T>`, `Enum(Rect, Enum, Action<Enum>)`) ghi giá trị trong callback: đọc lại
-`SerializedObject` rồi ghi, như ô kiểu của tham số ở trang Remote Config. Bản nhận giá trị và
-bản `InspectorProperty` có `search: true/false` để bắt có hoặc bỏ ô tìm.
+The `SerializedProperty` version is drawn through `ChoiceEnumPropertyDrawer`, so it has all the `[Flags]`, `—` and markings.
+override of prefab. The selected value comes after the page has finished drawing, so you receive the callback
+( `Enum<T>` , `Enum(Rect, Enum, Action<Enum>)` ) write value in callback: read again
+`SerializedObject` then write, as the parameter type box on the Remote Config page. Value receipt and
+`InspectorProperty` version has `search: true/false` to capture or remove the search box.
 
 ## Trang settings
 
-Dành cho người viết trang Project Settings hay inspector của một pack. Mọi trang của các pack
-RiseOn (Ads, Analytics, Consent, Firebase, Remote Config, IAP) và inspector của Outline2D,
-Wipe2D, Transitions vẽ bằng các phần dưới đây, nên chúng thẳng hàng và giống nhau tới từng
-pixel. Viết trang mới thì làm theo khung ở [Khung một trang](#khung-một-trang).
+For writers of the Project Settings page or inspector of a pack. Every page of the packs
+RiseOn (Ads, Analytics, Consent, Firebase, Remote Config, IAP) and Outline2D inspector,
+Wipe2D, Transitions draws with the parts below, so they are aligned and identical to each other
+pixels. When writing a new page, follow the frame in [One-page frame](#one-page frame).
 
-### Khung một trang
+### One-page frame
 
-Asset settings nằm trong Resources, trang vẽ asset qua cây Odin: các field mang attribute
-(`[SectionGroup]`, `[SectionList]`, `[LabelText]`, `[Tooltip]`), trang chỉ vẽ hộp báo ở đầu
-và phần không phải field.
+Asset settings are located in Resources, the asset drawing page through the Odin tree: fields carry attributes
+( `[SectionGroup]` , `[SectionList]` , `[LabelText]` , `[Tooltip]` ), the page only draws the message box at the top
+and the non-field part.
 
 ```csharp
 internal static class MySettingsProvider {
@@ -185,42 +185,42 @@ internal sealed class MySettingsInspector : SettingsAssetInspector {
 }
 ```
 
-Dev tạo settings tại `Assets/RiseOn/<Pack>/Resources/<tên>.asset` bằng thao tác
-Create tường minh của pack như ví dụ. Dev dùng `SettingsAssetUtils.Find` và
-`OutsideResources` để tìm/kiểm asset đã có; dev lưu ý `DefaultPath`, `LoadOrCreate`
-và `MoveToResources` dùng thư mục chung `Assets/RiseOn/Resources`, không suy ra
-tên pack và không tự chuyển asset cũ sang cấu trúc theo pack.
+Dev creates settings at `Assets/RiseOn/<Pack>/Resources/<tên>.asset` by operation
+Create an explicit package as an example. Dev uses `SettingsAssetUtils.Find` and
+`OutsideResources` to find/check existing assets; dev note `DefaultPath` , `LoadOrCreate`
+and `MoveToResources` use the common directory `Assets/RiseOn/Resources` , not deduced
+pack name and do not automatically convert old assets to the pack structure.
 
-Dev dùng `SettingsTree.Draw(asset)` hoặc cặp `Begin(asset)`/`End()` nhận nhãn
-Odin dài có ellipsis theo bề rộng cột và mức thụt lề. Dev giữ `[LabelText]`
-động và `[Tooltip]`: tooltip nhận tên đầy đủ trên dòng đầu, mô tả gốc ở dưới.
-Dev dùng `[ValueDropdown]` nhận cùng xử lý nhãn; Inspector thông thường giữ
-nguyên nhãn và tooltip của field.
-Dev bọc cây Odin riêng trong `SettingsPage.Begin()` để nhận cùng xử lý; style
-Unity dùng chung không bị đổi. Dev dùng `Section` nhận cùng cách rút gọn trên
-thanh thường, thanh foldout và thanh checkbox. Dev vẽ nhãn riêng dùng
+Dev uses `SettingsTree.Draw(asset)` or pair `Begin(asset)` / `End()` to receive labels
+Long odin has ellipsis according to column width and indentation level. Dev holds `[LabelText]`
+dynamic and `[Tooltip]` : tooltip receives full name on the first line, original description below.
+Dev uses `[ValueDropdown]` to receive and process labels; Inspector usually keeps
+original label and tooltip of the field.
+Dev wraps his own Odin tree in `SettingsPage.Begin()` to receive the same processing; style. style
+Shared Unity is not changed. Dev uses `Section` to get the same shortening method above
+regular bar, foldout bar and checkbox bar. Dev draws private labels for use
 `GUI.Label(rect, new GUIContent(fullName, fullName + "\n" + explanation), Section.CutLabel)`;
-dev đo bề rộng chữ bằng `EditorStyles.label`, vì `CutLabel.CalcSize` chỉ trả padding.
+dev measures the text width by `EditorStyles.label` , because `CutLabel.CalcSize` only returns padding.
 
-Dev giữ một `SettingsTree` cho mỗi trang và gắn `Dispose` vào `deactivateHandler`,
-như ví dụ trên. Trang chen control riêng giữa các field dùng cặp `Begin(asset)` /
-`End()`; đọc member của chính pack bằng `nameof`.
+Dev keeps one `SettingsTree` for each page and attaches `Dispose` to `deactivateHandler` ,
+like the example above. Separate control pages between fields use the pair `Begin(asset)` /
+`End()` ; Read the member of the pack itself with `nameof` .
 
-Dev tự sửa asset ngoài cây gọi `DeferredSave.Request(asset)` để việc ghi đĩa chờ
-khi người dùng ngừng gõ và đóng drop-down. Trang tìm asset thường xuyên dùng
-`AssetFindUtils.Paths(filter)` để tránh quét lại AssetDatabase mỗi lần vẽ.
+Dev manually edits assets outside the call tree `DeferredSave.Request(asset)` so that burning can wait
+when the user stops typing and closes the drop-down. Page to find frequently used assets
+`AssetFindUtils.Paths(filter)` to avoid rescanning the AssetDatabase every time you draw.
 
-Field trên trang lấy nhãn ngắn bằng `[LabelText]` khi tên field bị cột nhãn cắt, giữ
-`[Tooltip]` làm lời giải thích. Giới hạn số dùng `[MinValue]` của Odin: `[Min]` của Unity
-khiến Odin nhường field cho drawer của Unity, field đó mất nhãn ngắn và lệch cột.
+The field on the page gets a short label equal to `[LabelText]` when the field name is cut and kept by the label column
+`[Tooltip]` as explanation. Number limit using Odin's `[MinValue]`: Unity's `[Min]`
+causes Odin to give the field to Unity's drawer, the field loses its short label and the column is misaligned.
 
-### Attribute trong lớp dữ liệu
+### Attribute in the data layer
 
-Các attribute ở `RiseOn.Utils` (runtime, chỉ có trong Editor) đặt mục của trang ngay trên field:
+The attributes in `RiseOn.Utils` (runtime, Editor only) place the page item right above the field:
 
-Dev dùng `Toggle` khi cần điền thiết lập trước khi bật tính năng; mục vẫn mở và
-sửa được khi ô tắt. Dev chỉ thêm `ToggleShuts` nếu thiết lập vô nghĩa khi tắt:
-ô tắt đóng cả mục. Tên member trong attribute dùng `nameof`.
+Developers use `Toggle` when they need to fill in settings before enabling features; item remains open and
+can be fixed when the cell is off. Dev only adds `ToggleShuts` if the setting is meaningless when disabled:
+The shortcut box closes the entire item. The member name in the attribute uses `nameof` .
 
 ```csharp
 [SectionGroup("Shadow", Toggle = nameof(shadowEnabled))]
@@ -228,39 +228,39 @@ sửa được khi ô tắt. Dev chỉ thêm `ToggleShuts` nếu thiết lập v
 [SectionGroup("Shadow")]
 [SerializeField] private Vector2 shadowOffset;
 
-// Mục đóng hẳn khi ô không tick.
+// The item is completely closed when the cell is not ticked.
 [SectionGroup("Glow", Toggle = nameof(glowEnabled), ToggleShuts = true)]
 [SerializeField] private bool glowEnabled;
 [SectionGroup("Glow")]
 [SerializeField] private float glowSize;
 ```
 
-Dev vẽ list của một wrapper dùng `Drop` để chuyển object thành wrapper và `Pick`
-để chọn theo kiểu object được bọc. Biểu thức Odin chạy trên đối tượng chứa list;
-method nhận object kéo vào qua tham số `obj`.
+Dev draws list of a wrapper using `Drop` to convert object into wrapper and `Pick`
+to select according to the type of wrapped object. Odin expression runs on object containing list;
+method receives the dragged object via parameter `obj` .
 
-Dev vẽ list thay cho cả đối tượng chứa nó có thể đưa tên và một giá trị lên thanh
-bằng `TitleField` / `BarField`. Drawer lúc đó chỉ vẽ property list, để các member
-đã nằm trên thanh không xuất hiện thêm thành dòng riêng. Dùng `New` khi phần tử
-cần giá trị riêng lúc thêm, ví dụ mã sản phẩm duy nhất.
+The developer who draws the list instead of the object containing it can put a name and a value on the bar
+by `TitleField` / `BarField` . The drawer then only draws the property list, leaving the members
+already on the bar does not appear as a separate line. Use `New` when element
+Needs unique value when adding, for example unique product code.
 
-List của một enum là một tập hợp: + chỉ đưa các giá trị list chưa có, dòng giữ giá trị của nó và
-hiện tên, các giá trị theo thứ tự của enum, không kéo đổi chỗ.
+The list of an enum is a collection: + only includes list values ​​that do not already exist, the line holds its value and
+Display names and values ​​in the order of the enum, do not drag or swap places.
 
-List của một kiểu `UnityEngine.Object`, hay list có `Drop`, nhận object kéo từ Project hay
+List of type `UnityEngine.Object` , or list with `Drop` , receiving objects pulled from Project or
 Hierarchy:
 
-- Thả ở tay nắm, ở ×, ở khe giữa hai dòng hay dưới dòng cuối thì object chèn vào đúng chỗ đó.
-  Khi đang kéo, các dòng dạt ra mở một ô ghi tên object, kéo nhiều object cũng chỉ một ô.
-- Thả lên thanh tiêu đề thì object thêm vào cuối list; khi đang kéo, cả mục sáng lên.
-- Thả lên phần nội dung của một dòng thì chỗ đó là của field trong dòng: ô object dưới con trỏ
-  nhận, như ô object thay giá trị của nó; không có ô nào nhận thì thả không làm gì.
-- List của một kiểu component nhận cả game object: list lấy component đầu tiên đúng kiểu của nó.
-- Asset chỉ nhận asset; object trong scene nhận cả object trong scene.
+- Drop it at the handle, at ×, in the gap between two lines or below the last line, the object will be inserted in that place.
+  While dragging, the lines drift out to open a box with the object's name. Dragging multiple objects will only open a box.
+- Dropping onto the title bar will add the object to the bottom of the list; While dragging, the entire item lights up.
+- Dropping onto the content of a line will place the field in the line: the object cell under the cursor
+  receive, as the object cell replaces its value; If there is no box to accept it, drop it and do nothing.
+- List of a component type receives the game object: list takes the first component of its type.
+- Asset only receives assets; Objects in the scene receive objects in the scene.
 
-List của một kiểu `UnityEngine.Object`, hay list có `Pick` và `Drop`, mở cửa sổ chọn object (cửa sổ của ô
-`SerObject`) khi bấm +, như list object của Odin; object được chọn thêm vào cuối, chọn None thì
-thêm một dòng trống (list có `New` thì thêm phần tử `New` cho).
+List of a type `UnityEngine.Object` , or list with `Pick` and `Drop` , opens the object selection window (the cell's window).
+`SerObject` ) when pressing +, like Odin's list object; The selected object is added to the end, select None then
+add an empty line (if the list has `New`, add the element `New`).
 
 ```csharp
 [SerializeField, SectionList(Item = "product", Foldable = true, New = "NewEntry")]
@@ -270,76 +270,76 @@ private List<Entry> products = new();
 
 ### Section
 
-Một mục vẽ bằng code, cho phần trang không phải field (file config, tài khoản trên máy) hay
-mục có nút riêng trên thanh: thanh tiêu đề, viền bo `Radius` (3, bằng góc field của Unity)
-quanh thanh và nội dung, màu theo nhóm của Odin. Các mục cách nhau bằng khoảng giữa hai field.
+An item drawn with code, for the part of the page that is not a field (config file, account on the computer).
+item has its own button on the bar: title bar, border `Radius` (3, equal to Unity's field angle)
+around bar and content, color according to Odin's group. The entries are separated by the space between the two fields.
 
 ```csharp
-// Mục luôn mở, một nút ở đầu phải thanh.
+// The item is always open, a button at the right end of the bar.
 using (var section = new Section("Items", "What the game sells.", buttons: 1, padded: false)) {
     if (section.Button(0, SdfIconType.Plus, "Add an item")) Add();
     rows.Draw(items.Count, DrawItem, remove: Remove);
 }
 
-// Mục gập mở, gập sẵn lần đầu trong phiên.
+// Item folded open, pre-folded for the first time in the session.
 using (var section = Section.Foldout("MyPack.Testing", "Testing", open: false)) {
     if (section.Open) DrawTesting();
 }
 
-// Một giá trị nằm ngay trên thanh, ở cột giá trị của trang.
+// A value located right above the bar, in the value column of the page.
 using (var section = Section.Foldout("MyPack.Prompt", "Prompt", barValue: true)) {
     prompt = EditorGUI.TextField(section.BarValue, prompt);
     if (section.Open) DrawTranslations();
 }
 ```
 
-Vẽ mọi thứ trên thanh (nút, `BarValue`) trước, rồi mới đọc `section.Open`: lần đọc đầu bắt đầu
-phần nội dung, phần này mờ dần và cắt theo khi gập mở. Vẽ thanh sau đó thì giá trị trên thanh
-biến mất trong lúc gập mở.
+Draw everything on the bar (button, `BarValue` ) first, then read `section.Open` : first read begins
+the content, which fades and cuts as it is folded open. Draw the bar then the value on the bar
+disappears while folding.
 
-Mục vẽ cho một property của Odin thì dùng `Section.Foldout(property, ...)`: trạng thái gập mở
-là của chính property, nên Alt+click ở mục ngoài gập mở luôn mục này. Gọi
-`Section.Restore(property)` trong `Initialize` của drawer để mục mở như lúc rời trang. Tham số
-`toggle` vẽ một `bool` thành ô tick trên thanh, như tùy chọn `Toggle` của `[SectionGroup]`;
-`toggleShuts` đóng hẳn mục khi ô tắt, như `ToggleShuts`.
+In the drawing section for an Odin property, use `Section.Foldout(property, ...)`: folded and opened state
+is of the property itself, so Alt+click on the outer item to open this item as well. Call
+`Section.Restore(property)` in the drawer's `Initialize` leaves the item open as it left the page. Parameter
+`toggle` draws a `bool` as a tick box on the bar, like the `Toggle` option of `[SectionGroup]` ;
+`toggleShuts` completely closes the item when the cell is turned off, like `ToggleShuts` .
 
-Phần tử dùng chung của mục:
+Shared elements of the item:
 
-- `Section.IconButton(rect, icon, tooltip)` là nút một icon cỡ `IconSize` (12), màu của nhãn,
-  sáng lên dưới chuột, icon nằm giữa `rect` tới từng pixel ở mọi tỉ lệ màn hình. Mọi nút icon của
-  trang vẽ bằng nó; nút có chữ (như nút sửa trong hộp báo) là nút thường của Unity.
-- `Section.Icon(rect, icon, lit)` vẽ icon như `IconButton` mà không có nút, cho icon chỉ để
-  nhìn hay kéo, như tay nắm của dòng.
-- `Section.CutLabel` là style nhãn một dòng, hẹp hơn chữ thì cắt bằng "…" như nhãn của
-  Unity: cho chữ trên dòng tự đặt, vì `GUI.Label` không kèm style thì xuống dòng, tràn khỏi
-  dòng. `CalcSize` của nó chỉ ra phần padding; đo chữ bằng `EditorStyles.label`.
-- `Section.TextField(rect, text, icon, tooltip, shown, out clicked)` là ô chữ có một nút icon
-  nằm trong đầu phải ô, như nút xóa của ô tìm: cho việc làm trên chữ của ô, như trả về chữ mặc
-  định (câu hỏi tracking của trang Consent). Nút hiện khi `shown`, chữ chừa chỗ cho nó; chuột trên
-  nút là mũi tên; bấm nút thì ô thôi gõ và `clicked` là `true`.
+- `Section.IconButton(rect, icon, tooltip)` is an icon button of size `IconSize` (12), label color,
+  lights up under the mouse, the icon is located between `rect` to each pixel at all screen ratios. All icon buttons of
+  pages drawn with it; Buttons with text (like the edit button in a notification box) are regular Unity buttons.
+- `Section.Icon(rect, icon, lit)` draws icons like `IconButton` without buttons, for icons only
+  look or pull, like the handle of a line.
+- `Section.CutLabel` is a one-line label style, narrower than the text, cut with "..." like a label
+  Unity: let the text on the line be set automatically, because `GUI.Label` does not include a style, it will wrap and overflow
+  current.  Its `CalcSize` indicates padding; Measure letters with `EditorStyles.label`.
+- `Section.TextField(rect, text, icon, tooltip, shown, out clicked)` is a crossword with an icon button
+  located at the right end of the cell, like the delete button of a search box: for working on the cell's text, such as returning the default text
+  determination (tracking question of the Consent page). The button appears as `shown` , the text leaves room for it; mouse on
+  button is an arrow; Press the button and the box stops typing and `clicked` is `true`.
 
-Dev đặt control riêng trên dòng dùng `RowContent`, `RowButton` và `RowHandle`
-để cùng lưới với control của mục; tránh chép các kích thước của `Section` vào drawer.
-Dev tự vẽ phần gập dưới dòng luôn ghép `BeginFade` với `EndFade`, kể cả khi body
-không được vẽ trong frame đó.
+Dev sets separate controls on lines using `RowContent` , `RowButton` and `RowHandle`
+set the same grid as the item's control; Avoid copying the dimensions of `Section` into the drawer.
+Dev drew the folding part himself under the line, always pairing `BeginFade` with `EndFade`, even when the body
+cannot be drawn in that frame.
 
-Chiều cao xin từ layout luôn là số point nguyên, như control của Unity: layout của Unity đặt mỗi
-phần tử ở point nguyên, nên chiều cao lẻ làm khoảng cách giữa các mục lúc 1, lúc 2, lúc 3 point.
-Căn theo pixel chỉ làm lúc vẽ (`PixelUtils`).
+The height requested from the layout is always an integer number of points, as Unity's control: Unity's layout sets each
+The element is at integer point, so the odd height causes the distance between items to be at 1, at 2, at 3 points.
+Aligning to pixels is only done when drawing (`PixelUtils`).
 
 ### SectionRows
 
-Các dòng của một danh sách trong mục `padded: false`, cho danh sách vẽ bằng code (danh sách
-field thì dùng `[SectionList]`, nó vẽ bằng chính `SectionRows`). Dòng sọc xen kẽ như list của
-Odin, không sáng lên dưới chuột; mục nằm trong một dòng giữ nền riêng, sọc của dòng chừa nó ra.
-`Shaded = false` bỏ sọc, cho dòng mà mỗi dòng là một mục riêng.
-`isSelected` tô dòng được chọn bằng màu dòng được chọn của Unity; `select` nhận cú nhấn mà control
-trong dòng không nhận, kèm phím bổ trợ (Ctrl, Cmd, Shift), để người gọi tự giữ lựa chọn nhiều dòng.
-Danh sách rỗng hiện một câu gợi ý. Dòng đổi chỗ được có tay nắm ở đầu trái, dòng xóa được có × ở đầu phải; hai ô vuông
-bằng nhau, đối xứng qua giữa thanh, ngang dòng đầu của phần tử. Kéo tay nắm thì phần tử theo
-chuột, các phần tử khác trượt sang để mở chỗ nó sẽ rơi vào. Danh sách có `takes` và `drop` mở
-chỗ như vậy cho object kéo từ ngoài vào, trừ khi con trỏ nằm trên phần nội dung của một phần tử:
-chỗ đó là của field trong phần tử.
+The lines of a list in entry `padded: false` , for the code-drawn list (list
+field, use `[SectionList]` , it is drawn using `SectionRows` itself). Alternating stripes like the list of
+Odin, does not light up under the mouse; Items within a line keep their own background, the line's stripe leaves it alone.
+`Shaded = false` removes stripes, giving lines where each line is a separate item.
+`isSelected` fills the selected line with Unity's selected line color;  `select` receives the click and controls
+in the line not received, with modifier keys (Ctrl, Cmd, Shift), so that the caller can keep multiple line selections.
+The empty list displays a suggested sentence. The replaceable line has a handle at the left end, the erasable line has × at the right end; two squares
+equal, symmetrical across the middle of the bar, across the first line of the element. Pull the handle and the element follows
+mouse, other elements slide to open where it will fall. The listing has `takes` and `drop` open
+such a place for objects to be pulled in from the outside, unless the cursor is over the content of an element:
+That place is the field in the element.
 
 ```csharp
 private readonly SectionRows rows = new();
@@ -350,104 +350,105 @@ using (var section = new Section("Parameters", buttons: 1, padded: false)) {
 }
 ```
 
-Lượt kéo kết thúc ở view khác thì view này không nhận thêm sự kiện kéo nào.
-`SectionRows.HasDragEnded(type)` cho biết sự kiện đang xử lý báo lượt kéo đã xong (chuột di chuyển,
-bấm, nhả, rời cửa sổ, hay một lần vẽ khi không còn kéo object nào): chỗ nào tự sáng lên cho object
-kéo vào thì dùng nó để tắt.
+If the drag ends in another view, this view will not receive any more drag events.
+`SectionRows.HasDragEnded(type)` indicates that the event being processed indicates that the drag is completed (mouse moves,
+click, release, leave the window, or once draw when there is no longer an object to drag): somewhere that automatically lights up the object
+Pull it in and use it to turn it off.
 
-Đổi chỗ và xóa chạy sau khi danh sách vẽ xong, nên phần tử không đổi giữa chừng. Mỗi danh sách
-vẽ cần một `SectionRows` riêng, vì nó giữ thao tác kéo qua các event.
+Swap and delete run after the list is finished drawing, so elements don't change midway. Every listing
+draw needs a separate `SectionRows`, because it holds the drag over events.
 
 `SectionRows.AddButton(section, slot, what, choices, add)` là nút + trên thanh: `choices` là
-`null` thì bấm là thêm; có `choices` thì mở cửa sổ chọn (có ô tìm khi hơn 12 lựa chọn); hết lựa
-chọn thì nút mờ, tooltip nói mọi `what` đã có trong danh sách.
+Click to add `null`; If there is `choices`, open the selection window (there is a search box when there are more than 12 options); out of options
+When selected, the button is dimmed, the tooltip says all `what` are already in the list.
 
 ### SectionTabs
 
-Tab ngang trong một mục `padded: false`, như tab nền tảng ở trang Player: tab đang chọn cùng
-màu nền với mục, tab khác tối hơn. Đổi tab thì trang trượt ngang, chiều cao chuyển dần.
+Horizontal tabs in an item `padded: false` , such as the platform tab on the Player page: the currently selected tab
+The background color of other items and tabs is darker. Changing tabs causes the page to slide horizontally and the height gradually changes.
 
 ```csharp
 tabs ??= new SectionTabs(new[] { "Editor", "Android", "iOS" }, 0);
 tabs.Draw(page => DrawPlatform(page));
 ```
 
-## Vẽ theo pixel: PixelUtils
+## Drawing in pixels: PixelUtils
 
-- `PixelUtils.Snap(rect)` đặt cạnh của rect lên lưới pixel của màn hình, nên hai rect kề nhau
-  không hở cũng không đè một pixel ở 125%, 150%; `PixelUtils.Pixel` là một pixel tính bằng point,
-  bề dày của nét mảnh.
+- `PixelUtils.Snap(rect)` places the edge of the rect on the screen's pixel grid, so the two rects are adjacent
+  neither open nor overlap a pixel at 125%, 150%;  `PixelUtils.Pixel` is a pixel in points,
+  thickness of thin lines.
 
-## Alt+click cho mục dùng SessionState
+## Alt+click for the SessionState item
 
-Dev vẽ foldout tự quản lý dùng `Section.Foldout(..., onFold: (open, alt) => { ... })`.
-Callback chạy khi thanh đổi trạng thái; `alt` yêu cầu dev truyền `open` tới mọi con,
-kể cả PropertyTree riêng. Mục không có con không cần callback. Foldout nhận
-`InspectorProperty` tiếp tục dùng trạng thái và global drawer của Odin.
+Dev draws self-managed foldout using `Section.Foldout(..., onFold: (open, alt) => { ... })`.
+Callback runs when the bar changes state;  `alt` tells the dev to transmit `open` to all children,
+including private PropertyTree. Items without children do not need a callback. Foldout received
+`InspectorProperty` continues to use Odin's status and global drawer.
 
-## Refactor enum được sinh
+## Refactor enum is generated
 
-Dev gọi `CodeRename.Preview(typeof(T), renames)` trước khi sinh lại T, hiển thị
-`plan.Paths`, rồi cung cấp nút Refactor riêng gọi `CodeRename.Apply(plan)`. Helper
-chỉ ghi script trong Assets và package embedded; string, comment thông thường và
-kiểu khác cùng tên không đổi. Preview so identity của symbol Roslyn trên mọi tên,
-kể cả `using static`, alias, generic/nested, `nameof`, argument của attribute và
-XML `cref`. Alias giữ tên riêng; tham chiếu tới member đích của alias vẫn được đổi.
-Dev chọn enum lồng trong generic type đã đóng sẽ đổi member trên mọi construction
-của cùng định nghĩa enum. Dev đổi source sau preview phải lấy preview mới. Helper hợp nhất ngữ
-cảnh Editor, Player và script bị loại khỏi assembly hiện tại; mọi tổ hợp điều kiện
-trong file có tối đa 10 symbol đều được kiểm. Preview từ chối binding không resolve. Lỗi compiler/tool được báo lên caller, không thay bằng regex.
+Dev calls `CodeRename.Preview(typeof(T), renames)` before regenerating T, shown
+`plan.Paths` , then provide a separate Refactor node called `CodeRename.Apply(plan)` . Helper
+only write scripts in Assets and embedded packages; string, regular comment and
+Other types with the same name remain unchanged. Preview the identity of the Roslyn symbol on all names,
+including `using static` , alias, generic/nested, `nameof` , attribute arguments and
+XML `cref` . Alias ​​keeps its own name; The reference to the target member of the alias remains unchanged.
+The developer chooses an enum nested within a closed generic type that will change the member on every construction
+of the same enum definition. Dev changes source after preview and must get new preview. Language unification helper
+Editor, Player and script scenes are removed from the current assembly; any combination of conditions
+There are a maximum of 10 symbols in the file that are all checked. Preview refuses binding and does not resolve. Compiler/tool ​​error reported to caller, not replaced by regex.
 
-Dev gọi Preview thấy thanh tiến trình có nút Cancel trong Editor. Hủy kết thúc và
-thu hồi tiến trình trước khi báo `OperationCanceledException`; Preview không ghi
-script dự án. Batchmode không mở thanh tiến trình. Compiler và scanner tiếp tục
-chạy không giới hạn tổng thời gian khi CPU time hoặc stdout/stderr còn tăng;
-scanner phát output tại mốc assembly, context và script thực sự được xử lý.
+Dev calls Preview and sees a progress bar with a Cancel button in the Editor. Cancel end and
+revoke process before reporting `OperationCanceledException` ; Preview does not record
+project scripts. Batchmode does not open the progress bar. Compiler and scanner continue
+run for unlimited total time as long as CPU time or stdout/stderr increases;
+scanner generates output at the point where the assembly, context, and script are actually processed.
 
-Dev gọi Preview xử lý `TimeoutException` khi tiến trình không có cả CPU lẫn output
-tiến triển suốt 300 giây. Thông báo nêu PID, thời gian và output cuối. Nếu không
-thể kết thúc tiến trình, `InvalidOperationException.InnerException` chứa lỗi gốc.
-Tiến trình tự thoát ở biên kiểm tra trả exit code và output thật.
+Dev calls Preview to process `TimeoutException` when the process has neither CPU nor output
+progresses over 300 seconds. The message states the PID, time and final output. If not
+can terminate the process, `InvalidOperationException.InnerException` contains the original error.
+The process exits at the checking boundary, returning the actual exit code and output.
 
-Người bảo trì coi 300 giây là chính sách phát hiện không hoạt động, không phải
-khẳng định mọi deadlock đều được nhận ra: tiến trình quay CPU vô hạn cần người
-dùng Cancel. Số này lấy bốn lần mẫu cold-read 72,15 giây đã đo ngày 07/12/2026
-(288,6 giây, làm tròn lên 300), để một lần paging/I/O chậm không bị coi ngay là
-treo. Mỗi tín hiệu CPU hoặc output làm mới toàn bộ khoảng im lặng. Đây là lựa
-chọn kỹ thuật dựa trên mẫu đo của dự án, không phải timeout do Unity quy định.
+The maintainer considers 300 seconds an inactivity detection policy, which it is not
+confirms that every deadlock is recognized: infinite CPU spinning requires people
+Use Cancel. This number is four times the 72.15 second cold-read sample measured on December 7, 2026.
+(288.6 seconds, rounded up to 300), so that one slow paging/I/O is not immediately considered a
+hang. Each CPU signal or output refreshes the entire silence. This is the choice
+Choose techniques based on the project's measurements, not timeouts specified by Unity.
 API [CPU time](https://learn.microsoft.com/dotnet/api/system.diagnostics.process.totalprocessortime),
 [Refresh](https://learn.microsoft.com/dotnet/api/system.diagnostics.process.refresh),
 [drain output sau exit](https://learn.microsoft.com/dotnet/api/system.diagnostics.process.waitforexit)
-và [Cancel của Editor](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/EditorUtility.DisplayCancelableProgressBar.html)
-được dùng trực tiếp.
+and [Cancel by Editor]( https://docs.unity3d.com/6000.0/Documentation/ScriptReference/EditorUtility.DisplayCancelableProgressBar.html )
+used directly.
 
 
-Dev dùng `plan.Renames` để đối chiếu catalog trước Refactor. `Apply(plan)` kiểm bytes và tập script Assets/embedded đầy đủ, khôi phục các file đã ghi nếu lỗi. Dev cần đảo pending refactor qua reload gọi `Apply(plan, inversePath)`, rồi `Revert(inversePath, reverseRenames)` hoặc `Accept(inversePath)` sau khi Apply catalog thành công. Inverse từ chối bất kỳ script nào đổi sau refactor.
+Dev uses `plan.Renames` to compare catalogs before Refactor.  `Apply(plan)` checks bytes and full Assets/embedded script set, restores recorded files if errors occur. Dev needs to reverse the pending refactor through reload calling `Apply(plan, inversePath)` , then `Revert(inversePath, reverseRenames)` or `Accept(inversePath)` after successfully applying the catalog. Inverse rejects any scripts changed after refactoring.
 
 
-| Lỗi khi người viết tool refactor | Hành vi của CodeRename |
+| Error when tool writer refactor | CodeRename | behavior
 |---|---|
-| Binding không resolve, xung đột identity giữa nhánh hoặc hơn 10 symbol điều kiện trong file | Preview báo lỗi, không ghi source |
-| Tập script hoặc bất kỳ bytes nào đổi sau Preview | Apply báo preview stale trước khi ghi |
-| Target read-only | Apply báo IOException trước khi ghi |
-| Ghi source hoặc lưu inverse thất bại | Apply khôi phục bytes và báo AggregateException; lỗi khôi phục kèm đường dẫn |
-| Inverse sai rename pairs hoặc script đã đổi | Revert từ chối trước khi ghi; inverse còn để người viết tool xử lý |
+| Binding does not resolve, identity conflict between branches or more than 10 conditional symbols in file | Preview reports an error, source | is not recorded
+| The script or any bytes changed after Preview | Apply says preview stale before recording |
+| Target read-only | Apply reports IOException before writing |
+| Record source or save inverse failed | Apply restores bytes and reports AggregateException; recovery error with path |
+| Inverse wrong rename pairs or changed script | Revert refusal before recording; inverse also leaves it up to the tool writer to handle |
 
-Người bảo trì dùng một compiler runner tại `CodeRename~/Rename.cs` cho mọi pack. Runner chỉ dựng semantic compilation nếu metadata cho biết input chứa hoặc tham chiếu đúng assembly đích (không đoán theo tên file DLL). Các file cùng define set dùng chung compilation; metadata và nội dung source được đọc chung trong một lần Preview. Các tối ưu này giữ kiểm symbol/alias/generic/cref và union nhánh điều kiện; chúng không thay semantic bằng phép thay chuỗi.
-
-
-Dev refactor key trùng tên nhóm overload trong `nameof` nhận phân tích toàn bộ candidate: chỉ sửa khi mọi candidate cùng là member đích, giữ nguyên khi mọi candidate không liên quan, và từ chối nhóm trộn lẫn hoặc binding khác nhau giữa các nhánh conditional. Binding chưa resolve hoặc mơ hồ vẫn chặn Preview.
+The maintainer uses a compiler runner at `CodeRename~/Rename.cs` for every pack. The Runner only builds semantic compilation if the metadata indicates that the input contains or references the correct target assembly (not guessing by the DLL file name). Files with the same define set share the same compilation; metadata and source content are read together in one Preview. These optimizations keep the symbol/alias/generic/cref check and the conditional branch union; they do not replace semantics with string substitution.
 
 
-Người bảo trì scanner dùng `AssemblyMetadata.CreateFromFile(...).GetReference(...)`
-để chia sẻ metadata theo file trong mỗi lần chạy. Roslyn giữ metadata dựa trên file
-thay vì sao chép toàn bộ PE (IL/resources) của từng DLL; tiến trình kết thúc trước
-khi Preview trả về nên khóa file được giải phóng trước khi dev áp dụng refactor.
-Xem [mã nguồn Roslyn](https://github.com/dotnet/roslyn/blob/main/src/Compilers/Core/Portable/MetadataReference/MetadataReference.cs).
+Dev refactors the key with the same overload group name in `nameof` to receive analysis of all candidates: fix only when all candidates are the same target member, keep unchanged when all candidates are unrelated, and refuse mixed groups or different bindings between conditional branches. Unresolved or ambiguous bindings still block Preview.
 
-Người bảo trì chạy test trên project mới theo hai bước batchmode có timeout riêng:
-import/compile bằng `-batchmode -nographics -quit`, lưu log và exit code; sau khi
-bước chuẩn bị thành công mới chạy suite EditMode hoặc PlayMode với đầy đủ thời hạn
-của suite. Test cần graphics chạy qua HiddenDesk với `-force-d3d11`. Mỗi lượt giữ
-receipt riêng; lượt bị ngắt hoặc không có XML hoàn tất cần được điều tra trước khi
-nghiệm thu.
+
+The scanner maintainer uses `AssemblyMetadata.CreateFromFile(...).GetReference(...)`
+to share metadata by file during each run. Roslyn keeps file-based metadata
+instead of copying the entire PE (IL/resources) of each DLL; The process finishes first
+When Preview returns, the file lock is released before the developer applies the refactor.
+See [Roslyn source code]( https://github.com/dotnet/roslyn/blob/main/src/Compilers/Core/Portable/MetadataReference/MetadataReference.cs ).
+
+Maintainers run tests on new projects in two batchmode steps with their own timeouts:
+import/compile with `-batchmode -nographics -quit` , save log and exit code; after
+The first step is to successfully run the EditMode or PlayMode suite for the full duration
+of suites. Test needs graphics to run through HiddenDesk with `-force-d3d11` . Every hold
+separate receipt; A broken turn or no completed XML should be investigated first
+acceptance.
+

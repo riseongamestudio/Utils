@@ -1,81 +1,81 @@
-# Lịch sử thay đổi
+# Change history
 
-Mọi thay đổi đáng kể của `com.riseon.utils.network` được ghi ở đây. Định dạng
-theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo
-[Semantic Versioning](https://semver.org/lang/vi/).
+Any significant changes to `com.riseon.utils.network` are noted here. Format
+according to [Keep a Changelog]( https://keepachangelog.com/vi/1.1.0/ ), numbered accordingly
+[Semantic Versioning]( https://semver.org/lang/vi/ ).
 
 ## [Unreleased]
 
 ## [2.0.3] - 2026-12-03
 
-### Bảo trì
+### Maintenance
 
-- Người bảo trì dùng local const `TransmitTimestampOffset` theo PascalCase; giá trị, giao thức NTP và API giữ nguyên.
+- Maintainer uses local const `TransmitTimestampOffset` according to PascalCase; values, NTP protocol and API remain the same.
 
 ## [2.0.2] - 2026-12-03
 
-### Đồng bộ chung
+### General synchronization
 
-- Người bảo trì dùng launcher, checklist và workflow lint/release cùng revision UPM có kiểm SHA/digest. Dev chạy `python tools/riseon.py check` theo CONTRIBUTING; repo nguồn giữ tooling ngoài archive package.
+- Maintainers use the launcher, checklist and lint/release workflow along with UPM revisions with SHA/digest checks. Dev runs `python tools/riseon.py check` under CONTRIBUTING; The source repo holds tooling outside the archive package.
 
-- Người dùng tra repository nguồn từ metadata package và cài đúng version của manifest trong ví dụ README. Người bảo trì kiểm bytes C# trong worktree, Git blob và archive trước khi phát hành; version giữ nguyên tới bước phát hành.
+- Users look up the source repository from the metadata package and install the correct version of the manifest in the README example. Maintainers check C# bytes in worktree, Git blob and archive before release; version remains the same until release.
 
-### Bảo trì
+### Maintenance
 
-- Người bảo trì xuất tarball từ thư mục con vẫn giữ định dạng source nhờ attributes của từng package; link tài liệu giữa các package dùng URL độc lập.
+- Maintainers exporting tarballs from subfolders still retain source format thanks to each package's attributes; Document links between packages use independent URLs.
 
-- Người bảo trì nhận metadata repository đúng thư mục và source C# có BOM, CRLF, không newline cuối; tài liệu cài đặt dùng phiên bản trong manifest.
+- Maintainer receives metadata repository in correct directory and C# source with BOM, CRLF, no last newline; The installation documentation uses the version in the manifest.
 
-### Sửa
+### Edit
 
-- Caller hủy NetworkTime trong DNS/socket sẽ nhận OperationCanceledException; socket đang chờ được đóng.
-- Caller chỉ nhận giờ NTP từ stratum 1–15; lỗi attempt giữ nguyên stratum bị từ chối.
-- Caller được hướng dẫn đúng exception khi timeout Connectivity không hợp lệ.
+- Caller canceling NetworkTime in DNS/socket will receive OperationCanceledException; socket is waiting to be closed.
+- Caller only receives NTP hours from stratum 1–15; error attempt to keep stratum intact was rejected.
+- Caller is instructed to correct exception when Connectivity timeout is invalid.
 
 ## [2.0.1] - 2026-11-20
 
-### Đổi
+### Change
 
-- Cần Unity 6000.3, bản đang dùng để phát triển: `package.json` ghi `unity`, nên Package
-  Manager không cài pack vào project Unity cũ hơn.
+- Need Unity 6000.3, the version being used for development: `package.json` is written as `unity` , so Package
+  Manager does not install packs into older Unity projects.
 
 ## [2.0.0] - 2026-11-20
 
-### Đổi
+### Change
 
-- Cần Odin Inspector như mọi pack RiseOn: mọi assembly chỉ compile khi có
-  `ODIN_INSPECTOR`, thiếu Odin thì project báo một lỗi từ
-  `RiseOn.Utils.Network.Requirements`. Pack không dùng Odin; luật chung để mọi
-  pack cài đặt như nhau.
+- Needs Odin Inspector like all RiseOn packs: all assemblies only compile when available
+   `ODIN_INSPECTOR` , if Odin is missing, the project reports a word error
+   `RiseOn.Utils.Network.Requirements` . Pack does not use Odin; general law to all
+  pack installs the same.
 
 ## [1.0.2] - 2026-10-14
 
-### Đổi
+### Change
 
-- Tên hiển thị trong Package Manager thành `RiseOn Utils Network`, để khỏi lẫn với package khác cũng tên `Utils`.
+- The name displayed in Package Manager is `RiseOn Utils Network`, to avoid confusion with another package also named `Utils`.
 
 ## [1.0.1] - 2026-09-23
 
-### Thêm
+### More
 
-- Hỗ trợ WebGL cho `NetworkTime.NowAsync` và `Connectivity.HasNetworkAsync`: đi qua
-  `UnityWebRequest` tới các endpoint cho phép trình duyệt đọc (`cdn-cgi/trace` của
-  Cloudflare, `timeapi.io`). Phụ thuộc thêm module `com.unity.modules.unitywebrequest`.
+- WebGL support for `NetworkTime.NowAsync` and `Connectivity.HasNetworkAsync`: passed
+   `UnityWebRequest` to endpoints that allow the browser to read (`cdn-cgi/trace`'s
+  Cloudflare, `timeapi.io` ). Additional dependency on module `com.unity.modules.unitywebrequest`.
 
-### Đổi
+### Change
 
-- Đổi tên `Connectivity.HasNetwork` thành `IsNetworkReachable`, `HasInternetAsync`
-  thành `HasNetworkAsync`.
-- Kiểm nền tảng lúc chạy thay cho `#if UNITY_WEBGL`, để Editor biên dịch mọi nhánh.
+- Rename `Connectivity.HasNetwork` to `IsNetworkReachable` , `HasInternetAsync` 
+  to `HasNetworkAsync` .
+- Check the platform at runtime instead of `#if UNITY_WEBGL` , so that Editor compiles all branches.
 
 ## [1.0.0] - 2026-09-23
 
-### Thêm
+### More
 
-- `NetworkTime.NowAsync`: giờ UTC từ NTP, dự phòng bằng header `Date` của HTTPS.
-  Thay cho `SerMoment.NowNetwork` của `com.riseon.serializables`, thêm phần mili
-  giây, qua được mốc tràn năm 2036 của NTP, hủy được bằng `CancellationToken`, và
-  request HTTP quá hạn bị hủy luôn thay vì chạy ngầm tiếp.
-- `Connectivity.HasNetwork`: máy có kết nối mạng nào không, không gửi request.
-- `Connectivity.HasInternetAsync`: có vào được internet thật không, nhận ra cả
-  wifi bắt đăng nhập.
+- `NetworkTime.NowAsync`: UTC time from NTP, backed up by HTTPS header `Date`.
+  In place of `SerMoment.NowNetwork` of `com.riseon.serializables` , add the milli part
+  seconds, past the 2036 NTP overflow milestone, destroyed by `CancellationToken` , and
+  Overdue HTTP requests are canceled instead of continuing in the background.
+- `Connectivity.HasNetwork`: Does the device have any network connection? No request sent.
+- `Connectivity.HasInternetAsync`: Can I really access the internet? Can I recognize it?
+  wifi requires login.

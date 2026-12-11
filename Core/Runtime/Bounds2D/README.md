@@ -1,8 +1,8 @@
-# Bounds2D
+#Bounds2D
 
 [← RiseOn.Utils](../../README.md)
 
-Dev dùng `Bounds2D` khi dữ liệu vùng chơi chỉ cần hai trục; việc chuyển sang `Bounds`
-đặt z về 0. Dev cần thể tích 3D phải giữ dữ liệu z riêng hoặc dùng `Bounds` trực tiếp.
+Dev uses `Bounds2D` when play area data only needs two axes; the switch to `Bounds` 
+set z to 0. Developers who need 3D volume must keep z data separately or use `Bounds` directly.
 
-Dev xem chữ ký và phép toán trong [Bounds2D.cs](Bounds2D.cs).
+Dev views signatures and operations in [Bounds2D.cs](Bounds2D.cs).

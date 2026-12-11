@@ -1,13 +1,13 @@
-# AllowGenerics
+﻿#AllowGenerics
 
 [← RiseOn.Utils](../../README.md)
 
-Ô chọn kiểu của Odin cho field `[SerializeReference]` không liệt kê lớp generic khi
-không suy ra được tham số từ kiểu của field. Ví dụ field kiểu `IShape` không bao giờ
-thấy `Tagged<T>`. Gắn `[AllowGenerics]` thì ô chọn có thêm các lớp đó, và chọn vào
-thì hỏi từng tham số mà field không quyết định.
+Odin's type selector for field `[SerializeReference]` does not list the generic class when
+Parameters cannot be inferred from the field's type. For example, field of type `IShape` is never
+see `Tagged<T>` . Attach `[AllowGenerics]`, the check box will have those layers added, and select them
+then ask each parameter that the field does not decide.
 
-```csharp
+ ```csharp
 public interface IShape { }
 
 [Serializable] public class Circle : IShape { }
@@ -16,92 +16,92 @@ public interface IShape { }
 public class Board : MonoBehaviour {
     [SerializeReference, AllowGenerics] private IShape shape;
 }
-```
+``` 
 
-Gắn ở **class hay interface** thì mọi field khai báo kiểu đó đều được, chỗ dùng không
-phải gắn gì:
+Attached to **class or interface**, any field declared in that type is fine, otherwise it is not used
+What to attach:
 
-```csharp
+ ```csharp
 [AllowGenerics]
 public interface IShape { }
-```
+``` 
 
-Áp cho field `[SerializeReference]` thường, giá trị trong `SerRef<T>` và từng phần tử
-của `ListSerRef<T>` hay của list có `[SerializeReference]`.
+Applies to normal field `[SerializeReference]`, value in `SerRef<T>` and each element
+of `ListSerRef<T>` or of the list with `[SerializeReference]`.
 
-## Trong Inspector
+## In Inspector
 
-Field vẫn do Odin vẽ, trông và dùng y như mọi field `[SerializeReference]`. Chỉ khi
-bấm nút mở ô chọn, ô chọn của Odin được thay bằng một
-[cửa sổ tìm kiếm](../../Editor/SearchWindow/README.md) dạng drop-down, cùng chỗ, cùng
-chiều ngang:
+The field is still drawn by Odin, looks and uses the same as any `[SerializeReference]` field. Only if
+Press the open checkbox button, Odin's checkbox is replaced by one
+[search window](../../Editor/SearchWindow/README.md) drop-down, same place, same
+horizontal:
 
-1. Trang đầu: những gì Odin vẫn đưa ra, cộng các lớp generic như `Tagged<T>`. Lớp
-   generic được suy tham số từ kiểu của field (xem [bên dưới](#suy-tham-số-từ-field)):
-   suy đủ thì hiện sẵn kiểu đã đóng, suy được một phần thì hiện tên kèm phần đã biết,
-   như `Tagged<int, TValue>`.
-2. Chọn một lớp generic còn thiếu tham số thì cửa sổ chuyển sang trang chọn tham số
-   còn thiếu đầu tiên, dòng tiêu đề ghi kiểu đang dựng: `Tagged<▢>   ·   T`.
-3. Tham số chọn vào lại là generic còn mở (`List<T>`) thì hỏi tiếp tham số của nó:
-   `Tagged<List<▢>>   ·   T`. Lồng sâu bao nhiêu cũng được.
-4. Đủ tham số thì tạo instance của kiểu đã đóng và gán vào field.
+1. Front page: what Odin still offers, plus generic classes like `Tagged<T>` . Class
+   generic derives parameters from the field type (see [below]):
+   A complete inference will display the closed type, if a partial inference will display the name with the known part,
+   like `Tagged<int, TValue>` .
+2. Select a generic class that is missing parameters and the window will switch to the parameter selection page
+   The first missing line is the type being built: `Tagged<▢>   ·   T`.
+3. If the selected parameter is generic and is open (`List<T>`), then ask for its parameters:
+    `Tagged<List<▢>>   ·   T` . The cage can be as deep as possible.
+4. If you have enough parameters, create an instance of the closed type and assign it to the field.
 
-Mục *Change Type* trong menu chuột phải là của Odin: nó mở ô chọn ngoài lượt vẽ của field, nên
-vẫn ra ô chọn gốc của Odin (không có lớp generic) và tạo instance mới. Đổi kiểu mà cần generic
-thì dùng nút mở ô chọn, hoặc [Replace Type](../../Editor/Tools/README.md#replace-type) nếu muốn giữ
-dữ liệu: trên field có `AllowGenerics`, ô chọn của Replace Type cũng có lớp generic.
+The *Change Type* item in the right-click menu is Odin's: it opens the selection outside of the field's drawing, so
+still bring up Odin's original selection box (no generic classes) and create a new instance. Change the type but need generic
+then use the button to open the selection box, or [Replace Type](../../Editor/Tools/README.md#replace-type) if you want to keep
+data: on the field with `AllowGenerics` , the Replace Type check box also has a generic class.
 
-Mọi trang nằm trong cùng một cửa sổ, chuyển trang không đóng mở lại. Kiểu được xếp vào
-thư mục theo `[TypeRegistryItem]` như ô chọn của Odin (đường dẫn và tên khai trong đó),
-kiểu không có attribute này thì theo namespace; hai kiểu trùng tên trong một thư mục thì
-kèm namespace. Trang tham số chỉ liệt kê kiểu thỏa ràng buộc C# của tham số (`class`,
-`struct`, `new()`, kiểu gốc). Ràng buộc nối các tham số với nhau được kiểm khi đã đủ tham
-số; không thỏa thì báo lỗi, không tạo.
+Every page is in the same window, page switching does not open or close again. Type is classified
+folder according to `[TypeRegistryItem]` as Odin's checkbox (path and name in it),
+Types without this attribute follow namespace; two types with the same name in one directory
+with namespace. The parameter page only lists the type that satisfies the parameter's C# constraint ( `class` ,
+ `struct`, `new()`, original model). The constraint that connects the parameters together is checked when there are enough parameters
+number; If not satisfied, report an error and do not create.
 
-Kiểu bị ẩn trong cài đặt *Type Selector* của Odin vẫn hiện, vì Odin không mở cách đọc cài
-đặt đó ra ngoài.
+Types hidden in Odin's *Type Selector* settings are still visible, because Odin does not open the settings
+put that out there.
 
-## Suy tham số từ field
+## Infer parameters from field
 
-Field kiểu generic đã đóng, như `IConverter<string, int>`, quyết định một phần hay toàn bộ
-tham số của lớp chọn vào. Trên field có `AllowGenerics`, ô chọn tự suy các tham số đó,
-thay cho cách Odin tự làm:
+A closed generic field, like `IConverter<string, int>` , determines whether it is partial or complete
+parameters of the selected class. On the field with `AllowGenerics` , the check box automatically deduces those parameters,
+instead of what Odin does itself:
 
-- **Theo đúng vị trí trong khai báo**, không theo thứ tự tham số. `Parse<T, TFormat> :
-  IConverter<string, T>` cho field `IConverter<string, int>` ra `T = int`, còn `TFormat`
-  để hỏi. Odin ghép theo thứ tự nên ở đây sẽ ghép nhầm `TFormat = int`.
-- **Qua variance**: lớp cài `IConverter<object, T>` vào được field
-  `IConverter<string, int>` khi tham số đầu của interface là `in`. Odin bỏ sót những lớp
-  này.
-- Lớp mâu thuẫn với field (cài `IConverter<int, T>` cho field `IConverter<string, int>`)
-  không hiện.
+- **In the correct position in the declaration**, not in parameter order.  `Parse<T, TFormat> :
+  IConverter<string, T>` gives field `IConverter<string, int>` output `T = int`, and `TFormat` 
+  to ask. Odin pairs in order, so here it will be mistakenly paired with `TFormat = int`.
+- **Through variance**: the class can install `IConverter<object, T>` into the field
+   `IConverter<string, int>` when the first parameter of the interface is `in` . Odin missed the layers
+  hey.
+- Class conflicts with field (set `IConverter<int, T>` for field `IConverter<string, int>`)
+  not shown.
 
-Field không có `AllowGenerics` thì danh sách giữ nguyên như của Odin.
+Field does not have `AllowGenerics`, the list remains the same as Odin's.
 
-## Làm xám kiểu không dùng được
+## Graying out the style cannot be used
 
-Viết `GetDisabledReason` để chỉ ra kiểu nào, dù hợp với field, vẫn không nên chọn. Trả
-lý do thì kiểu đó hiện màu xám kèm lý do trong ngoặc, và bấm vào không có tác dụng; trả
-`null` là chọn được.
+Write `GetDisabledReason` to indicate which type, even if suitable for the field, should not be selected. Pay
+reason, that type appears in gray with the reason in brackets, and clicking on it has no effect; pay
+ `null` is the choice.
 
-```csharp
+ ```csharp
 internal sealed class AllowFormattedAttribute : AllowGenericsAttribute {
     public override string GetDisabledReason(Type type) {
         return Formatter.Has(type) ? null : "no formatter";
     }
 }
-```
+``` 
 
-Hàm nhận kiểu đã đóng: kiểu ở trang đầu, hoặc kiểu vừa dựng xong sau khi chọn đủ tham
-số. Kiểu dựng xong mà bị chặn thì báo lỗi kèm lý do, không gán.
+The function receives a closed style: the style on the first page, or the style that has just been built after selecting enough parameters
+number. If a type is blocked after being built, it will report an error with a reason, it will not be assigned.
 
-## Lọc tham số
+## Filter parameters
 
-Kế thừa `AllowGenericsAttribute` và viết `Accepts` để thu hẹp những gì được điền vào
-tham số của lớp generic chọn thẳng vào field. Tham số của generic lồng bên trong chỉ
-lọc theo ràng buộc C# của chính nó.
+Inherit `AllowGenericsAttribute` and write `Accepts` to narrow down what is filled in
+The generic class parameter selects directly into the field. The generic's parameter is nested inside the index
+filter by its own C# binding.
 
-```csharp
+ ```csharp
 // Only object types, since the shape is dragged in as an object reference.
 internal sealed class AllowObjectTagsAttribute : AllowGenericsAttribute {
     public override bool Accepts(Type parameter, Type argument) {
@@ -111,13 +111,14 @@ internal sealed class AllowObjectTagsAttribute : AllowGenericsAttribute {
 
 [AllowObjectTags]
 public interface IShape { }
-```
+``` 
 
-- `parameter` là chính tham số kiểu (`T`), nên biết được nó thuộc lớp nào và ở vị trí
-  nào.
-- `argument` có thể là một định nghĩa generic còn mở; trả `false` thì không cho lồng.
-- Hàm chạy trong Editor nhưng lớp nằm ở runtime: dùng reflection thường, không dùng API
-  của `UnityEditor`.
+- `parameter` is the type parameter itself (`T`), so you know what class it belongs to and where it is located.
+  come on.
+- `argument` may be an open generic definition; If you pay `false`, the cage will not be given.
+- The function runs in the Editor but the class is in the runtime: use regular reflection, not the API
+  by `UnityEditor` .
 
-Cần Odin Inspector; drawer và ô chọn nằm ở `Editor/AllowGenerics`. Đổi kiểu một giá
-trị đã có mà giữ dữ liệu thì dùng [Replace Type](../../Editor/Tools/README.md#replace-type).
+Need Odin Inspector; drawer and selection box are located at `Editor/AllowGenerics` . Change style for one price
+If an existing value holds data, use [Replace Type](../../Editor/Tools/README.md#replace-type).
+

@@ -2,60 +2,60 @@
 
 [← RiseOn.Utils](../../README.md)
 
-Dừng game trong Editor ở đúng lúc máy thật dừng Unity: khi hiện quảng cáo toàn màn
-hình, hay popup ATT của iOS. Trên máy, hệ điều hành hay SDK dừng cả vòng lặp của Unity;
-trong Editor không ai làm việc đó, nên các pack gọi `IEditorPauseHandler`.
+Stop the game in Editor at the exact moment Unity stops: when a full-screen ad appears
+image, or iOS ATT popup. On the machine, the operating system or SDK stops the entire Unity loop;
+In the Editor no one does that, so the packs are called `IEditorPauseHandler` .
 
-## Pack gọi
+## Pack called
 
-```csharp
-IEditorPauseHandler.Pause();    // thứ làm máy dừng game vừa hiện
-IEditorPauseHandler.Resume();   // nó đã đóng
-```
+ ```csharp
+IEditorPauseHandler.Pause();    // the thing that stopped the game just appeared
+IEditorPauseHandler.Resume();   // it is closed
+``` 
 
-- Mỗi `Pause()` đi kèm một `Resume()`. Lời gọi lồng nhau được đếm: game dừng ở
-  `Pause()` đầu tiên và chạy lại ở `Resume()` cuối cùng, như khi popup ATT bật lên
-  lúc quảng cáo đang hiện.
-- Ngoài Editor hai hàm không làm gì, vì máy tự dừng. Các pack RiseOn (xem danh sách
-  dưới) chỉ gọi trong Editor, nên lời gọi tới được ngoài Editor là của game: hàm in một warning, một lần
-  mỗi lần chạy.
-- Chỉ gọi từ thread của Unity.
+- Each `Pause()` comes with a `Resume()`. Nested calls are counted: the game stops at
+   first `Pause()` and run again at last `Resume()`, as when the ATT popup pops up
+  while the ad is showing.
+- Besides the Editor, the two functions do nothing, because the machine stops automatically. RiseOn packs (see list
+  below) is only called in the Editor, so calls that reach outside the Editor are from the game: the function prints a warning, once
+  every run.
+- Only call from Unity thread.
 
-Pack đang gọi: `com.riseon.ads` (chuỗi quảng cáo toàn màn hình) và `com.riseon.consent`
-(popup ATT giả trong Editor).
+Pack calling: `com.riseon.ads` (full-screen ad sequence) and `com.riseon.consent` 
+(fake ATT popup in Editor).
 
-## Game tự định nghĩa cách dừng
+## The game defines how to stop
 
-Game không có lớp riêng thì `Pause()` đưa `Time.timeScale` về 0 và dừng âm thanh
-(`AudioListener.pause`), `Resume()` trả lại như cũ. Game mà "dừng" còn là việc khác,
-ví dụ đồng hồ tự đếm bằng thời gian thật, thì viết một lớp cài `IEditorPauseHandler`:
+If the game doesn't have its own layer, `Pause()` returns `Time.timeScale` to 0 and stops the sound.
+( `AudioListener.pause` ), `Resume()` returned as before. A game that "stops" is another matter,
+For example, if the clock automatically counts with real time, then write a class that implements `IEditorPauseHandler`:
 
-```csharp
+ ```csharp
 public sealed class GameEditorPauseHandler : IEditorPauseHandler {
     void IEditorPauseHandler.OnPause()  => GameClock.Frozen = true;
     void IEditorPauseHandler.OnResume() => GameClock.Frozen = false;
 }
-```
+``` 
 
-- `OnPause` và `OnResume` là `protected`, nên lớp cài chúng tường minh và chỉ
-  `IEditorPauseHandler` gọi được. Lớp không cần `partial`, và phải là `class`: generator
-  chỉ tìm `class`, một `record` hay `struct` cài interface này bị bỏ qua.
-- Source generator của pack tìm lớp này và sinh code đăng ký nó khi vào Play, chỉ trong
-  Editor. Không cần gọi gì thêm.
-- Lớp của game thay hẳn cách mặc định: muốn vẫn có `timeScale` về 0 thì tự làm trong
-  `OnPause`.
-- Lớp được compile cả vào bản build nhưng trên máy không ai tạo nó. Lớp dùng API của
-  `UnityEditor` thì bọc cả lớp trong `#if UNITY_EDITOR`, không thì build player lỗi
-  compile.
+- `OnPause` and `OnResume` are `protected`, so the class installs them explicitly and only
+   `IEditorPauseHandler` can call. The class does not need to be `partial` , and should be `class` : generator
+  only search for `class` , a `record` or `struct` setting this interface is ignored.
+- The source generator of the pack finds this class and generates code to register it when entering Play, only in
+  Editor. No need to call anything else.
+- The game's class completely replaces the default method: if you want to still have `timeScale` set to 0, do it yourself in
+   `OnPause` .
+- The class is compiled into the build, but no one creates it on the computer. The class uses API's
+   `UnityEditor` should be wrapped in `#if UNITY_EDITOR`, otherwise the player build will fail.
+  compile.compile.
 
-Analyzer báo lỗi compile khi:
+Analyzer reports a compile error when:
 
-| Mã | Khi nào |
+| Code | When |
 |---|---|
-| `RISEONUTILS001` | Lớp cài `IEditorPauseHandler` mà pack không tạo được: abstract, generic, lồng trong lớp khác, hay không có constructor không tham số truy cập được từ lớp cùng assembly: `public`, `internal` hoặc `protected internal` |
-| `RISEONUTILS002` | Có hơn một lớp cài `IEditorPauseHandler`, trong cùng assembly hoặc assembly được tham chiếu |
-| `RISEONUTILS003` | Một interface kế thừa `IEditorPauseHandler` |
+|  `RISEONUTILS001` | Classes that install `IEditorPauseHandler` that cannot be created by pack: abstract, generic, nested in another class, or do not have a parameterless constructor accessible from a class in the same assembly: `public` , `internal` or `protected internal` |
+|  `RISEONUTILS002` | There is more than one class implementing `IEditorPauseHandler` , in the same assembly or referenced assembly |
+|  `RISEONUTILS003` | A legacy interface `IEditorPauseHandler` |
 
-Dev có handler trong các assembly độc lập phải giữ đúng một handler cho project.
-Nếu hai callback đăng ký cùng lượt Play, `Register` ném lỗi `RISEONUTILS002` trước
-khi ghi đè factory. Dev sửa các lớp trùng; pack không chọn một lớp thay dev.
+Developers with handlers in independent assemblies must maintain exactly one handler for the project.
+If two callbacks register the same Play, `Register` throws error `RISEONUTILS002` first
+when overriding factory. Dev fixes duplicate classes; pack doesn't pick a class over dev.

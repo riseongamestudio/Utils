@@ -1,11 +1,11 @@
-# Utils cho renderer
+# Utils for renderer
 
 [← RiseOn.Utils.Renderers](../../README.md)
 
-Namespace `RiseOn.Utils.Renderers`.
+Namespace `RiseOn.Utils.Renderers` .
 
 ## SpriteRendererUtils
 
-```csharp
-sprite.SetColorA(0.5f);  // chỉ đổi alpha của SpriteRenderer.color; SetColorR/G/B, SetColor(index, value) tương tự
+ ```csharp
+sprite.SetColorA(0.5f);  // only change alpha of SpriteRenderer.color; SetColorR/G/B, SetColor(index, value) are similar
 ```

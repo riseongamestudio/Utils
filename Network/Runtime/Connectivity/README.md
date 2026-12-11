@@ -1,36 +1,36 @@
-# Connectivity
+#Connectivity
 
 [← RiseOn.Utils.Network](../../README.md)
 
-Kiểm tra máy có mạng không, và có vào được internet thật hay không.
+Check whether the device has a network, and whether it can access the real internet or not.
 
-## Cách dùng
+## How to use
 
-```csharp
+ ```csharp
 using RiseOn.Utils.Network;
 
 if (!Connectivity.IsNetworkReachable) {
-    // Máy không có kết nối nào: bỏ qua request, báo offline
+    // Machine has no connection: ignore request, report offline
 }
 
 bool online = await Connectivity.HasNetworkAsync();
-```
+``` 
 
-## HasNetworkAsync hoạt động thế nào
+## How HasNetworkAsync works
 
-Gửi song song tới `connectivitycheck.gstatic.com/generate_204`,
-`www.google.com/generate_204` và `cp.cloudflare.com/generate_204`, những
-endpoint Android, Chrome và Cloudflare dùng để kiểm tra kết nối. Cái nào trả về
-204 trước thì trả `true` và hủy các request còn lại.
+Send in parallel to `connectivitycheck.gstatic.com/generate_204` ,
+ `www.google.com/generate_204` and `cp.cloudflare.com/generate_204`, these
+Android, Chrome and Cloudflare endpoints are used to test connectivity. Which returns
+204 first, return `true` and cancel the remaining requests.
 
-- Wifi bắt đăng nhập (khách sạn, quán cà phê) trả về trang đăng nhập thay vì 204,
-  nên được tính là không có internet.
-- Hết `timeoutSeconds` mà chưa có 204 thì trả `false`, không ném lỗi.
-- Hủy token ném `OperationCanceledException`; timeout không hợp lệ ném `ArgumentOutOfRangeException`.
-- Trên WebGL, trình duyệt không cho đọc response của `generate_204`, nên thay bằng
-  `www.cloudflare.com/cdn-cgi/trace`, `1.1.1.1/cdn-cgi/trace` và `timeapi.io`, là
-  những endpoint cho phép đọc (CORS). Có trả lời là tính có internet; phải gọi từ
+- Wifi forced login (hotel, cafe) returns login page instead of 204,
+  should be counted as no internet.
+- If you run out of `timeoutSeconds` but don't have 204 yet, return `false`, no error will be thrown.
+- Cancel throw token `OperationCanceledException` ; Invalid timeout throws `ArgumentOutOfRangeException` .
+- On WebGL, the browser does not allow reading the response of `generate_204` , so replace it with
+   `www.cloudflare.com/cdn-cgi/trace`, `1.1.1.1/cdn-cgi/trace` and `timeapi.io`, are
+  endpoints that allow reading (CORS). If there is an answer, it means having internet; must call from
   main thread.
 
-Caller truyền timeout không dương, NaN hoặc vô hạn sẽ nhận `ArgumentOutOfRangeException`.
-Thất bại của probe trả `false`; hủy token ném `OperationCanceledException`.
+A caller transmitting a non-positive, NaN, or infinite timeout will receive `ArgumentOutOfRangeException` .
+Failure of probe returns `false` ; destroy throw token `OperationCanceledException` .

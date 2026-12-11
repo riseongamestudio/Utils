@@ -1,83 +1,83 @@
-# Lịch sử thay đổi
+# Change history
 
-Mọi thay đổi đáng kể của `com.riseon.utils.litmotion` được ghi ở đây. Định dạng theo
-[Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo
-[Semantic Versioning](https://semver.org/lang/vi/).
+Any significant changes to `com.riseon.utils.litmotion` are noted here. Format according
+[Keep a Changelog]( https://keepachangelog.com/vi/1.1.0/ ), numbered accordingly
+[Semantic Versioning]( https://semver.org/lang/vi/ ).
 
 ## [Unreleased]
 
-### Sửa
+### Edit
 
-- Dev chỉnh `EaseExt` trong Inspector thấy các hàng sau giữ đúng thụt lề khi trường Ease hoặc Curve thoát GUI sớm.
+- Dev tweaked `EaseExt` in Inspector to see that the following rows keep the correct indentation when the Ease or Curve field exits the GUI prematurely.
 
-### Phụ thuộc
+### Depends
 
-- Dev cài Utils tối thiểu `6.1.0` khi dùng module LitMotion.
+- Dev installs minimum Utils `6.1.0` when using LitMotion module.
 
 ## [2.0.2] - 2026-12-09
 
-- Dev cài Utils tối thiểu 5.1.3 cho các extension dùng trong module.
+- Dev installs Utils at least 5.1.3 for extensions used in the module.
 
 ## [2.0.1] - 2026-12-07
 
-### Phụ thuộc
+### Depends
 
-- Dev cài Utils 5.1.1 từ registry để dùng cùng bản tích hợp đã được compile và kiểm trong đợt này.
+- Dev installs Utils 5.1.1 from the registry to use the same integrated version compiled and tested in this round.
 
 ## [2.0.0] - 2026-12-03
 
-### Thay đổi API và nâng cấp
+### API changes and upgrades
 
-- Dev nâng lên LitMotion major tiếp theo không tham chiếu EaseExtDrawer đã chuyển thành internal; khai báo field EaseExt để Odin tự chọn drawer. API EaseExt và dữ liệu serialize giữ nguyên.
+- Dev upgrading to LitMotion major next does not reference EaseExtDrawer which has changed to internal; Declare the EaseExt field so that Odin can choose the drawer itself. The EaseExt API and serialize data remain the same.
 
 ## [1.1.1] - 2026-12-03
 
-### Đồng bộ chung
+### General synchronization
 
-- Người bảo trì dùng launcher, checklist và workflow lint/release cùng revision UPM có kiểm SHA/digest. Dev chạy `python tools/riseon.py check` theo CONTRIBUTING; repo nguồn giữ tooling ngoài archive package.
+- Maintainers use the launcher, checklist and lint/release workflow along with UPM revisions with SHA/digest checks. Dev runs `python tools/riseon.py check` under CONTRIBUTING; The source repo holds tooling outside the archive package.
 
-- Người dùng tra repository nguồn từ metadata package và cài đúng version của manifest trong ví dụ README. Người bảo trì kiểm bytes C# trong worktree, Git blob và archive trước khi phát hành; version giữ nguyên tới bước phát hành.
+- Users look up the source repository from the metadata package and install the correct version of the manifest in the README example. Maintainers check C# bytes in worktree, Git blob and archive before release; version remains the same until release.
 
-### Bảo trì
+### Maintenance
 
-- Người bảo trì xuất tarball từ thư mục con vẫn giữ định dạng source nhờ attributes của từng package; link tài liệu giữa các package dùng URL độc lập.
+- Maintainers exporting tarballs from subfolders still retain source format thanks to each package's attributes; Document links between packages use independent URLs.
 
-- Người bảo trì nhận metadata repository đúng thư mục và source C# có BOM, CRLF, không newline cuối; tài liệu cài đặt dùng phiên bản trong manifest.
+- Maintainer receives metadata repository in correct directory and C# source with BOM, CRLF, no last newline; The installation documentation uses the version in the manifest.
 
-### Sửa
+### Edit
 
-- Dev đọc IntelliSense nhận trọn câu mô tả curve của EaseExt; API và dữ liệu serialize giữ nguyên.
+- Dev reads IntelliSense and receives the full curve description of EaseExt; The API and serialize data remain the same.
 
 ## [1.1.0] - 2026-12-01
 
-### Thêm
+### More
 
-- `new EaseExt(ease, curve)`: đặt curve dùng khi ease là `CustomAnimationCurve`, thay
-  cho curve `EaseInOut` mà `new EaseExt(ease)` gán sẵn.
+- `new EaseExt(ease, curve)` : set the curve used when easing to `CustomAnimationCurve` , instead
+  for curve `EaseInOut` that `new EaseExt(ease)` pre-assigned.
 
 ## [1.0.2] - 2026-11-26
 
-### Đổi
+### Change
 
-- Phụ thuộc RiseOn lên bản phát hành cùng đợt: `com.riseon.utils` 2.0.0.
+- RiseOn depends on the same release: `com.riseon.utils` 2.0.0.
 
-### Sửa
+### Edit
 
-- Nhãn của ô `EaseExt` trong cửa sổ hẹp cắt bằng "…" trên một dòng, thay vì tràn khỏi
-  dòng.
+- The label of cell `EaseExt` in a narrow window cuts with "..." on a line, instead of overflowing
+  line.
 
 ## [1.0.1] - 2026-11-20
 
-### Đổi
+### Change
 
-- Cần Unity 6000.3, bản đang dùng để phát triển: `package.json` ghi `unity`, nên Package
-  Manager không cài pack vào project Unity cũ hơn.
-- Phụ thuộc RiseOn lên bản phát hành cùng đợt: `com.riseon.utils` 1.0.18.
+- Need Unity 6000.3, the version being used for development: `package.json` write `unity` , so Package
+  Manager does not install packs into older Unity projects.
+- RiseOn depends on the same release: `com.riseon.utils` 1.0.18.
 
 ## [1.0.0] - 2026-10-29
 
-### Thêm
+### More
 
-- `EaseExt`: một `Ease` của LitMotion, hoặc một `AnimationCurve` tự vẽ khi chọn
-  `CustomAnimationCurve`. Inspector của Odin vẽ trên một dòng; ô curve chỉ hiện cùng hàng,
-  chia đôi cột giá trị, khi chọn `CustomAnimationCurve`.
+- `EaseExt` : a `Ease` from LitMotion, or a self-drawn `AnimationCurve` when selected
+   `CustomAnimationCurve` . Odin's Inspector draws on one line; The curve box only shows the same row,
+  Split the value column in half, when selecting `CustomAnimationCurve` .

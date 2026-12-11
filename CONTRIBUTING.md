@@ -1,14 +1,14 @@
-# Đóng góp vào Utils
+# Contribute to Utils
 
-Tác giả và reviewer đọc [luật RiseOn revision 1](https://github.com/riseongamestudio/upm/blob/a7d0a0a8dcaee38136a068e6699a4168cc6dea4c/CONTRIBUTING.md). Người bảo trì pin launcher, lint và release tại cùng SHA `03ec0b0559f2f6798a8b960cd391ce519b5f9226`; chỉ cập nhật SHA và digest sau khi review diff tooling.
+Author and reviewer read [RiseOn rule revision 1]( https://github.com/riseongamestudio/upm/blob/a7d0a0a8dcaee38136a068e6699a4168cc6dea4c/CONTRIBUTING.md ). Launcher, lint and release battery maintainer at same SHA `03ec0b0559f2f6798a8b960cd391ce519b5f9226` ; Only update SHA and digest after reviewing diff tooling.
 
-Tác giả dùng Python 3.11+, gọi `python tools/riseon.py bootstrap`, rồi cài requirements ở đường dẫn lệnh trả về. Launcher kiểm SHA/digest trước khi chạy; người có clone UPM đúng revision có thể dùng `--tooling-root <clone-upm>`. Người tích hợp kiểm bootstrap từ bản chép mới không có cache và kiểm pin có trên remote trước khi nghiệm thu CI.
+The author uses Python 3.11+, calls `python tools/riseon.py bootstrap` , then installs requirements in the returned command path. Launcher checks SHA/digest before running; People who have a UPM clone with the correct revision can use `--tooling-root <clone-upm>`. The integrator checks the bootstrap from the new cache-free copy and checks the battery is present on the remote before accepting the CI.
 
 ```text
 python tools/riseon.py check --all --worktree --repository riseongamestudio/Utils
 python tools/riseon.py check --all --ref HEAD --repository riseongamestudio/Utils
 ```
 
-Tác giả ghi hành vi và migration trong `[Unreleased]`, kiểm link, dependency, bytes C# BOM/CRLF/không newline cuối và giữ GUID hiện có. Reviewer kiểm log Unity không Odin và có Odin Editor/Android/iOS trên [sandbox mới](https://github.com/riseongamestudio/upm/blob/a7d0a0a8dcaee38136a068e6699a4168cc6dea4c/docs/sandbox.md); người sửa UI/native bổ sung ảnh, thao tác hoặc build/thiết bị đúng mục tiêu. Lint không thay các phép kiểm này.
+The author records the behavior and migration in `[Unreleased]` , checking links, dependencies, C# bytes BOM/CRLF/no last newline and keeping the existing GUID. Reviewer checks Unity log without Odin and with Odin Editor/Android/iOS on [new sandbox]( https://github.com/riseongamestudio/upm/blob/a7d0a0a8dcaee38136a068e6699a4168cc6dea4c/docs/sandbox.md ); UI/native editors add targeted images, actions, or builds/devices. Lint does not replace these tests.
 
-Người phát hành làm theo [quy trình release](https://github.com/riseongamestudio/upm/blob/a7d0a0a8dcaee38136a068e6699a4168cc6dea4c/docs/standards/release.md); commit code trước, kiểm closure dependency và dùng dry-run trước thao tác remote được chủ dự án cho phép. Workflow lint chỉ đọc repo, không nhận secret. Archive loại launcher, workflow và cấu hình tooling bằng export-ignore.
+The releaser follows [release procedure]( https://github.com/riseongamestudio/upm/blob/a7d0a0a8dcaee38136a068e6699a4168cc6dea4c/docs/standards/release.md ); Commit code first, check closure dependencies and use dry-run before remote operations are allowed by the project owner. Workflow lint only reads the repo, does not receive secrets. Archive launcher type, workflow and tooling configuration using export-ignore.

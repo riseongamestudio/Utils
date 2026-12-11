@@ -1,11 +1,11 @@
 # IAudioPauseHandler
 
-Dev viết adapter đọc contract này cùng [README chính](../../README.md).
+Dev writes an adapter to read this contract with [main README](../../README.md).
 
-`Pause()` và `EditorPause()` dùng chung lifetime của seam trong Editor; ngoài Editor chỉ `Pause()` tác động trạng thái. Mỗi caller giữ và Dispose handle của chính mình. Giá trị `AudioListener.pause` được lưu ở yêu cầu đầu và khôi phục ở yêu cầu cuối khi dùng mặc định, kể cả khi giá trị ban đầu đã là paused.
+ `Pause()` and `EditorPause()` share the same seam lifetime in the Editor; In addition to Editor, only `Pause()` affects the status. Each caller holds and Dispose its own handle. The value `AudioListener.pause` is saved on the first request and restored on the last request when using the default, even if the original value is paused.
 
-Dev cài RiseOn Audio dùng handler do Audio cung cấp, không thêm hiện thực thứ hai; caller giữ `IAudioPauseHandler.Pause()` và Dispose khi kết thúc. Dev chỉ viết adapter khi không cài Audio.
+Dev installs RiseOn Audio using the handler provided by Audio, without adding a second implementation; caller holds `IAudioPauseHandler.Pause()` and Dispose when finished. Dev only writes adapters when Audio is not installed.
 
-Adapter thay hoàn toàn hành vi mặc định của seam; adapter tự giữ trạng thái hệ thống, không tự tạo thêm bộ đếm pause. `IsPaused` cho biết có yêu cầu sống, kể cả bên khởi động muộn. Adapter audio chịu trách nhiệm đóng băng playback/fade/delay; pack này chỉ quản lý lifetime và mặc định listener.
+Adapter completely replaces seam's default behavior; The adapter keeps the system state by itself, does not create an additional pause counter.  `IsPaused` indicates there is a live request, including the late start side. The audio adapter is responsible for freezing playback/fade/delay; This pack only manages lifetime and default listeners.
 
-Dev triển khai tường minh `OnPause`/`OnResume`, giữ callback đồng bộ trên main thread, không lấy/thả handle trong transition. Reset phiên resume trạng thái còn giữ trước khi bỏ instance và vô hiệu hóa handle cũ. Ngoại lệ của constructor/callback được truyền ra; không chuyển sang mặc định để che lỗi.
+Dev explicitly implements `OnPause` / `OnResume` , keeps the callback synchronous on the main thread, does not get/drop handles during transitions. Reset the resume session to the state it held before dropping the instance and disable the old handle. Constructor/callback exception is thrown; Do not switch to default to cover errors.
