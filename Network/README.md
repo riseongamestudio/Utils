@@ -7,12 +7,12 @@ Package `com.riseon.utils.network` , namespace `RiseOn.Utils.Network` . Outside
 Odin, does not depend on any other packages, only uses Unity's available modules.
 
 ## Contents
-- [Request](#request)
+- [Request](#requirements)
 - [Settings](#installation)
 - [Overview](#overview)
-- [Quick Guide](#quick-guide)
-- [Ingredients](#ingredients)
-- [Change history](#change-history)
+- [Quick Guide](#quick-start)
+- [Ingredients](#components)
+- [Change history](#change-log)
 - [License](#license)
 
 ## Requirements
