@@ -1,94 +1,99 @@
-"""Validate the release metadata contract for the linked RiseOn pack family.
-
-The check deliberately reads package.json as JSON and compares version values semantically;
-it does not grep a package file for a version-shaped string.  It also checks the byte contract
-for the C# files changed by the current revision, which catches a final newline that
-``git diff --check`` does not report.
-"""
-from __future__ import annotations
-
+"""Check the linked-pack change set from immutable Git objects, not working trees."""
 import argparse
+from collections import Counter
 import json
-import subprocess
 from pathlib import Path
+import re
+import subprocess
 from urllib.parse import urlparse
 
+from markdown_it import MarkdownIt
 
-PACKS = (
-    ("Utils", "Core/package.json"),
-    ("Utils", "Pause/package.json"),
-    ("Bootstrapper", "package.json"),
-    ("Debug", "package.json"),
-    ("Achievement", "Cloud/package.json"),
-)
+PACKS = {'utils': ('Utils', ('Core', 'Pause')), 'bootstrapper': ('Bootstrapper', ('',)),
+         'debug': ('Debug', ('',)), 'achievement': ('Achievement', ('Cloud',))}
+VIETNAMESE = re.compile('[\u0102\u0103\u0110\u0111\u01a0\u01a1\u01af\u01b0\u1ea0-\u1ef9]')
 
 
-def git(root: Path, *args: str) -> list[str]:
-    result = subprocess.run(
-        ["git", "-C", str(root), *args],
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=30,
-    )
-    return [line for line in result.stdout.splitlines() if line]
+def git(root, *args):
+    return subprocess.run(['git', '-C', str(root), *args], check=True, capture_output=True, timeout=30).stdout
 
 
-def changed_csharp(root: Path, revision: str | None) -> list[Path]:
-    if revision:
-        names = git(root, "diff", "--name-only", f"{revision}^", revision, "--", "*.cs")
-    else:
-        names = git(root, "diff", "--name-only", "--", "*.cs")
-    return [root / name for name in names]
+def blob(root, ref, path):
+    return git(root, 'show', f'{ref}:{path}')
 
 
-def check(root: Path, revision: str | None) -> list[str]:
-    errors: list[str] = []
-    for repo, relative in PACKS:
-        package = root / repo / relative
-        if not package.is_file():
-            errors.append(f"missing package metadata: {package}")
-            continue
+def check_manifest(data, repository, directory):
+    package = json.loads(data.decode('utf-8-sig'))
+    version = package['version']
+    tag = package['name'] + '/' + version if directory else 'v' + version
+    expected = '/riseongamestudio/' + repository + '/blob/' + tag + '/' + (directory + '/' if directory else '') + 'README.md'
+    url = urlparse(package['documentationUrl'])
+    if (url.scheme, url.netloc, url.path, url.params, url.query, url.fragment) != ('https', 'github.com', expected, '', '', ''):
+        raise ValueError(f'documentationUrl must match package version {version}: {expected}')
+
+
+def check_csharp(data):
+    if not data.startswith(b'\xef\xbb\xbf'):
+        raise ValueError('C# requires UTF-8 BOM')
+    data[3:].decode('utf-8', errors='strict')
+    if b'\n' in data.replace(b'\r\n', b'') or b'\r' in data.replace(b'\r\n', b''):
+        raise ValueError('C# requires CRLF, without bare CR or LF')
+    if data.endswith((b'\n', b'\r')):
+        raise ValueError('C# must not have a final newline')
+
+
+def prose(data):
+    tokens = MarkdownIt().parse(data.decode('utf-8-sig'))
+    return Counter(child.content for token in tokens if token.type == 'inline'
+                   for child in token.children or [] if child.type == 'text')
+
+
+def check_document(old, new):
+    # Inspect newly introduced prose; historical entries and fenced/inline code are outside this change set.
+    for text in (prose(new) - prose(old)):
+        if VIETNAMESE.search(text):
+            raise ValueError('new pack prose must be English: ' + text[:100])
+
+
+def check_repository(root, base, ref, directories):
+    errors = []
+    base = git(root, 'rev-parse', '--verify', base + '^{commit}').decode().strip()
+    ref = git(root, 'rev-parse', '--verify', ref + '^{commit}').decode().strip()
+    for directory in directories:
+        path = (directory + '/' if directory else '') + 'package.json'
         try:
-            data = json.loads(package.read_text(encoding="utf-8-sig"))
-            version = data["version"]
-            url = data["documentationUrl"]
-        except (OSError, KeyError, TypeError, json.JSONDecodeError) as error:
-            errors.append(f"invalid package metadata {package}: {error}")
-            continue
-        expected_tag = f"v{version}" if repo in {"Bootstrapper", "Debug"} else version
-        path_segments = [segment for segment in urlparse(url).path.split("/") if segment]
-        if expected_tag not in path_segments:
-            errors.append(f"documentationUrl does not identify {version}: {package}")
-
-    for repo in {repo for repo, _ in PACKS}:
-        repo_root = root / repo
-        for path in changed_csharp(repo_root, revision):
-            if not path.is_file():
-                continue
-            data = path.read_bytes()
-            if not data.startswith(b"\xef\xbb\xbf"):
-                errors.append(f"C# file is missing UTF-8 BOM: {path}")
-            body = data[3:] if data.startswith(b"\xef\xbb\xbf") else data
-            if b"\r\n" not in body or b"\n" in body.replace(b"\r\n", b""):
-                errors.append(f"C# file is not CRLF: {path}")
-            if body.endswith(b"\r\n") or body.endswith(b"\n"):
-                errors.append(f"C# file has a final newline: {path}")
-    return errors
+            check_manifest(blob(root, ref, path), root.name, directory)
+        except (ValueError, KeyError, TypeError) as error:
+            errors.append(path + ': ' + str(error))
+    paths = git(root, 'diff', '--name-only', '-z', '--diff-filter=ACMR', base, ref).decode().split('\0')
+    for path in filter(None, paths):
+        try:
+            if path.endswith('.cs'):
+                check_csharp(blob(root, ref, path))
+            elif path.endswith('.md'):
+                previous = subprocess.run(['git', '-C', str(root), 'show', f'{base}:{path}'], capture_output=True, timeout=30)
+                check_document(previous.stdout if previous.returncode == 0 else b'', blob(root, ref, path))
+        except (ValueError, UnicodeError) as error:
+            errors.append(path + ': ' + str(error))
+    return {'root': str(root), 'base': base, 'sha': ref, 'errors': errors}
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--projects-root", type=Path, required=True)
-    parser.add_argument("--revision", help="commit whose changed C# files should be checked")
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--projects-root', type=Path, required=True)
+    parser.add_argument('--receipt', type=Path, required=True)
+    for name in PACKS:
+        parser.add_argument('--' + name + '-base', required=True)
+        parser.add_argument('--' + name + '-ref', required=True)
     args = parser.parse_args()
-    errors = check(args.projects_root.resolve(), args.revision)
-    if errors:
-        print("\n".join(errors))
-        return 1
-    print("PASS: linked-pack metadata and changed C# byte contracts")
-    return 0
+    results = [check_repository(args.projects_root / repo, getattr(args, name + '_base'), getattr(args, name + '_ref'), directories)
+               for name, (repo, directories) in PACKS.items()]
+    args.receipt.parent.mkdir(parents=True, exist_ok=True)
+    args.receipt.write_text(json.dumps(results, indent=2), encoding='utf-8')
+    errors = [result['root'] + '/' + error for result in results for error in result['errors']]
+    print('\n'.join(errors) if errors else 'PASS: pinned package versions, changed English prose, and C# byte contracts')
+    return 1 if errors else 0
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     raise SystemExit(main())
