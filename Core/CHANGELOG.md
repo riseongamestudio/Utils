@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
+## [6.1.2] - 2026-12-11
+
 ### Sửa
 
 - Dev chọn trong popup ngay khi hiệu ứng mở kết thúc nhận đúng một lựa chọn
