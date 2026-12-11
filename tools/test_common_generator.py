@@ -1,4 +1,4 @@
-﻿"""Run the cross-pack generator regression against pinned repository revisions."""
+"""Run the cross-pack generator regression against pinned repository revisions."""
 from pathlib import Path
 import argparse, json, shutil, struct, subprocess, sys, tempfile
 ROOT = Path(__file__).resolve().parent
