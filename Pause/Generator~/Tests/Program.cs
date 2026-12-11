@@ -68,36 +68,37 @@ namespace RiseOn.Utils.Pause {
         static string Handler(string name, string seam, string members = "") {
             return "class " + name + " : RiseOn.Utils.Pause." + seam + " { void RiseOn.Utils.Pause." + seam + ".OnPause() {} void RiseOn.Utils.Pause." + seam + ".OnResume() {} " + members + " }";
         }
+
+        static (Compilation Compilation, Diagnostic[] Errors, string Sources) Run(string code, string name = "Consumer", params MetadataReference[] extra) {
+            return Generate(parse, code, name, extra);
+        }
+
+        static ImmutableArray<Diagnostic> Analyze(string code) {
+            return Compile("Caller", code, contract).WithAnalyzers(ImmutableArray.Create<DiagnosticAnalyzer>(new PauseAnalyzer())).GetAnalyzerDiagnosticsAsync().GetAwaiter().GetResult();
+        }
+
+        static CSharpCompilation Compile(string name, string code, params MetadataReference[] extra) {
+            return CSharpCompilation.Create(name, new[] { CSharpSyntaxTree.ParseText(code, parse) }, framework.Concat(extra), new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        }
+
+        static (Compilation Compilation, Diagnostic[] Errors, string Sources) Generate(CSharpParseOptions options, string code, string name, params MetadataReference[] extra) {
+            var input = CSharpCompilation.Create(name, new[] { CSharpSyntaxTree.ParseText(code, options) }, framework.Concat(new[] { contract }).Concat(extra), new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+            GeneratorDriver driver = CSharpGeneratorDriver.Create(new[] { new PauseGenerator() }, parseOptions: options);
+            driver = driver.RunGeneratorsAndUpdateCompilation(input, out var output, out var diagnostics);
+            return (output, diagnostics.Concat(output.GetDiagnostics()).Where(d => d.Severity is DiagnosticSeverity.Error).ToArray(), string.Join("\n", driver.GetRunResult().GeneratedTrees.Select(t => t.ToString())));
+        }
+
+        static MetadataReference Emit(Compilation compilation) {
+            using var stream = new MemoryStream();
+            var result = compilation.Emit(stream);
+            Check(result.Success, "fixture emission: " + string.Join(";", result.Diagnostics));
+            return MetadataReference.CreateFromImage(stream.ToArray());
+        }
+
+        static void Check(bool success, string message) {
+            if (!success) throw new InvalidOperationException(message);
+            ++checks;
+        }
     }
 
-    private static CSharpCompilation Compile(string name, string code, params MetadataReference[] extra) {
-        return CSharpCompilation.Create(name, new[] { CSharpSyntaxTree.ParseText(code, parse) }, framework.Concat(extra), new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-    }
-
-    private static (Compilation Compilation, Diagnostic[] Errors, string Sources) Run(string code, string name = "Consumer", params MetadataReference[] extra) {
-        return Generate(parse, code, name, extra);
-    }
-
-    private static (Compilation Compilation, Diagnostic[] Errors, string Sources) Generate(CSharpParseOptions options, string code, string name, params MetadataReference[] extra) {
-        var input = CSharpCompilation.Create(name, new[] { CSharpSyntaxTree.ParseText(code, options) }, framework.Concat(new[] { contract }).Concat(extra), new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(new[] { new PauseGenerator() }, parseOptions: options);
-        driver = driver.RunGeneratorsAndUpdateCompilation(input, out var output, out var diagnostics);
-        return (output, diagnostics.Concat(output.GetDiagnostics()).Where(d => d.Severity is DiagnosticSeverity.Error).ToArray(), string.Join("\n", driver.GetRunResult().GeneratedTrees.Select(t => t.ToString())));
-    }
-
-    private static ImmutableArray<Diagnostic> Analyze(string code) {
-        return Compile("Caller", code, contract).WithAnalyzers(ImmutableArray.Create<DiagnosticAnalyzer>(new PauseAnalyzer())).GetAnalyzerDiagnosticsAsync().GetAwaiter().GetResult();
-    }
-
-    private static MetadataReference Emit(Compilation compilation) {
-        using var stream = new MemoryStream();
-        var result = compilation.Emit(stream);
-        Check(result.Success, "fixture emission: " + string.Join(";", result.Diagnostics));
-        return MetadataReference.CreateFromImage(stream.ToArray());
-    }
-
-    private static void Check(bool success, string message) {
-        if (!success) throw new InvalidOperationException(message);
-        ++checks;
-    }
 }

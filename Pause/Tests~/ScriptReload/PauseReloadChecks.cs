@@ -38,6 +38,23 @@ public static class PauseReloadChecks {
             EditorApplication.update += Tick;
             EditorApplication.isPlaying = true;
         } catch (Exception error) { Fail(error); }
+
+        static void BeforeReload() {
+            try {
+                if (SessionState.GetInt(Key + "phase", 0) is not 2) return;
+                CheckRestored();
+        #if PAUSE_RELOAD_FIXTURE
+                Check(GameplayPauseManager.Resumes is 1 && AudioPauseManager.Resumes is 1, "Reload must resume both custom handlers before their statics disappear.");
+        #endif
+                using (IGameplayPauseHandler.Pause()) using (IAudioPauseHandler.Pause()) {
+                    gameplay.Dispose(); gameplay.Dispose();
+                    audio.Dispose(); audio.Dispose();
+                    Check(IGameplayPauseHandler.IsPaused && IAudioPauseHandler.IsPaused, "Old handles must not release requests after reload cleanup.");
+                }
+                CheckRestored();
+                File.AppendAllText(Output, "PASS before unload: restored 0.4/False; stale Dispose cannot release fresh requests\n");
+            } catch (Exception error) { Fail(error); }
+        }
     }
 
     private static void Tick() {
@@ -64,23 +81,6 @@ public static class PauseReloadChecks {
             SessionState.SetInt(Key + "phase", 2);
             EditorApplication.update -= Tick;
             EditorUtility.RequestScriptReload();
-        } catch (Exception error) { Fail(error); }
-    }
-
-    private static void BeforeReload() {
-        try {
-            if (SessionState.GetInt(Key + "phase", 0) is not 2) return;
-            CheckRestored();
-#if PAUSE_RELOAD_FIXTURE
-            Check(GameplayPauseManager.Resumes is 1 && AudioPauseManager.Resumes is 1, "Reload must resume both custom handlers before their statics disappear.");
-#endif
-            using (IGameplayPauseHandler.Pause()) using (IAudioPauseHandler.Pause()) {
-                gameplay.Dispose(); gameplay.Dispose();
-                audio.Dispose(); audio.Dispose();
-                Check(IGameplayPauseHandler.IsPaused && IAudioPauseHandler.IsPaused, "Old handles must not release requests after reload cleanup.");
-            }
-            CheckRestored();
-            File.AppendAllText(Output, "PASS before unload: restored 0.4/False; stale Dispose cannot release fresh requests\n");
         } catch (Exception error) { Fail(error); }
     }
 

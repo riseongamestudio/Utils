@@ -90,6 +90,11 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         private bool               isShowingNext;
         private bool               isKeptOpen;
         private bool               isClosing;
+
+        internal bool IsOpen => this != null && !isClosing;
+        internal bool CanBuild(SectionState state) => IsOpen && sections.Contains(state) && state.IsBuilding;
+        private readonly HashSet<IVisualElementScheduledItem> scheduled = new();
+        private readonly Dictionary<VisualElement, IVisualElementScheduledItem> fades = new();
         private bool               isTakingFocusBack;
         private bool               isLoadingShown;
         private double             loadingShownAt;
@@ -253,11 +258,14 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             // unfolds at once to the height it is likely to take, with no pause while the layout runs; the fit then corrects the move where the
             // layout says otherwise, which a list of plain rows never does.
             static void Unfold(SearchWindow context) {
-                if (!context) return;
+                if (!context.IsOpen) return;
 
                 repaintNow(context);
+                if (!context.IsOpen) return;
                 if (context.listWindow != null) repaintNow(context.listWindow);
+                if (!context.IsOpen) return;
                 context.WidenToRows();
+                if (!context.IsOpen) return;
 
                 var likely = Mathf.Min(GetLikelyRowsHeight(context), context.GetMaxListHeight());
                 context.MoveTo(context.GetAnchor(context.openingAnchor ?? context.anchor, likely), context.GetControlsFrameHeight(), likely + context.ListBorder);
@@ -358,12 +366,16 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         /// <see cref="RegisterSections"/> runs again, so set up what it adds before calling this.
         /// </summary>
         protected void ShowNext(string headerText, Action<SearchNode> onItemSelected) {
+            if (!IsOpen) return;
             this.onItemSelected = onItemSelected;
             this.headerText     = headerText;
             titleContent        = new GUIContent(headerText);
             isShowingNext       = true;
 
             FinishAnimation();
+            ReleasePage(page);
+            ReleaseScheduled(controls);
+            ReleaseScheduled(content);
             searchText           = string.Empty;
             isInSearchMode       = false;
             userTookOver         = false;
@@ -373,11 +385,11 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             // The old content goes first, so a section that builds at once lands in the new one. A drop-down keeps the old controls and list where they are,
             // fading them out as the new ones fade in over them; the list then eases to the new one's size.
             if (mode is SearchWindowMode.DropDown && controls != null) {
-                outgoingControls?.RemoveFromHierarchy();
-                outgoingContent?.RemoveFromHierarchy();
+                RemoveContent(this, outgoingControls);
+                RemoveContent(this, outgoingContent);
                 outgoingControls = controls;
                 outgoingContent  = content;
-                foreach (var old in new[] { controls, content }) Fade(old, 1f, 0f, old.RemoveFromHierarchy);
+                foreach (var old in new[] { controls, content }) Fade(old, 1f, 0f, () => RemoveContent(this, old));
             } else {
                 rootVisualElement.Clear();
             }
@@ -397,6 +409,14 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                 Fade(content, 0f, 1f);
             } else {
                 Fade(page.Root, 0f, 1f);
+            }
+
+            static void RemoveContent(SearchWindow context, VisualElement old) {
+                if (old == null) return;
+                context.ReleaseScheduled(old);
+                old.RemoveFromHierarchy();
+                if (context.outgoingControls == old) context.outgoingControls = null;
+                if (context.outgoingContent == old) context.outgoingContent = null;
             }
         }
 
@@ -489,9 +509,11 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             if (isClosing) return;
 
             isClosing = true;
+            StopOpening();
             Cancel(isByClick);
+            if (this == null) return;
 
-            loadingTimer?.Pause();
+            PauseScheduled(loadingTimer);
             if (mode is not SearchWindowMode.DropDown) {
                 Close();
                 return;
@@ -513,7 +535,10 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         /// <summary>Releases resources owned by a window when Unity closes it; overrides call base.</summary>
         protected virtual void OnDestroy() {
             // Closed by Unity with no word to it first, as a drop-down can be on a click elsewhere.
-            Cancel(isByClick: !isClosing);
+            var wasClosing = isClosing;
+            isClosing = true;
+            StopOpening();
+            Cancel(isByClick: !wasClosing);
 
             if (mode is SearchWindowMode.Window) SaveSize(this);
             if (sections.Count > 1 && ActiveSection != null) EditorPrefs.SetString(TabPrefKey, ActiveSection.Label);
@@ -523,7 +548,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             animation?.Pause();
             StopMoving();
             StopFitting();
-            loadingTimer?.Pause();
+            PauseScheduled(loadingTimer);
 
             if (listWindow == null) return;
 
@@ -550,13 +575,14 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                 return;
             }
 
-            RunPendingCancel();
+            var previous = pendingCancel;
             isClickPending = true;
             pendingCancel  = cancel;
             pendingButton = button;
             pendingSince  = EditorApplication.timeSinceStartup;
             EditorApplication.update -= ResolvePendingCancel;
             EditorApplication.update += ResolvePendingCancel;
+            previous?.Invoke();
 
             // The click has ended once no control holds the mouse; the button that opened the window holds it until released, and reopens it then.
             static void ResolvePendingCancel() {
@@ -579,6 +605,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         // Widens both windows for the longest row, up to twice the opening width and the host screen's work area; true when it did,
         // so the fit waits for the layout of the new width.
         internal bool WidenToRows() {
+            if (!IsOpen || page == null) return false;
             var bounds   = dropDownBounds;
             var maxWidth = Mathf.Min(button.width * DropDownWidthFactor, bounds.width);
             if (frameWidth >= maxWidth || page.List.Q(className: Uss.Row) is not { } row) return false;
@@ -607,9 +634,78 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             return true;
         }
 
-        private void StopFitting() {
-            if (fitting != null) EditorApplication.update -= fitting;
+        private bool StopFitting(EditorApplication.CallbackFunction expected = null) {
+            var callback = expected ?? fitting;
+            if (callback != null) EditorApplication.update -= callback;
+            if (fitting != callback) return false;
+
             fitting = null;
+            return true;
+        }
+
+        private void PauseScheduled(IVisualElementScheduledItem item) {
+            if (item == null) return;
+
+            item.Pause();
+            scheduled.Remove(item);
+        }
+
+        // Detached panels stop ticking, but the window must also stop owning their callbacks.
+        private void ReleaseScheduled(VisualElement root) {
+            if (root == null) return;
+            foreach (var item in scheduled.Where(item => item.element == root || root.Contains(item.element)).ToArray()) PauseScheduled(item);
+            foreach (var element in fades.Keys.Where(element => element == root || root.Contains(element)).ToArray()) fades.Remove(element);
+        }
+
+        private void ReleasePage(Page old) {
+            if (old == null || old.IsReleased) return;
+            old.IsReleased = true;
+            ReleaseScheduled(old.Root);
+            old.ColumnRetry = null;
+            foreach (var after in old.AfterFitting) afterFitting.Remove(after);
+            old.AfterFitting.Clear();
+            if (slides.Count > 0 || pressed != null) {
+                var retained = page != old && page != null ? new HashSet<SearchNode>(page.Items) : null;
+                foreach (var node in old.Items) {
+                    if (retained != null && retained.Contains(node)) continue;
+                    slides.Remove(node);
+                    if (pressed != node) continue;
+                    pressed = null;
+                    isDragging = false;
+                }
+            }
+            if (slides.Count == 0 && !isDragging) {
+                PauseScheduled(slider);
+                slider = null;
+            }
+        }
+
+        private void StopOpening() {
+            StopFitting();
+            afterFitting.Clear();
+            FinishAnimation();
+            ReleasePage(page);
+            slider?.Pause();
+            slider = null;
+            slides.Clear();
+            foreach (var item in scheduled) item.Pause();
+            scheduled.Clear();
+            fades.Clear();
+            loadingTimer = null;
+        }
+
+        // A paused item may already be dispatched by the panel's scheduler.
+        private IVisualElementScheduledItem Schedule(VisualElement element, Action action, bool repeat = false) {
+            IVisualElementScheduledItem item = null;
+            item = element.schedule.Execute(() => {
+                if (!IsOpen || !scheduled.Contains(item)) return;
+
+                if (!repeat) scheduled.Remove(item);
+                action();
+            });
+            if (IsOpen) scheduled.Add(item);
+            else item.Pause();
+            return item;
         }
 
         private bool IsTyping => isInSearchMode && listShown > 0f;
@@ -694,6 +790,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         /// Each step moves the windows and draws them; the move ends a tick after its last step, drawn again at its final frames.
         /// </summary>
         private void MoveTo(float toAnchor, float toControls, float toList, double duration = ResizeDuration, Action onDone = null) {
+            if (this == null || isClosing && onDone == null) return;
             // Already on its way there, as a drop-down is from its opening: it keeps its pace.
             if (moving != null && onDone == null && Mathf.Abs(toAnchor - movingTo.x) < .5f && Mathf.Abs(toControls - movingTo.y) < .5f && Mathf.Abs(toList - movingTo.z) < .5f) return;
 
@@ -705,27 +802,24 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             var fromList     = listShown;
             var isFolding    = fromControls <= 0f || toControls <= 0f;
             var wholeControls = Mathf.Max(fromControls, toControls);
-            if (Mathf.Abs(fromAnchor - toAnchor) < .5f && Mathf.Abs(fromControls - toControls) < .5f && Mathf.Abs(fromList - toList) < .5f) {
-                SetFrames(this, toAnchor, toControls, toList);
-                onDone?.Invoke();
-                return;
-            }
 
             // A window's new frame reaches the screen only after the tick that sets it, so a window drawn in that tick is drawn at its old size:
             // both are drawn every tick, at the frame the tick before set, and once more after the last step, so the last frame is drawn whole.
             var start = EditorApplication.timeSinceStartup;
             var isSettling = false;
-            moving = () => {
-                if (this == null) {
-                    StopMoving();
+            EditorApplication.CallbackFunction move = null;
+            move = () => {
+                if (this == null || moving != move) {
+                    StopMoving(move);
                     return;
                 }
 
                 if (isSettling) {
                     if (listWindow != null) repaintNow(listWindow);
+                    if (this == null || moving != move) return;
                     repaintNow(this);
-                    StopMoving();
-                    onDone?.Invoke();
+                    if (this == null || moving != move) return;
+                    if (StopMoving(move)) onDone?.Invoke();
                     return;
                 }
 
@@ -742,12 +836,22 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                 }
 
                 SetFrames(this, Mathf.Lerp(fromAnchor, toAnchor, eased), shownControls, shownList);
+                if (this == null || moving != move) return;
                 if (listWindow != null) repaintNow(listWindow);
+                if (this == null || moving != move) return;
                 repaintNow(this);
+                if (this == null || moving != move) return;
 
                 isSettling = progress >= 1f;
             };
-            EditorApplication.update += moving;
+            moving = move;
+            if (Mathf.Abs(fromAnchor - toAnchor) < .5f && Mathf.Abs(fromControls - toControls) < .5f && Mathf.Abs(fromList - toList) < .5f) {
+                SetFrames(this, toAnchor, toControls, toList);
+                if (this != null && moving == move && StopMoving(move)) onDone?.Invoke();
+                return;
+            }
+
+            EditorApplication.update += move;
 
             // Puts the controls against the anchor and the list against them, on the far side; the controls' window is only framed again when it moved or changed size.
             static void SetFrames(SearchWindow context, float anchorAt, float shownControls, float shownList) {
@@ -783,9 +887,13 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             window.minSize  = window.maxSize = rect.size;
         }
 
-        private void StopMoving() {
-            if (moving != null) EditorApplication.update -= moving;
+        private bool StopMoving(EditorApplication.CallbackFunction expected = null) {
+            var callback = expected ?? moving;
+            if (callback != null) EditorApplication.update -= callback;
+            if (moving != callback) return false;
+
             moving = null;
+            return true;
         }
 
         private static Action<EditorWindow, Vector2> FindSetFrameFloor() {
@@ -837,19 +945,25 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         }
 
         /// <summary>Takes <paramref name="element"/> from one opacity to another, in place of switching it on or off at once, then runs <paramref name="onDone"/>.</summary>
-        private static void Fade(VisualElement element, float from, float to, Action onDone = null) {
+        private void Fade(VisualElement element, float from, float to, Action onDone = null) {
+            if (!IsOpen) return;
+            if (fades.TryGetValue(element, out var previous)) PauseScheduled(previous);
             element.style.opacity = from;
 
             var start = EditorApplication.timeSinceStartup;
             IVisualElementScheduledItem fade = null;
-            fade = element.schedule.Execute(() => {
+            fade = Schedule(element, () => {
+                if (!fades.TryGetValue(element, out var current) || current != fade) return;
                 var progress = Mathf.Clamp01((float)((EditorApplication.timeSinceStartup - start) / FadeDuration));
                 element.style.opacity = Mathf.Lerp(from, to, progress);
                 if (progress < 1f) return;
 
                 fade.Pause();
+                scheduled.Remove(fade);
+                fades.Remove(element);
                 onDone?.Invoke();
-            }).Every(10);
+            }, repeat: true).Every(10);
+            fades[element] = fade;
         }
 
         #endregion
@@ -857,13 +971,14 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         #region Sections
 
         internal void OnSectionProgress(SectionState state) {
-            if (content == null) return;
+            if (!IsOpen || !sections.Contains(state) || content == null) return;
 
             UpdateTabs();
             if (state == ActiveSection) buildProgressBar.value = state.BuildProgress;
         }
 
         internal void OnSectionReady(SectionState state) {
+            if (!IsOpen || !sections.Contains(state)) return;
             state.NavigationStack.Clear();
             if (state.Root != null) state.NavigationStack.Push(state.Root);
 
@@ -890,7 +1005,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             }
 
             // Shown before the loading view was due: the list appears as it is. Shown after: it fades in once the view has been up long enough.
-            loadingTimer?.Pause();
+            PauseScheduled(loadingTimer);
             if (!isLoadingShown) {
                 Reveal(this, false);
                 return;
@@ -898,15 +1013,18 @@ namespace RiseOn.Utils.Editor.SearchWindow {
 
             var wait = LoadingMinimumMs - (long)((EditorApplication.timeSinceStartup - loadingShownAt) * 1000.0);
             if (wait <= 0) Reveal(this, true);
-            else rootVisualElement.schedule.Execute(() => Reveal(this, true)).StartingIn(wait);
+            else Schedule(content, () => {
+                if (state == ActiveSection) Reveal(this, true);
+            }).StartingIn(wait);
 
             static void Reveal(SearchWindow context, bool fade) {
+                if (!context.IsOpen) return;
                 context.isLoadingShown = false;
                 if (context.content == null || context.ActiveSection is not { IsBuilding: false }) return;
 
                 context.ApplyFilter();
                 context.RefreshView(restoreScroll: true);
-                if (fade) Fade(context.page.Root, 0f, 1f);
+                if (fade) context.Fade(context.page.Root, 0f, 1f);
             }
 
             /// <summary>Opens the folders above the initial value in this section and selects it; false when it is not here.</summary>
@@ -1329,8 +1447,8 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                 context.TrackPointer(root);
                 // A click ends with the pointer's release, a drag of the scroll bar with the bar letting go of the pointer, wherever it is released:
                 // the bar holds the pointer while dragged and keeps the release to itself.
-                root.RegisterCallback<PointerUpEvent>(_ => root.schedule.Execute(() => TakeFocusBack(context)), TrickleDown.TrickleDown);
-                root.RegisterCallback<PointerCaptureOutEvent>(_ => root.schedule.Execute(() => TakeFocusBack(context)), TrickleDown.TrickleDown);
+                root.RegisterCallback<PointerUpEvent>(_ => context.Schedule(root, () => TakeFocusBack(context)), TrickleDown.TrickleDown);
+                root.RegisterCallback<PointerCaptureOutEvent>(_ => context.Schedule(root, () => TakeFocusBack(context)), TrickleDown.TrickleDown);
 
                 // Sized again once shown, as showing it gives it a size of its own.
                 var folded = context.GetFrames(context.anchor, 0f, 0f).List;
@@ -1342,7 +1460,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
 
                 // The list keeps the focus while the click on it lasts, and gives it back once it ends: taken back at once, the list would lose the press itself.
                 static void TakeFocusBack(SearchWindow context) {
-                    if (context.isClosing || context.listWindow == null || focusedWindow != context.listWindow) return;
+                    if (!context.IsOpen || context.listWindow == null || focusedWindow != context.listWindow) return;
 
                     context.isTakingFocusBack = true;
                     context.Focus();
@@ -1352,17 +1470,21 @@ namespace RiseOn.Utils.Editor.SearchWindow {
 
             // The loading view waits before it shows, so a section built quickly never flashes it.
             static void ScheduleLoading(SearchWindow context) {
-                context.loadingTimer?.Pause();
+                context.PauseScheduled(context.loadingTimer);
+                if (!context.IsOpen) return;
                 context.isLoadingShown = false;
                 if (context.ActiveSection is not { IsBuilding: true }) return;
 
-                context.loadingTimer = context.rootVisualElement.schedule.Execute(() => {
-                    if (context.ActiveSection is not { IsBuilding: true }) return;
+                var section = context.ActiveSection;
+                IVisualElementScheduledItem timer = null;
+                timer = context.Schedule(context.rootVisualElement, () => {
+                    if (context.loadingTimer != timer || context.ActiveSection != section || section is not { IsBuilding: true }) return;
 
                     context.isLoadingShown = true;
                     context.loadingShownAt = EditorApplication.timeSinceStartup;
                     context.RefreshView();
                 }).StartingIn(LoadingDelayMs);
+                context.loadingTimer = timer;
             }
 
             static void OnSearchChanged(SearchWindow context, string text) {
@@ -1459,6 +1581,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         /// Typing keeps the current scroll and only brings the selected row into view.
         /// </param>
         private void RefreshView(bool restoreScroll = false) {
+            if (!IsOpen) return;
             if (content == null) return;
 
             UpdateTabs();
@@ -1502,7 +1625,8 @@ namespace RiseOn.Utils.Editor.SearchWindow {
 
             UpdateColumns(page);
             page.List.RefreshItems();
-            page.List.schedule.Execute(() => UpdateColumns(page));
+            var measuredPage = page;
+            Schedule(measuredPage.List, () => UpdateColumns(measuredPage));
 
             // Search results and a value revealed on open both bring the selected row into view.
             var scrollToSelection = isInSearchMode || section.RevealPending;
@@ -1511,8 +1635,15 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             // The scroll view clamps offsets until it has a size, so both run once the layout has run: in a drop-down, once it has placed itself, which may turn the list over.
             var scrollOffset = section.ScrollOffset;
             var boundPage    = page;
-            if (mode is SearchWindowMode.DropDown) FitDropDown(this, () => Scroll(restoreScroll, boundPage, scrollOffset, scrollToSelection));
-            else page.List.schedule.Execute(() => Scroll(restoreScroll, boundPage, scrollOffset, scrollToSelection));
+            if (mode is SearchWindowMode.DropDown) {
+                Action afterLayout = null;
+                afterLayout = () => {
+                    boundPage.AfterFitting.Remove(afterLayout);
+                    if (!boundPage.IsReleased) Scroll(restoreScroll, boundPage, scrollOffset, scrollToSelection);
+                };
+                boundPage.AfterFitting.Add(afterLayout);
+                FitDropDown(this, afterLayout);
+            } else Schedule(boundPage.List, () => Scroll(restoreScroll, boundPage, scrollOffset, scrollToSelection));
 
             static void Scroll(bool restoreScroll, Page boundPage, float scrollOffset, bool scrollToSelection) {
                 if (restoreScroll) boundPage.ScrollFromStart = scrollOffset;
@@ -1525,20 +1656,23 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             /// While searching the list fits the results by its far edge alone, the controls staying where they are: rows its side has no room for scroll, where any other change of size moves the anchor to make room.
             /// </summary>
             static void FitDropDown(SearchWindow context, Action afterLayout = null) {
-                if (context.mode is not SearchWindowMode.DropDown || context.isClosing || context.controls == null) return;
+                if (!context.IsOpen || context.mode is not SearchWindowMode.DropDown || context.controls == null) return;
 
                 if (afterLayout != null) context.afterFitting.Add(afterLayout);
                 if (context.fitting != null) return;
 
                 // Polled on each editor update, out of the panels' own loops, drawing both windows at once so their layout runs there and then.
-                context.fitting = () => {
-                    if (context == null || context.isClosing || context.controls == null) {
-                        context.StopFitting();
+                EditorApplication.CallbackFunction fit = null;
+                fit = () => {
+                    if (!context.IsOpen || context.fitting != fit || context.controls == null) {
+                        context.StopFitting(fit);
                         return;
                     }
 
                     repaintNow(context);
+                    if (!context.IsOpen || context.fitting != fit) return;
                     if (context.listWindow != null) repaintNow(context.listWindow);
+                    if (!context.IsOpen || context.fitting != fit) return;
 
                     // Controls with nothing to show are rightly none tall; others wait for their layout.
                     var measured = context.controls.layout.height;
@@ -1558,16 +1692,23 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                     if (context.page.Root.resolvedStyle.display is DisplayStyle.Flex && context.page.List.layout.height <= 0f) return;
                     if (context.WidenToRows()) return;
 
-                    context.StopFitting();
+                    if (!context.IsOpen || context.fitting != fit) return;
                     var afterLayouts = context.afterFitting.ToArray();
                     context.afterFitting.Clear();
-                    foreach (var after in afterLayouts) after();
+                    foreach (var after in afterLayouts) {
+                        if (!context.IsOpen || context.fitting != fit) return;
+                        after();
+                    }
+                    // A continuation can request another layout while this batch runs.
+                    if (!context.IsOpen || context.fitting != fit || context.afterFitting.Count > 0) return;
+                    if (!context.StopFitting(fit)) return;
 
                     var toAnchor = isTyping ? context.anchor : context.GetAnchor(context.openingAnchor ?? context.anchor, height);
                     context.openingAnchor = null;
                     context.MoveTo(toAnchor, context.GetControlsFrameHeight(), height + context.ListBorder);
                 };
-                EditorApplication.update += context.fitting;
+                context.fitting = fit;
+                EditorApplication.update += fit;
             }
 
             // The list's height once it settles: as tall as its rows, up to the room it has; while searching, the room on its side with the anchor kept.
@@ -1584,7 +1725,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         }
 
         private Page CreatePage() {
-            var newPage = new Page { Root = new VisualElement(), Movable = (argument0) => IsMovable(this, argument0), Shift = ShiftOf };
+            var newPage = new Page { Window = this, Root = new VisualElement(), Movable = (argument0) => IsMovable(this, argument0), Shift = ShiftOf };
             newPage.Root.AddToClassList(Uss.Page);
 
             newPage.Breadcrumb = new VisualElement();
@@ -1620,9 +1761,9 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                 bindItem                   = (row, index) => BindRow(newPage, row, index)
             };
             newPage.List.AddToClassList(Uss.List);
-            newPage.List.schedule.Execute(() => {
+            Schedule(newPage.List, () => {
                 if (RefreshColumnFonts(newPage, newPage.List.Q(className: Uss.Row))) UpdateColumns(newPage);
-            }).Every(250);
+            }, repeat: true).Every(250);
             newPage.List.RegisterCallback<GeometryChangedEvent>(evt => {
                 if (evt.oldRect.size != evt.newRect.size) InvalidateColumns(newPage);
                 UpdateColumns(newPage);
@@ -1637,7 +1778,9 @@ namespace RiseOn.Utils.Editor.SearchWindow {
 
             // The wheel moves the rows but not the pointer, so no move event follows; pick the new row once it is laid out.
             // Trickle down: the inner ScrollView stops the wheel event after scrolling, so it never bubbles up to here.
-            newPage.List.RegisterCallback<WheelEvent>(_ => newPage.List.schedule.Execute(() => SelectRowUnderPointer(this)), TrickleDown.TrickleDown);
+            newPage.List.RegisterCallback<WheelEvent>(_ => {
+                if (!newPage.IsReleased) Schedule(newPage.List, () => { if (page == newPage) SelectRowUnderPointer(this); });
+            }, TrickleDown.TrickleDown);
             newPage.Root.Add(newPage.List);
 
             return newPage;
@@ -1862,7 +2005,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
 
         // The search field, or the root where the search field is hidden: a hidden field takes no focus, and the arrow keys would reach nothing.
         private void FocusSearchField() {
-            rootVisualElement.schedule.Execute(() => {
+            Schedule(controls, () => {
                 if (showsSearch && searchField?.Q<TextField>() is { } field) field.Focus();
                 else rootVisualElement.Focus();
             });
@@ -1876,8 +2019,9 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             var direction = forward ? 1f : -1f;
             SetHorizontalOffset(page.Root, direction * 100f);
 
-            animation = rootVisualElement.schedule.Execute(() => {
-                if (!isAnimating) return;
+            IVisualElementScheduledItem current = null;
+            current = Schedule(rootVisualElement, () => {
+                if (!isAnimating || animation != current) return;
 
                 var progress = Mathf.Clamp01((float)((EditorApplication.timeSinceStartup - start) / AnimationDuration));
                 var eased    = 1f - Mathf.Pow(1f - progress, 3f);
@@ -1885,15 +2029,17 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                 SetHorizontalOffset(page.Root, direction * 100f * (1f - eased));
                 SetHorizontalOffset(outgoingPage.Root, -direction * 100f * eased);
 
-                if (progress >= 1f) FinishAnimation();
-            }).Every(10);
+                if (progress >= 1f && animation == current) FinishAnimation();
+            }, repeat: true).Every(10);
+            animation = current;
         }
 
         private void FinishAnimation() {
             if (!isAnimating) return;
 
-            animation?.Pause();
+            PauseScheduled(animation);
             animation = null;
+            ReleasePage(outgoingPage);
             outgoingPage?.Root.RemoveFromHierarchy();
             outgoingPage = null;
             SetHorizontalOffset(page.Root, 0f);
@@ -1910,7 +2056,10 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         /// Turned over in a drop-down above its button: its first item at the bottom, next to the search field, and scrolled from there.
         /// </summary>
         private sealed class Page {
+            public SearchWindow Window;
             public readonly List<SearchNode> Items = new();
+            public readonly HashSet<Action> AfterFitting = new();
+            public bool IsReleased;
 
             public VisualElement Root;
             public VisualElement Breadcrumb;

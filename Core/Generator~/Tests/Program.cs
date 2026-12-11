@@ -89,31 +89,32 @@ namespace RiseOn.Utils {
         static int Count(string source, string value) {
             return source.Split(new[] { value }, StringSplitOptions.None).Length - 1;
         }
+
+        static (Compilation Compilation, Diagnostic[] Errors, string Sources) Run(string code, string name = "Consumer", MetadataReference extra = null, bool editor = false) {
+            var options = editor ? parse.WithPreprocessorSymbols("UNITY_EDITOR") : parse;
+            var input = CSharpCompilation.Create(name, new[] { CSharpSyntaxTree.ParseText(code, options) }, framework.Concat(new[] { contract }).Concat(extra == null ? Array.Empty<MetadataReference>() : new[] { extra }), new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+            GeneratorDriver driver = CSharpGeneratorDriver.Create(new[] { new RiseOnUtilsGenerator() }, parseOptions: options);
+            driver = driver.RunGeneratorsAndUpdateCompilation(input, out var output, out var diagnostics);
+            return (output, diagnostics.Concat(output.GetDiagnostics()).Where(diagnostic => diagnostic.Severity is DiagnosticSeverity.Error).ToArray(), string.Join("\n", driver.GetRunResult().GeneratedTrees.Select(tree => tree.ToString())));
+        }
+
+        static void Good((Compilation Compilation, Diagnostic[] Errors, string Sources) result) {
+            Check(result.Errors.Length is 0, "generated compilation: " + string.Join(";", result.Errors.Select(error => error.ToString())));
+            using var stream = new MemoryStream();
+            Check(result.Compilation.Emit(stream).Success, "generated assembly emits");
+        }
+
+        static MetadataReference Emit(Compilation compilation) {
+            using var stream = new MemoryStream();
+            var result = compilation.Emit(stream);
+            Check(result.Success, "fixture emission: " + string.Join(";", result.Diagnostics));
+            return MetadataReference.CreateFromImage(stream.ToArray());
+        }
+
+        static void Check(bool success, string message) {
+            if (!success) throw new InvalidOperationException(message);
+            ++checks;
+        }
     }
 
-    private static (Compilation Compilation, Diagnostic[] Errors, string Sources) Run(string code, string name = "Consumer", MetadataReference extra = null, bool editor = false) {
-        var options = editor ? parse.WithPreprocessorSymbols("UNITY_EDITOR") : parse;
-        var input = CSharpCompilation.Create(name, new[] { CSharpSyntaxTree.ParseText(code, options) }, framework.Concat(new[] { contract }).Concat(extra == null ? Array.Empty<MetadataReference>() : new[] { extra }), new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-        GeneratorDriver driver = CSharpGeneratorDriver.Create(new[] { new RiseOnUtilsGenerator() }, parseOptions: options);
-        driver = driver.RunGeneratorsAndUpdateCompilation(input, out var output, out var diagnostics);
-        return (output, diagnostics.Concat(output.GetDiagnostics()).Where(diagnostic => diagnostic.Severity is DiagnosticSeverity.Error).ToArray(), string.Join("\n", driver.GetRunResult().GeneratedTrees.Select(tree => tree.ToString())));
-    }
-
-    private static MetadataReference Emit(Compilation compilation) {
-        using var stream = new MemoryStream();
-        var result = compilation.Emit(stream);
-        Check(result.Success, "fixture emission: " + string.Join(";", result.Diagnostics));
-        return MetadataReference.CreateFromImage(stream.ToArray());
-    }
-
-    private static void Good((Compilation Compilation, Diagnostic[] Errors, string Sources) result) {
-        Check(result.Errors.Length is 0, "generated compilation: " + string.Join(";", result.Errors.Select(error => error.ToString())));
-        using var stream = new MemoryStream();
-        Check(result.Compilation.Emit(stream).Success, "generated assembly emits");
-    }
-
-    private static void Check(bool success, string message) {
-        if (!success) throw new InvalidOperationException(message);
-        ++checks;
-    }
 }

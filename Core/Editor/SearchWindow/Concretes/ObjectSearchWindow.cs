@@ -177,17 +177,17 @@ namespace RiseOn.Utils.Editor.SearchWindow {
 
                     if (context.filterType.IsInterface || (context.filterType.IsAbstract && !isComponentType && !isScriptableObjectType)) {
                         await ScanPrefabsAsync(context, GetAllPrefabPaths(), matches, ctx);
-                        if (context == null) return;
+                        if (!ctx.IsActive) return;
 
                         var paths = await CollectAssetPathsAsync(context, GetConcreteTypes(context), ctx);
-                        if (context == null) return;
+                        if (!ctx.IsActive) return;
 
                         await LoadAssetsFromPathsAsync(context, paths, matches, ctx);
                     } else if (isComponentType) {
                         await ScanPrefabsAsync(context, GetAllPrefabPaths(), matches, ctx);
                     } else if (isScriptableObjectType) {
                         var paths = await CollectAssetPathsAsync(context, GetConcreteTypes(context), ctx);
-                        if (context == null) return;
+                        if (!ctx.IsActive) return;
 
                         await LoadAssetsFromPathsAsync(context, paths, matches, ctx);
                     } else {
@@ -198,7 +198,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                     }
 
                     // Closed mid-scan: the matches are partial, so they are neither shown nor cached.
-                    if (context == null) return;
+                    if (!ctx.IsActive) return;
 
                     // An asset that changed during the scan may be missing from the matches, so only cache a clean run.
                     if (cacheVersion == assetCacheVersion) assetCache[context.filterType] = matches;
@@ -207,7 +207,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                     ctx.Complete(root);
                 } catch (Exception ex) {
                     Debug.LogError($"[{nameof(ObjectSearchWindow)}] Asset scanning failed: {ex.Message}\n{ex.StackTrace}");
-                    if (context != null) ctx.Complete(root);
+                    if (ctx.IsActive) ctx.Complete(root);
                 }
 
                 /// <summary>Concrete <see cref="Object"/> types the filter accepts.</summary>
@@ -259,7 +259,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                         if (stopwatch.ElapsedMilliseconds > MaxMillisecondsPerFrame) {
                             ctx.ReportProgress((float)(i + 1) / paths.Count);
                             await Task.Yield();
-                            if (context == null) return;
+                            if (!ctx.IsActive) return;
 
                             stopwatch.Restart();
                         }
@@ -299,7 +299,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                         if (stopwatch.ElapsedMilliseconds > MaxMillisecondsPerFrame) {
                             ctx.ReportProgress((float)(i + 1) / concreteTypes.Count * 0.3f);
                             await Task.Yield();
-                            if (context == null) return paths;
+                            if (!ctx.IsActive) return paths;
 
                             stopwatch.Restart();
                         }
@@ -336,7 +336,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
                         if (stopwatch.ElapsedMilliseconds > MaxMillisecondsPerFrame) {
                             ctx.ReportProgress(0.3f + (float)(i + 1) / paths.Count * 0.7f);
                             await Task.Yield();
-                            if (context == null) return;
+                            if (!ctx.IsActive) return;
 
                             stopwatch.Restart();
                         }

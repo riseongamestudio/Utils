@@ -10,7 +10,8 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         private const float SecondaryFraction = .35f;
 
         private static void InvalidateColumns(Page owner) {
-            owner.ColumnRetry?.Pause();
+            if (owner.IsReleased) return;
+            owner.Window.PauseScheduled(owner.ColumnRetry);
             owner.ColumnRetry = null;
             owner.ColumnAttempts = 0;
             owner.ColumnsMeasured = owner.ColumnsStyled = false;
@@ -19,6 +20,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         // Measure the page, including virtualized items, before the list binds its first rows.
         // Fixed end slots keep metadata aligned even when only some rows have an arrow, action or grip.
         private static void UpdateColumns(Page owner) {
+            if (owner.IsReleased || owner.Window == null || !owner.Window.IsOpen) return;
             var sample = owner.List.Q(className: Uss.Row);
             var styleReady = sample?.panel != null && sample[3].resolvedStyle.fontSize > 0f;
             var styled = styleReady;
@@ -42,10 +44,13 @@ namespace RiseOn.Utils.Editor.SearchWindow {
 
             // Wait for the font watcher or geometry when the attached sample has no usable style.
             if (!owner.ColumnsStyled && styleReady && owner.ColumnRetry == null && owner.ColumnAttempts < ColumnRetryLimit) {
-                owner.ColumnRetry = owner.List.schedule.Execute(() => {
+                IVisualElementScheduledItem retry = null;
+                retry = owner.Window.Schedule(owner.List, () => {
+                    if (owner.ColumnRetry != retry) return;
                     owner.ColumnRetry = null;
                     UpdateColumns(owner);
                 }).StartingIn(1);
+                owner.ColumnRetry = retry;
             }
 
             foreach (var row in owner.List.Query<VisualElement>(className: Uss.Row).ToList()) ApplyColumns(owner, row);

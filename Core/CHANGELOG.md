@@ -6,6 +6,19 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
+### Sửa
+
+- Dev chọn trong popup ngay khi hiệu ứng mở kết thúc nhận đúng một lựa chọn
+  và popup đóng hết. Callback đã bị thay thế không dừng hay hoàn tất hiệu ứng mới.
+  Hàng đợi hủy giữ yêu cầu mới phát sinh từ callback hủy trước.
+- Dev làm mới danh sách trong lúc hoàn tất layout vẫn nhận lần cập nhật kế tiếp.
+- Dev duyệt thư mục, đổi tab hoặc gọi `Present` nhiều lần trong cùng picker
+  được thu hồi callback và nội dung của trang đã bỏ, kể cả khi fade bị thay giữa chừng.
+- Dev đóng popup trong lúc chờ layout, mở danh sách hoặc tải section không bị
+  công việc trì hoãn mở lại popup, đổi kích thước hay giành focus.
+- Dev đổi yêu cầu focus hoặc công việc Package Manager không bị callback cũ
+  hoàn tất yêu cầu mới; lưu asset trì hoãn giữ các yêu cầu phát sinh trong lúc lưu.
+
 ## [6.1.1] - 2026-12-10
 
 ### Sửa

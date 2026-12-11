@@ -18,9 +18,11 @@ namespace RiseOn.Utils.Editor {
         private static string       path;
         private static EditorWindow window;
         private static bool         scrolled;
+        private static uint         generation;
 
         /// <param name="unityPath">The field's serialized path, as SerializedProperty.propertyPath writes it: "devKey", "products.Array.data[2].id".</param>
         public static void Request(Object asset, string unityPath) {
+            generation++;
             SettingsFocus.asset = asset;
             path                = unityPath;
             // The page asking, as its button was just clicked.
@@ -46,21 +48,24 @@ namespace RiseOn.Utils.Editor {
                 return;
             }
 
-            if (window) Click(window, GUIUtility.GUIToScreenPoint(click));
+            var target = window;
+            var screen = GUIUtility.GUIToScreenPoint(click);
             SettingsFocus.asset = null;
             path                = null;
             window              = null;
+            if (target) Click(target, screen, generation);
 
             // A press and release at the field's right end, past any label, as the user's own click: Unity gives the field the keyboard on the press.
-            static void Click(EditorWindow target, Vector2 screen) {
+            static void Click(EditorWindow target, Vector2 screen, uint request) {
                 // A field with no label but its value, such as a toggle alone in a list's row: reaching it is all.
                 if (float.IsNaN(screen.x)) return;
 
                 var local = screen - target.position.position;
                 EditorApplication.delayCall += () => {
-                    if (!target) return;
+                    if (!target || generation != request) return;
 
                     target.SendEvent(new Event { type = EventType.MouseDown, mousePosition = local, button = 0, clickCount = 1 });
+                    if (!target) return;
                     target.SendEvent(new Event { type = EventType.MouseUp, mousePosition = local, button = 0, clickCount = 1 });
                 };
             }

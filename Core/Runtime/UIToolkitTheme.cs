@@ -32,33 +32,33 @@ namespace RiseOn.Utils {
 
             internal PopupTheme(VisualElement root) {
                 this.root = root;
-                root.RegisterCallback<FocusOutEvent>(OnFocusOut);
-                root.RegisterCallback<DetachFromPanelEvent>(OnDetach);
+                root.RegisterCallback<FocusOutEvent, PopupTheme>(OnFocusOut, this);
+                root.RegisterCallback<DetachFromPanelEvent, PopupTheme>(OnDetach, this);
+
+                static void OnFocusOut(FocusOutEvent evt, PopupTheme context) {
+                    // The nearest themed view owns the menu; sibling views share no palette.
+                    for (var element = evt.target as VisualElement; element != null; element = element.parent) {
+                        if (!popupThemes.TryGetValue(element, out var owner)) continue;
+                        if (owner != context) return;
+                        break;
+                    }
+                    var menu = evt.relatedTarget as VisualElement;
+                    while (menu != null && !menu.ClassListContains("unity-base-dropdown")) menu = menu.parent;
+                    if (menu == null) return;
+                    context.ReleasePopup();
+                    context.popup = menu;
+                    context.popup.RegisterCallback<DetachFromPanelEvent>(context.OnPopupDetach);
+                    ApplyControls(context.popup, context.dark);
+                }
+
+                static void OnDetach(DetachFromPanelEvent evt, PopupTheme context) {
+                    if (evt.target == context.root) context.ReleasePopup();
+                }
             }
 
             internal void Apply(bool value) {
                 dark = value;
                 if (popup != null) ApplyControls(popup, dark);
-            }
-
-            private void OnFocusOut(FocusOutEvent evt) {
-                // The nearest themed view owns the menu; sibling views share no palette.
-                for (var element = evt.target as VisualElement; element != null; element = element.parent) {
-                    if (!popupThemes.TryGetValue(element, out var owner)) continue;
-                    if (owner != this) return;
-                    break;
-                }
-                var menu = evt.relatedTarget as VisualElement;
-                while (menu != null && !menu.ClassListContains("unity-base-dropdown")) menu = menu.parent;
-                if (menu == null) return;
-                ReleasePopup();
-                popup = menu;
-                popup.RegisterCallback<DetachFromPanelEvent>(OnPopupDetach);
-                ApplyControls(popup, dark);
-            }
-
-            private void OnDetach(DetachFromPanelEvent evt) {
-                if (evt.target == root) ReleasePopup();
             }
 
             private void OnPopupDetach(DetachFromPanelEvent evt) {

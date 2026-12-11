@@ -13,6 +13,8 @@ namespace RiseOn.Utils.Editor {
     public static class PackageJobs {
         // The button pressed last, by the key its page gave it, which spins while the change it started runs.
         private static string pressed;
+        private static object currentJob;
+        private static bool ownsRequest;
 
         /// <summary>What runs, such as "Installing LevelPlay"; null while nothing does.</summary>
         public static string Running { get; private set; }
@@ -33,11 +35,17 @@ namespace RiseOn.Utils.Editor {
             var request = Client.AddAndRemove(add, remove);
             if (remove != null) removing.UnionWith(remove);
             Begin(what);
+            ownsRequest = true;
+            var job = currentJob;
             EditorApplication.CallbackFunction completed = null;
-            completed = () => Wait(request, remove, what, done, completed);
+            completed = () => Wait(request, remove, what, done, completed, job);
             EditorApplication.update += completed;
 
-            static void Wait(UnityEditor.PackageManager.Requests.AddAndRemoveRequest request, string[] remove, string what, Action<bool> done, EditorApplication.CallbackFunction completed) {
+            static void Wait(UnityEditor.PackageManager.Requests.AddAndRemoveRequest request, string[] remove, string what, Action<bool> done, EditorApplication.CallbackFunction completed, object job) {
+                if (currentJob != job) {
+                    EditorApplication.update -= completed;
+                    return;
+                }
                 if (!request.IsCompleted) return;
 
                 EditorApplication.update -= completed;
@@ -56,11 +64,15 @@ namespace RiseOn.Utils.Editor {
         /// For an SDK's own way of changing packages, such as AppLovin's, which edits the manifest and resolves: the button pressed spins, with <paramref name="what"/> on hover, until <see cref="End"/>, or until the Package Manager registers the packages again.
         /// </summary>
         public static void Begin(string what) {
+            currentJob = new object();
+            ownsRequest = false;
             Running = what;
             InternalEditorUtility.RepaintAllViews();
         }
 
         public static void End() {
+            currentJob = null;
+            ownsRequest = false;
             Running = null;
             pressed = null;
             InternalEditorUtility.RepaintAllViews();
@@ -110,7 +122,7 @@ namespace RiseOn.Utils.Editor {
         [InitializeOnLoadMethod]
         private static void Watch() {
             Events.registeredPackages += _ => {
-                if (IsRunning) End();
+                if (IsRunning && !ownsRequest) End();
             };
         }
     }

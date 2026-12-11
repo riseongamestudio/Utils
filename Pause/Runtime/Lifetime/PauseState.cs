@@ -59,24 +59,6 @@ namespace RiseOn.Utils.Pause {
             }
         }
 
-        private void Release(object acquiredSession, ref PauseState<T> requestOwner) {
-            if (!ReferenceEquals(session, acquiredSession)) { requestOwner = null; return; }
-            if (transitioning) throw new InvalidOperationException("A pause handler cannot acquire or release requests inside its transition.");
-            if (count is 0) { requestOwner = null; return; }
-            if (factory == null) validateDefault();
-            // Consume the request before invoking a callback that can fail.
-            requestOwner = null;
-            if (--count > 0) return;
-
-            transitioning = true;
-            try {
-                if (handler != null) resume(handler);
-                else resumeDefault();
-            } finally {
-                transitioning = false;
-            }
-        }
-
         internal void Reset() {
             if (transitioning) throw new InvalidOperationException("A pause handler cannot reset a session inside its transition.");
             bool wasPaused = count > 0;
@@ -107,7 +89,25 @@ namespace RiseOn.Utils.Pause {
 
             public void Dispose() {
                 if (owner == null) return;
-                owner.Release(session, ref owner);
+                Release(owner, session, ref owner);
+
+                static void Release(PauseState<T> context, object acquiredSession, ref PauseState<T> requestOwner) {
+                    if (!ReferenceEquals(context.session, acquiredSession)) { requestOwner = null; return; }
+                    if (context.transitioning) throw new InvalidOperationException("A pause handler cannot acquire or release requests inside its transition.");
+                    if (context.count is 0) { requestOwner = null; return; }
+                    if (context.factory == null) context.validateDefault();
+                    // Consume the request before invoking a callback that can fail.
+                    requestOwner = null;
+                    if (--context.count > 0) return;
+
+                    context.transitioning = true;
+                    try {
+                        if (context.handler != null) context.resume(context.handler);
+                        else context.resumeDefault();
+                    } finally {
+                        context.transitioning = false;
+                    }
+                }
             }
         }
     }

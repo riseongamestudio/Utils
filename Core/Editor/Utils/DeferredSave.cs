@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using Object = UnityEngine.Object;
 
@@ -40,11 +41,11 @@ namespace RiseOn.Utils.Editor {
 
         private static void Save() {
             EditorApplication.update -= Flush;
-            foreach (var asset in pending) {
+            var assets = pending.ToArray();
+            pending.Clear();
+            foreach (var asset in assets) {
                 if (asset) AssetDatabase.SaveAssetIfDirty(asset);
             }
-
-            pending.Clear();
         }
     }
 }

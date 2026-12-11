@@ -227,47 +227,47 @@ namespace RiseOn.Utils.Tests {
             this.asset = asset;
             if (settings) {
                 provider = new SettingsProvider("Project/RiseOn/SectionLayoutTest", SettingsScope.Project) {
-                    guiHandler = DrawSettings
+                    guiHandler = search => DrawSettings(this, search)
                 };
             } else {
                 inspector = UnityEditor.Editor.CreateEditor(asset, typeof(SectionLayoutTestInspector));
                 rootVisualElement.Add(new InspectorElement(inspector));
             }
+
+            static void DrawSettings(SectionLayoutTestWindow context, string search) {
+                EditorGUIUtility.hierarchyMode = false;
+                EditorGUIUtility.labelWidth = 0;
+                SectionLayoutTestAsset.Rows rows;
+                SectionLayoutTestAsset.Rows automaticRows;
+                using (SettingsPage.Begin()) {
+                    var root = context.tree.Begin(context.asset);
+                    try {
+                        rows = SectionLayoutTestAsset.DrawRows(root);
+                        var pageWidth = SettingsPage.LabelWidth;
+                        EditorGUIUtility.labelWidth = 0;
+                        automaticRows = SectionLayoutTestAsset.DrawRows(root);
+                        EditorGUIUtility.labelWidth = pageWidth;
+                    } finally {
+                        context.tree.End();
+                    }
+                }
+                var widthAfterPageInHierarchy = SectionLayoutTestAsset.ReadInHierarchy(true);
+                var automaticContext = SectionLayoutTestAsset.DrawInChildContext(0);
+                var explicitContext = SectionLayoutTestAsset.DrawInChildContext(150);
+                var automaticPageContext = SectionLayoutTestAsset.DrawInChildContext(0, settingsPage: true);
+                var explicitPageContext = SectionLayoutTestAsset.DrawInChildContext(150, settingsPage: true);
+                if (Event.current.type is EventType.Repaint)
+                    context.asset.layout = new SectionLayoutTestAsset.Frame {
+                        viewWidth = EditorGUIUtility.currentViewWidth, rows = rows, automaticRows = automaticRows,
+                        widthAfterPageInHierarchy = widthAfterPageInHierarchy,
+                        automaticContext = automaticContext, explicitContext = explicitContext,
+                        automaticPageContext = automaticPageContext, explicitPageContext = explicitPageContext
+                    };
+            }
         }
 
         private void OnGUI() {
             provider?.OnGUI(string.Empty);
-        }
-
-        private void DrawSettings(string search) {
-            EditorGUIUtility.hierarchyMode = false;
-            EditorGUIUtility.labelWidth = 0;
-            SectionLayoutTestAsset.Rows rows;
-            SectionLayoutTestAsset.Rows automaticRows;
-            using (SettingsPage.Begin()) {
-                var root = tree.Begin(asset);
-                try {
-                    rows = SectionLayoutTestAsset.DrawRows(root);
-                    var pageWidth = SettingsPage.LabelWidth;
-                    EditorGUIUtility.labelWidth = 0;
-                    automaticRows = SectionLayoutTestAsset.DrawRows(root);
-                    EditorGUIUtility.labelWidth = pageWidth;
-                } finally {
-                    tree.End();
-                }
-            }
-            var widthAfterPageInHierarchy = SectionLayoutTestAsset.ReadInHierarchy(true);
-            var automaticContext = SectionLayoutTestAsset.DrawInChildContext(0);
-            var explicitContext = SectionLayoutTestAsset.DrawInChildContext(150);
-            var automaticPageContext = SectionLayoutTestAsset.DrawInChildContext(0, settingsPage: true);
-            var explicitPageContext = SectionLayoutTestAsset.DrawInChildContext(150, settingsPage: true);
-            if (Event.current.type is EventType.Repaint)
-                asset.layout = new SectionLayoutTestAsset.Frame {
-                    viewWidth = EditorGUIUtility.currentViewWidth, rows = rows, automaticRows = automaticRows,
-                    widthAfterPageInHierarchy = widthAfterPageInHierarchy,
-                    automaticContext = automaticContext, explicitContext = explicitContext,
-                    automaticPageContext = automaticPageContext, explicitPageContext = explicitPageContext
-                };
         }
 
         private void OnDisable() {

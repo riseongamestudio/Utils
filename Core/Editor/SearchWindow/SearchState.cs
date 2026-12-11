@@ -35,12 +35,16 @@ namespace RiseOn.Utils.Editor.SearchWindow {
             this.window = window;
         }
 
+        internal bool IsActive => window.CanBuild(state);
+
         public void ReportProgress(float progress) {
+            if (!IsActive) return;
             state.BuildProgress = Mathf.Clamp01(progress);
             if (window != null) window.OnSectionProgress(state);
         }
 
         public void Complete(SearchNode root) {
+            if (!IsActive) return;
             state.Root       = root;
             state.IsBuilding = false;
             if (window != null) window.OnSectionReady(state);

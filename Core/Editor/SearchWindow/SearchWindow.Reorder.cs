@@ -49,7 +49,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         /// </summary>
         protected void MoveRows() {
             var section = ActiveSection;
-            if (page == null || section is not { IsBuilding: false }) return;
+            if (!IsOpen || page == null || section is not { IsBuilding: false }) return;
 
             // Where each row shows now, from the top of the list.
             var shown = new Dictionary<SearchNode, float>();
@@ -86,15 +86,20 @@ namespace RiseOn.Utils.Editor.SearchWindow {
         }
 
         private void StartSliding() {
+            if (!IsOpen) return;
             if (slider != null) {
                 slider.Resume();
                 return;
             }
 
-            slider = rootVisualElement.schedule.Execute(() => StepSlides(this)).Every(0);
+            IVisualElementScheduledItem current = null;
+            current = Schedule(rootVisualElement, () => {
+                if (slider == current) StepSlides(this, current);
+            }, repeat: true).Every(0);
+            slider = current;
 
             // Every slide a step on, eased out; a row back in its place is done.
-            static void StepSlides(SearchWindow context) {
+            static void StepSlides(SearchWindow context, IVisualElementScheduledItem current) {
                 var now = EditorApplication.timeSinceStartup;
                 foreach (var (node, slide) in context.slides.ToList()) {
                     var t = Mathf.Clamp01((float) ((now - slide.Start) / MoveDuration));
@@ -104,7 +109,7 @@ namespace RiseOn.Utils.Editor.SearchWindow {
 
                 context.ApplyShifts();
                 var moving = context.slides.Values.Any(slide => slide.Now != slide.To);
-                if (!moving && !context.isDragging) context.slider?.Pause();
+                if (!moving && !context.isDragging && context.slider == current) current.Pause();
             }
         }
 
