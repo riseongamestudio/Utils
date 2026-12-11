@@ -9,6 +9,7 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 ### Sửa
 
 - Singleton consumers no longer receive a linker assembly attribute from the source generator; Unity retains the registration at Minimal and Low stripping, so multiple generators can coexist in one assembly.
+- Consumers do not need to declare `AlwaysLinkAssembly`; remove any temporary consumer declaration after upgrading to this version.
 - The shared generator regression now exercises all RiseOn generators in one aliased consumer assembly and checks the package metadata and C# byte contracts together.
 ## [6.1.2] - 2026-12-11
 

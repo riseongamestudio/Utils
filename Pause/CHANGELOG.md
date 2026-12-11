@@ -5,6 +5,7 @@ Nhật ký dành cho người cài và nâng cấp, theo Keep a Changelog.
 ## [Unreleased]
 
 - The pause-handler generator no longer inserts a linker assembly attribute, so multiple RiseOn generators can run in one assembly without duplicates.
+- Consumers do not need to declare `AlwaysLinkAssembly`; remove any temporary consumer declaration after upgrading to this version.
 - Pause generator and analyzer contracts now use Roslyn symbol identity for seams, framework types, and required members instead of rendered type names.
 
 ## [1.0.3] - 2026-12-09
