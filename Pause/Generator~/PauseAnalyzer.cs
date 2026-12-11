@@ -1,4 +1,5 @@
-﻿using System.Collections.Immutable;
+﻿using System.Linq;
+using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -16,20 +17,24 @@ namespace RiseOn.Utils.Pause.Generator {
             context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
             context.EnableConcurrentExecution();
             context.RegisterCompilationStartAction(start => {
-                if (start.Compilation.AssemblyName is "RiseOn.Utils.Pause" || start.Compilation.GetTypeByMetadataName("RiseOn.Utils.Pause.IGameplayPauseHandler") == null) return;
-                start.RegisterSyntaxNodeAction(CheckWrite, SyntaxKind.SimpleAssignmentExpression, SyntaxKind.AddAssignmentExpression, SyntaxKind.SubtractAssignmentExpression,
+                var gameplay = start.Compilation.GetTypeByMetadataName("RiseOn.Utils.Pause.IGameplayPauseHandler");
+                var audio = start.Compilation.GetTypeByMetadataName("RiseOn.Utils.Pause.IAudioPauseHandler");
+                var time = start.Compilation.GetTypeByMetadataName("UnityEngine.Time");
+                var listener = start.Compilation.GetTypeByMetadataName("UnityEngine.AudioListener");
+                if (start.Compilation.AssemblyName is "RiseOn.Utils.Pause" || gameplay == null) return;
+                start.RegisterSyntaxNodeAction(node => CheckWrite(node, time, listener), SyntaxKind.SimpleAssignmentExpression, SyntaxKind.AddAssignmentExpression, SyntaxKind.SubtractAssignmentExpression,
                     SyntaxKind.MultiplyAssignmentExpression, SyntaxKind.DivideAssignmentExpression, SyntaxKind.ModuloAssignmentExpression, SyntaxKind.AndAssignmentExpression,
                     SyntaxKind.OrAssignmentExpression, SyntaxKind.ExclusiveOrAssignmentExpression, SyntaxKind.LeftShiftAssignmentExpression, SyntaxKind.RightShiftAssignmentExpression,
                     SyntaxKind.PreIncrementExpression, SyntaxKind.PreDecrementExpression, SyntaxKind.PostIncrementExpression, SyntaxKind.PostDecrementExpression);
                 start.RegisterSyntaxNodeAction(node => {
                     var call = (InvocationExpressionSyntax)node.Node;
                     if (node.SemanticModel.GetSymbolInfo(call).Symbol is not IMethodSymbol method || method.Name is not "RegisterGenerated") return;
-                    string type = method.ContainingType.ToDisplayString();
-                    if (type is "RiseOn.Utils.Pause.IGameplayPauseHandler" or "RiseOn.Utils.Pause.IAudioPauseHandler") node.ReportDiagnostic(Diagnostic.Create(register, call.GetLocation(), type));
+                    var containing = method.ContainingType;
+                    if (SymbolEqualityComparer.Default.Equals(containing, gameplay) || SymbolEqualityComparer.Default.Equals(containing, audio)) node.ReportDiagnostic(Diagnostic.Create(register, call.GetLocation(), containing.ToDisplayString()));
                 }, SyntaxKind.InvocationExpression);
             });
 
-            static void CheckWrite(SyntaxNodeAnalysisContext context) {
+            static void CheckWrite(SyntaxNodeAnalysisContext context, INamedTypeSymbol time, INamedTypeSymbol listener) {
                 ExpressionSyntax target = context.Node switch {
                     AssignmentExpressionSyntax assignment => assignment.Left,
                     PrefixUnaryExpressionSyntax prefix => prefix.Operand,
@@ -37,17 +42,13 @@ namespace RiseOn.Utils.Pause.Generator {
                     _ => null
                 };
                 if (target == null || context.SemanticModel.GetSymbolInfo(target).Symbol is not IPropertySymbol property) return;
-                string seam = (property.ContainingType.ToDisplayString(), property.Name) switch {
-                    ("UnityEngine.Time", "timeScale") => "IGameplayPauseHandler",
-                    ("UnityEngine.AudioListener", "pause") => "IAudioPauseHandler",
-                    _ => null
-                };
+                string seam = SymbolEqualityComparer.Default.Equals(property.ContainingType, time) && property.Name is "timeScale" ? "IGameplayPauseHandler"
+                    : SymbolEqualityComparer.Default.Equals(property.ContainingType, listener) && property.Name is "pause" ? "IAudioPauseHandler" : null;
                 if (seam == null) return;
                 // The adapter owns its seam's underlying state; game callers still receive diagnostics.
                 var owner = context.ContainingSymbol?.ContainingType;
-                if (owner != null) foreach (var contract in owner.AllInterfaces) {
-                    if (contract.ToDisplayString() == "RiseOn.Utils.Pause." + seam) return;
-                }
+                var expected = seam is "IGameplayPauseHandler" ? context.SemanticModel.Compilation.GetTypeByMetadataName("RiseOn.Utils.Pause.IGameplayPauseHandler") : context.SemanticModel.Compilation.GetTypeByMetadataName("RiseOn.Utils.Pause.IAudioPauseHandler");
+                if (owner != null && expected != null && owner.AllInterfaces.Any(value => SymbolEqualityComparer.Default.Equals(value, expected))) return;
                 context.ReportDiagnostic(Diagnostic.Create(direct, target.GetLocation(), seam));
             }
         }

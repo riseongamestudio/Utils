@@ -50,6 +50,7 @@ namespace RiseOn.Utils.Pause {
                 var other = Emit(Run(Handler("Other", seam), "OtherAssembly").Compilation);
                 Check(Run(Handler("Local", seam), "Consumer", other).Errors.Any(d => d.Id is "PAUSE002"), "referenced assembly duplicate rejected");
                 Check(!Run("[assembly: UnityEngine.Scripting.AlwaysLinkAssembly]" + Handler("Linked", seam)).Errors.Any(), "existing link attribute retained once");
+                Check(!Run("using PauseAlias = RiseOn.Utils.Pause." + seam + "; class AliasHandler : PauseAlias { void RiseOn.Utils.Pause." + seam + ".OnPause() {} void RiseOn.Utils.Pause." + seam + ".OnResume() {} }").Errors.Any(), "type aliases preserve pause semantics");
                 string prop = seam is "IGameplayPauseHandler" ? "UnityEngine.Time.timeScale = 0;" : "UnityEngine.AudioListener.pause = true;";
                 Check(Analyze("class Caller { void Run() { " + prop + " } }").Any(d => d.Id is "PAUSE004"), "direct write diagnosed by symbol");
                 Check(!Analyze(Handler("Adapter", seam, "public void Write() {" + prop + "}")).Any(), "adapter owns underlying seam");
