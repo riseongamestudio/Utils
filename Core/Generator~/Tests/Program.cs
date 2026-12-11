@@ -31,7 +31,7 @@ namespace RiseOn.Utils {
             Good(simple);
             Check(simple.Sources.Contains("ISingleton<global::Game>.RegisterGenerated()"), "class key generated");
             Check(simple.Sources.Contains("SubsystemRegistration") && simple.Sources.Contains("InitializeOnLoadMethod"), "Player and Editor lifecycle registrations");
-            Check(simple.Sources.Contains("AlwaysLinkAssembly"), "consumer assembly retained by linker");
+            Check(!simple.Sources.Contains("AlwaysLinkAssembly"), "consumer assembly does not add a duplicate linker attribute");
             Good(Run("class Game : RiseOn.Utils.Singleton<Game> {}", editor: true));
 
             const string Multi = "interface IFirst : RiseOn.Utils.ISingleton<IFirst> {} interface ISecond : RiseOn.Utils.ISingleton<ISecond> {} interface IInherited : IFirst {} abstract class Base<T> : RiseOn.Utils.Singleton<T> where T:class,RiseOn.Utils.ISingleton<T> {} class Game : Base<Game>, IInherited, ISecond {}";

@@ -4,6 +4,8 @@ Nhật ký dành cho người cài và nâng cấp, theo Keep a Changelog.
 
 ## [Unreleased]
 
+- Generator đăng ký pause handler không còn tự chèn assembly attribute linker, tránh trùng khi nhiều RiseOn generator cùng chạy trong một assembly.
+
 ## [1.0.3] - 2026-12-09
 
 - Dev cài Utils tối thiểu 5.1.3 cho các extension dùng trong module.

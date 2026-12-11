@@ -37,7 +37,7 @@ namespace RiseOn.Utils.Pause {
                 var good = Run(Handler("PauseManager", seam));
                 Check(!good.Errors.Any(), "valid handler compiles: " + string.Join(";", good.Errors.Select(d => d.ToString())));
                 Check(good.Sources.Contains("AfterAssembliesLoaded") && good.Sources.Contains("new global::PauseManager()"), "generated registration precedes scene callers");
-                Check(good.Sources.Contains("AlwaysLinkAssembly"), "handler assembly survives stripping");
+                Check(!good.Sources.Contains("AlwaysLinkAssembly"), "handler assembly does not add a duplicate linker attribute");
                 var editor = Generate(parse.WithPreprocessorSymbols("UNITY_EDITOR"), Handler("PauseManager", seam), "EditorConsumer");
                 Check(!editor.Errors.Any(), "Editor reload registration compiles: " + string.Join(";", editor.Errors.Select(d => d.ToString())));
                 Check(editor.Sources.Contains("InitializeOnLoadMethod") && editor.Sources.Contains("EditorApplication.isPlaying) Register();"), "generated factory returns during Play script reload");

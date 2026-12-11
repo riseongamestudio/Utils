@@ -6,6 +6,9 @@ Mọi thay đổi đáng kể của `com.riseon.utils` được ghi ở đây. �
 
 ## [Unreleased]
 
+### Sửa
+
+- Dev dùng Singleton không còn nhận assembly attribute linker do source generator tự chèn; registration vẫn được Unity giữ ở mức stripping Minimal và Low, nên nhiều generator có thể cùng hoạt động trong một assembly.
 ## [6.1.2] - 2026-12-11
 
 ### Sửa
