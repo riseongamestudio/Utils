@@ -24,7 +24,7 @@ def snapshot(root, revision, relative, stage):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('utils','bootstrapper','debug','achievement'):
-        p.add_argument(f'--{name}-root',required=True, type=Path); p.add_argument(f'--{name}-ref')
+        p.add_argument(f'--{name}-root',required=True, type=Path); p.add_argument(f'--{name}-ref',required=True)
     p.add_argument('--unity-data',type=Path,default=DEFAULT_UNITY); p.add_argument('--nuget-packages',type=Path,default=DEFAULT_NUGET)
     p.add_argument('--receipt',type=Path,default=ROOT/'common_generator_test.receipt.json'); p.add_argument('--log',type=Path,default=ROOT/'common_generator_test.log')
     a=p.parse_args(); unity=a.unity_data.resolve(); dotnet=unity/'NetCoreRuntime/dotnet.exe'; csc=unity/'DotNetSdkRoslyn/csc.dll'; config=unity/'DotNetSdkRoslyn/csc.runtimeconfig.json'; frameworks=list((unity/'NetCoreRuntime/shared/Microsoft.NETCore.App').iterdir())
