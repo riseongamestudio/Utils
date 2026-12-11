@@ -41,7 +41,7 @@ Dev thêm dependency vào object `dependencies`:
 
 <!-- riseon:self-install -->
 ```json
-"com.riseon.utils.pause": "1.0.3"
+"com.riseon.utils.pause": "1.0.5"
 ```
 <!-- /riseon:self-install -->
 
