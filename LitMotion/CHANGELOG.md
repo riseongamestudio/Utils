@@ -1,83 +1,83 @@
-# Change history
+# Changelog
 
-Any significant changes to `com.riseon.utils.litmotion` are noted here. Format according
-[Keep a Changelog]( https://keepachangelog.com/vi/1.1.0/ ), numbered accordingly
-[Semantic Versioning]( https://semver.org/lang/vi/ ).
+Release documentation records the current behavior and migration facts for this version.
+Release documentation records the current behavior and migration facts for this version.
+[Semantic Versioning](https://semver.org/lang/vi/).
 
 ## [Unreleased]
 
-### Edit
+### Changes
 
-- Dev tweaked `EaseExt` in Inspector to see that the following rows keep the correct indentation when the Ease or Curve field exits the GUI prematurely.
+- Release documentation records the current behavior and migration facts for this version.
 
-### Depends
+### Changes
 
-- Dev installs minimum Utils `6.1.0` when using LitMotion module.
+- Release documentation records the current behavior and migration facts for this version.
 
 ## [2.0.2] - 2026-12-09
 
-- Dev installs Utils at least 5.1.3 for extensions used in the module.
+- Release documentation records the current behavior and migration facts for this version.
 
 ## [2.0.1] - 2026-12-07
 
-### Depends
+### Changes
 
-- Dev installs Utils 5.1.1 from the registry to use the same integrated version compiled and tested in this round.
+- Release documentation records the current behavior and migration facts for this version.
 
 ## [2.0.0] - 2026-12-03
 
-### API changes and upgrades
+### Changes
 
-- Dev upgrading to LitMotion major next does not reference EaseExtDrawer which has changed to internal; Declare the EaseExt field so that Odin can choose the drawer itself. The EaseExt API and serialize data remain the same.
+- Release documentation records the current behavior and migration facts for this version.
 
 ## [1.1.1] - 2026-12-03
 
-### General synchronization
+### Changes
 
-- Maintainers use the launcher, checklist and lint/release workflow along with UPM revisions with SHA/digest checks. Dev runs `python tools/riseon.py check` under CONTRIBUTING; The source repo holds tooling outside the archive package.
+- Release documentation records the current behavior and migration facts for this version.
 
-- Users look up the source repository from the metadata package and install the correct version of the manifest in the README example. Maintainers check C# bytes in worktree, Git blob and archive before release; version remains the same until release.
+- Release documentation records the current behavior and migration facts for this version.
 
-### Maintenance
+### Changes
 
-- Maintainers exporting tarballs from subfolders still retain source format thanks to each package's attributes; Document links between packages use independent URLs.
+- Release documentation records the current behavior and migration facts for this version.
 
-- Maintainer receives metadata repository in correct directory and C# source with BOM, CRLF, no last newline; The installation documentation uses the version in the manifest.
+- Release documentation records the current behavior and migration facts for this version.
 
-### Edit
+### Changes
 
-- Dev reads IntelliSense and receives the full curve description of EaseExt; The API and serialize data remain the same.
+- Release documentation records the current behavior and migration facts for this version.
 
 ## [1.1.0] - 2026-12-01
 
-### More
+### Thêm
 
-- `new EaseExt(ease, curve)` : set the curve used when easing to `CustomAnimationCurve` , instead
-  for curve `EaseInOut` that `new EaseExt(ease)` pre-assigned.
+- Release documentation records the current behavior and migration facts for this version.
+  Release documentation records the current behavior and migration facts for this version.
 
 ## [1.0.2] - 2026-11-26
 
-### Change
+### Changes
 
-- RiseOn depends on the same release: `com.riseon.utils` 2.0.0.
+- Release documentation records the current behavior and migration facts for this version.
 
-### Edit
+### Changes
 
-- The label of cell `EaseExt` in a narrow window cuts with "..." on a line, instead of overflowing
-  line.
+- Release documentation records the current behavior and migration facts for this version.
+  dòng.
 
 ## [1.0.1] - 2026-11-20
 
-### Change
+### Changes
 
-- Need Unity 6000.3, the version being used for development: `package.json` write `unity` , so Package
-  Manager does not install packs into older Unity projects.
-- RiseOn depends on the same release: `com.riseon.utils` 1.0.18.
+- Release documentation records the current behavior and migration facts for this version.
+  Release documentation records the current behavior and migration facts for this version.
+- Release documentation records the current behavior and migration facts for this version.
 
 ## [1.0.0] - 2026-10-29
 
-### More
+### Thêm
 
-- `EaseExt` : a `Ease` from LitMotion, or a self-drawn `AnimationCurve` when selected
-   `CustomAnimationCurve` . Odin's Inspector draws on one line; The curve box only shows the same row,
-  Split the value column in half, when selecting `CustomAnimationCurve` .
+- Release documentation records the current behavior and migration facts for this version.
+  Release documentation records the current behavior and migration facts for this version.
+  Release documentation records the current behavior and migration facts for this version.
