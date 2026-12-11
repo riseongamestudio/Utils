@@ -19,6 +19,6 @@ Người sửa generator chạy script bỏ `-Check` để cập nhật DLL rồ
 | PAUSE004 | Dev dùng handle thay ghi trực tiếp Time.timeScale/AudioListener.pause; slow motion có chủ đích dùng pragma cục bộ kèm lý do |
 | PAUSE005 | Dev bỏ đăng ký thủ công; generator tự sinh registration |
 
-Dev đặt hiện thực trong assembly runtime. Registration sinh ở AfterAssembliesLoaded sau reset SubsystemRegistration và trước BeforeSceneLoad; AlwaysLinkAssembly giữ assembly hiện thực trong build. Editor TypeCache chặn trùng toàn project trước Play/build; runtime không quét/reflection tìm hiện thực. Registration không tạo instance cho tới yêu cầu đầu tiên.
+Dev đặt hiện thực trong assembly runtime. Registration sinh ở AfterAssembliesLoaded sau reset SubsystemRegistration và trước BeforeSceneLoad; Unity 6000.3 giữ hook này ở stripping Minimal và Low trong assembly runtime không được scene tham chiếu, nên generator không chèn assembly attribute. Editor TypeCache chặn trùng toàn project trước Play/build; runtime không quét/reflection tìm hiện thực. Registration không tạo instance cho tới yêu cầu đầu tiên.
 
 [Về README chính](../README.md).

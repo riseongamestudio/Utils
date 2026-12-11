@@ -26,7 +26,7 @@ python -I tools/test_utils_generator.py --unity-data "C:/Program Files/Unity/Hub
 Người bảo trì truyền `--nuget-packages` nếu cache không ở `~/.nuget/packages`.
 Runner dùng Roslyn 4.3.0 từ cache, ghi lệnh, exit code và log vào thư mục kiểm
 ngoài repo. Kiểm gồm emission Editor/Player, nhiều key, kế thừa/generic/nested,
-nhiều assembly, giữ assembly qua linker và diagnostic Singleton/Editor pause.
+nhiều assembly, diagnostic Singleton/Editor pause và không sinh assembly linker attribute trùng với generator khác.
 
 Người bảo trì chạy thêm assembly `RiseOn.Utils.Tests` bằng Unity batchmode: fixture
 Singleton kiểm vòng đời, instance trùng, cache object bị hủy và hai phiên Play Mode
