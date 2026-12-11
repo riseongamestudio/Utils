@@ -7,18 +7,16 @@ arranged in the actual drawing order, and the function changes each color channe
 Package `com.riseon.utils.renderers` , namespace `RiseOn.Utils.Renderers` . Build
 on [RiseOn.Utils]( https://github.com/riseongamestudio/Utils/blob/main/Core/README.md ).
 
-## Table of contents
-
+## Contents
 - [Request](#request)
-- [Settings](#settings)
+- [Settings](#installation)
 - [Overview](#overview)
 - [Quick Guide](#quick-guide)
 - [Ingredients](#ingredients)
 - [Change history](#change-history)
 - [License](#license)
 
-## Request
-
+## Requirements
 | Depends | How to have | Used for |
 |---|---|---|
 | Unity 6000.3 | | Version being used for development |
@@ -32,8 +30,7 @@ in the manifest, even when installing the package using git URL. Odin is not ava
 previous project. If Odin is missing, the project reports a word error
  `RiseOn.Utils.Renderers.Requirements` .
 
-## Install
-
+## Installation
 **Registry RiseOn** (recommended): add Registry RiseOn with scope `com.riseon`
  `Packages/manifest.json` , then add package.  `com.riseon.utils` is pulled back to order
 dynamic:
@@ -69,8 +66,7 @@ https://github.com/riseongamestudio/Utils.git?path=/Renderers
 
 Devs use the renderer controller when they need to change the pivot on the parent object; Developers use anchorers to attach other objects to sprites and raycasters to receive clicks in drawing order.
 
-## Quick guide
-
+## Quick start
 **Attach an object to the corner of another sprite**: add `SpriteRendererAnchorer` , drag
 target sprite in *Target*, select *Anchor*. Objects follow even in Edit mode.
 
@@ -84,10 +80,9 @@ SortingGroup, sorting layer and *Order in Layer*.
 
 Dev inherits and rearranges the hit after `base.Raycast` and must update `depth` / `index` 
 and the priority key set of the target location; Only changed to `index`, it doesn't keep the new order
-when EventSystem reorders. See [subclass rules](Runtime/RenderOrder2DRaycaster/README.md#subclass-coming-again).
+when EventSystem reorders. See [subclass rules](Runtime/RenderOrder2DRaycaster/README.md#subclass-is-about-to-hit-again).
 
-## Ingredients
-
+## Components
 | Ingredients | Jobs | Details |
 |---|---|---|
 |  `SpriteRendererAnchorer` , `SpriteMaskAnchorer` | Snap anchor point on another renderer frame | [Runtime/RendererAnchorer](Runtime/RendererAnchorer/README.md) |
@@ -95,8 +90,7 @@ when EventSystem reorders. See [subclass rules](Runtime/RenderOrder2DRaycaster/R
 |  `RenderOrder2DRaycaster` | Raycaster 2D in drawing order | [Runtime/RenderOrder2DRaycaster](Runtime/RenderOrder2DRaycaster/README.md) |
 |  `SpriteRendererUtils` | Change a color channel | [Runtime/Utils](Runtime/Utils/README.md) |
 
-## Change history
-
+## Change log
 See [CHANGELOG.md](CHANGELOG.md).
 
 ## License

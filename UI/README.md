@@ -6,18 +6,16 @@ Nested and reconstructed correctly, raycast blocking area and extension for `Ima
 Package `com.riseon.utils.ui` , namespace `RiseOn.Utils.UI` . Build on
 [RiseOn.Utils]( https://github.com/riseongamestudio/Utils/blob/main/Core/README.md ).
 
-## Table of contents
-
+## Contents
 - [Request](#request)
-- [Settings](#settings)
+- [Settings](#installation)
 - [Overview](#overview)
 - [Quick Guide](#quick-guide)
 - [Ingredients](#ingredients)
 - [Change history](#change-history)
 - [License](#license)
 
-## Request
-
+## Requirements
 | Depends | How to have | Used for |
 |---|---|---|
 | Unity 6000.3 | | Version being used for development |
@@ -32,8 +30,7 @@ That version can be used immediately, no need for scope `com.cysharp`. Odin is n
 Install it into the project first. If Odin is missing, the project reports a word error
  `RiseOn.Utils.UI.Requirements` .
 
-## Install
-
+## Installation
 **Registry RiseOn** (recommended): add Registry RiseOn with scope `com.riseon` , and
 OpenUPM registry with scope `com.cysharp` to `Packages/manifest.json` , then add package.
  `com.riseon.utils` and UniTask are pulled back automatically:
@@ -77,8 +74,7 @@ Dev uses UI components for nested layouts, imageless raycast blocks, and RectTra
 dev switched to uGUI 2.6's `UnityEngine.UI.SafeArea` accordingly
 [migration instructions](Runtime/SafeArea/README.md#switch-to-unity-67--ugui-26).
 
-## Quick guide
-
+## Quick start
 **Content to avoid rabbit ears**: attach `RiseOn.Utils.UI.SafeArea` to the towing container
 Expand the parent, select Reference Orientation and turn on the edges in Edges. Keep the background and
 The dark layer in the sibling overflows the screen. For example, the Widget bar only turns on Top for content;
@@ -131,19 +127,17 @@ dev writes IMGUI using the available Section.Icon/IconButton. The maintainer kee
 path in Core, so that the two renderers have the same geometry. Dev local uses Core dependency
  `file:` in this checkout; The publisher changes to the Core version containing the icon API.
 
-## Ingredients
-
+## Components
 | Ingredients | Jobs | Details |
 |---|---|---|
-|  `IconGraphic` | Generic vector icon with Core, stroke color and optional circular disc | [Icon vector](#icon-vector) |
+|  `IconGraphic` | Generic vector icon with Core, stroke color and optional circular disc | [Icon vector](#vector-icons) |
 |  `SafeArea` (temporary) | Container by safe area, each edge, rotate, center and consume inset parent | [Runtime/SafeArea](Runtime/SafeArea/README.md) |
 |  `AspectRatioFitterElement` | Layout element keeps aspect ratio | [Runtime/AspectRatioFitterElement](Runtime/AspectRatioFitterElement/README.md) |
 |  `RebuildLayoutFixer` | Force layout to rebuild when | is enabled [Runtime/RebuildLayoutFixer](Runtime/RebuildLayoutFixer/README.md) |
 |  `RaycastBlocker` | Transparent area blocks raycast | [Runtime/RaycastBlocker](Runtime/RaycastBlocker/README.md) |
 |  `ImageUtils` | Change a color channel of `Image` | [Runtime/Utils](Runtime/Utils/README.md) |
 
-## Change history
-
+## Change log
 See [CHANGELOG.md](CHANGELOG.md).
 
 ## License

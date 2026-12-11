@@ -6,18 +6,16 @@ Check if the device can actually access the internet or not.
 Package `com.riseon.utils.network` , namespace `RiseOn.Utils.Network` . Outside
 Odin, does not depend on any other packages, only uses Unity's available modules.
 
-## Table of contents
-
+## Contents
 - [Request](#request)
-- [Settings](#settings)
+- [Settings](#installation)
 - [Overview](#overview)
 - [Quick Guide](#quick-guide)
 - [Ingredients](#ingredients)
 - [Change history](#change-history)
 - [License](#license)
 
-## Request
-
+## Requirements
 | Depends | How to have | Used for |
 |---|---|---|
 | Unity 6000.3 | | Version being used for development |
@@ -34,8 +32,7 @@ WebGL must be called from the main thread.
 Android needs `INTERNET` permission. The project already has an advertising SDK or Firebase
 available; otherwise, set *Internet Access* = *Require* in Player Settings.
 
-## Install
-
+## Installation
 **Registry RiseOn** (recommended): add Registry RiseOn with scope `com.riseon`
  `Packages/manifest.json` , then add package:
 
@@ -68,8 +65,7 @@ https://github.com/riseongamestudio/Utils.git?path=/Network
 
 Callers choose to check the connection when they need to know if the request can go to the internet, or get the network time when they cannot trust the device clock.
 
-## Quick guide
-
+## Quick start
 **Get time from the internet**, for places where players can adjust the computer time to cheat
 (gifts by day, cooldown time, limited event):
 
@@ -93,15 +89,13 @@ if (!Connectivity.IsNetworkReachable) {
 bool online = await Connectivity.HasNetworkAsync();
 ``` 
 
-## Ingredients
-
+## Components
 | Ingredients | Jobs | Details |
 |---|---|---|
 |  `NetworkTime` | UTC time from NTP, backed up by HTTPS header `Date` | [Runtime/NetworkTime](Runtime/NetworkTime/README.md) |
 |  `Connectivity` | Does the device have a network, can it access the internet? [Runtime/Connectivity](Runtime/Connectivity/README.md) |
 
-## Change history
-
+## Change log
 See [CHANGELOG.md](CHANGELOG.md).
 
 ## License

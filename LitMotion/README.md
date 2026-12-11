@@ -6,18 +6,16 @@ in the Inspector, or a self-drawn curve.
 Package `com.riseon.utils.litmotion` , namespace `RiseOn.Utils.LitMotion` . Build on
 [RiseOn.Utils]( https://github.com/riseongamestudio/Utils/blob/main/Core/README.md ).
 
-## Table of contents
-
+## Contents
 - [Request](#request)
-- [Settings](#settings)
+- [Settings](#installation)
 - [Overview](#overview)
 - [Quick Guide](#quick-guide)
 - [Ingredients](#ingredients)
 - [Change history](#change-history)
 - [License](#license)
 
-## Request
-
+## Requirements
 | Depends | How to have | Used for |
 |---|---|---|
 | Unity 6000.3 | | Version being used for development |
@@ -30,8 +28,7 @@ in the manifest, even when installing the package using git URL. Odin is not ava
 previous project. If Odin is missing, the project reports a word error
  `RiseOn.Utils.LitMotion.Requirements` .
 
-## Install
-
+## Installation
 **Registry RiseOn** (recommended): add Registry RiseOn with scope `com.riseon` , and
 OpenUPM registry with scope `com.annulusgames` into `Packages/manifest.json` , then add
 package. package.  `com.riseon.utils` and LitMotion are pulled back automatically:
@@ -72,8 +69,7 @@ https://github.com/riseongamestudio/Utils.git?path=/LitMotion
 
 Dev serialize EaseExt in data needs to select easing with Inspector; custom curve to accompany field data.
 
-## Quick guide
-
+## Quick start
 A `Ease` from LitMotion, plus a `AnimationCurve` when choosing the `CustomAnimationCurve`.
 
  ```csharp
@@ -96,14 +92,12 @@ value column, when selecting `CustomAnimationCurve` . The drop-down opening ease
 ease is selected.  `new EaseExt(ease)` assigns curve `EaseInOut` from (0, 0) to (1, 1);
  `new EaseExt(ease, curve)` uses curve input, `null` throws `ArgumentNullException`.
 
-## Ingredients
-
+## Components
 | Ingredients | Choose when |
 |---|---|
 | [EaseExt](Runtime/EaseExt/EaseExt.cs) | Dev needs to save easing or curve in the same | field
 
-## Change history
-
+## Change log
 See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
